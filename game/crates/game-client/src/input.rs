@@ -3,7 +3,7 @@
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Action { Confirm, Cancel, MoveUp, MoveDown, MoveLeft, MoveRight, ReleaseSkill,
     Interact, GuildQuest, EnterDungeon, DungeonAdvance, Treasure, Retreat,
-    ResolveOrbs, ToggleMode, Shop, Dialogue, ChooseSkill(usize) }
+    ResolveOrbs, ToggleMode, Shop, Dialogue, ChooseSkill(usize), Save, Load }
 
 #[derive(Clone, Copy, Debug)]
 pub enum PointerKind { Touch, Mouse }

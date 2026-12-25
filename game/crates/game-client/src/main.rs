@@ -42,6 +42,7 @@ fn main() {
         .insert_resource(scene::MoveTarget::default())
         .insert_resource(scene::LastTap::default())
         .insert_resource(systems::UiLocale(locale))
+        .insert_resource(systems::StatusMsg::default())
         .insert_resource(skill_ui::SkillUi::default())
         .insert_resource(ui::OrbPreview::default())
         .add_systems(Startup, (scene::setup, ui::setup_ui, skill_ui::setup_skill_ui, touch_ui::setup_touch_ui))

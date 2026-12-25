@@ -56,7 +56,27 @@ cp "$MODELS/props/hotspring_pool.glb" "$MODELS/props/bath_bucket_towel.glb" \
    "$DIST/assets/models/props/"
 cp "$MODELS/monsters/slime_water.glb" "$DIST/assets/models/monsters/"
 cp "$SRC/portraits/"*.jpg "$DIST/assets/portraits/" 2>/dev/null || echo "portraits missing in repo; skipping (dialogue portrait blank)"
-if [ -f "$SRC/fonts/noto-sans-tc-subset.ttf" ]; then
+# Use the shipped subset only if it covers every i18n glyph; a stale
+# subset silently blanks new button labels (e.g. 營/繼續).
+FONT_OK=0
+if [ -f "$SRC/fonts/noto-sans-tc-subset.ttf" ] && python3 -c 'import fontTools' 2>/dev/null; then
+  if python3 - "$SRC/i18n/zh-TW.json" "$SRC/fonts/noto-sans-tc-subset.ttf" <<'PYEOF'
+import json, sys
+from fontTools.ttLib import TTFont
+chars = set()
+def walk(x):
+    if isinstance(x, str): chars.update(x)
+    elif isinstance(x, dict):
+        for v in x.values(): walk(v)
+    elif isinstance(x, list):
+        for v in x: walk(v)
+walk(json.load(open(sys.argv[1])))
+cmap = TTFont(sys.argv[2]).getBestCmap()
+sys.exit(0 if all(ord(c) in cmap for c in chars if ord(c) > 127) else 1)
+PYEOF
+  then FONT_OK=1; fi
+fi
+if [ "$FONT_OK" = 1 ]; then
   cp "$SRC/fonts/noto-sans-tc-subset.ttf" "$DIST/assets/fonts/"
 else
   # CI has no binary subset. Do NOT ship the variable font as-is: its

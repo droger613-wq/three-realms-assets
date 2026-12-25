@@ -24,7 +24,8 @@ pub fn setup_ui(mut commands: Commands, assets: Res<AssetServer>,
     let (win_w, win_h) = windows.single().map(|w| (w.width(), w.height()))
         .unwrap_or((1280.0, 720.0));
     let target_w = if win_h >= win_w { win_w * 0.92 } else { (win_w * 0.34).min(300.0) };
-    let cell = ((target_w - 20.0) / 6.0).clamp(30.0, 56.0);
+    // Portrait board must clear the two-row menu bar below it.
+    let cell = ((target_w - 20.0) / 6.0).clamp(30.0, if win_h >= win_w { 44.0 } else { 56.0 });
     // Dialogue portrait, bottom-left; hidden until dialogue starts.
     commands.spawn((ImageNode::new(assets.load("portraits/portrait_baru_tiger.jpg")),
         Node { position_type: PositionType::Absolute, left: Val::Px(16.0),
@@ -32,7 +33,7 @@ pub fn setup_ui(mut commands: Commands, assets: Res<AssetServer>,
             ..default() }, Visibility::Hidden, PortraitImg));
     // Orb board 6x5 grid, bottom-right (landscape side / portrait bottom area).
     commands.spawn((Node { position_type: PositionType::Absolute, right: Val::Px(16.0),
-        bottom: Val::Px(if win_h >= win_w { 84.0 } else { 16.0 }), display: Display::Grid,
+        bottom: Val::Px(if win_h >= win_w { 140.0 } else { 16.0 }), display: Display::Grid,
         grid_template_columns: vec![GridTrack::px(cell); 6],
         grid_template_rows: vec![GridTrack::px(cell); 5],
         row_gap: Val::Px(4.0), column_gap: Val::Px(4.0), ..default() }, Visibility::Hidden, OrbGrid))
@@ -60,10 +61,18 @@ fn orb_color(c: OrbColor) -> Color {
 }
 
 pub fn sync_ui(game: Res<Game>, preview: Res<OrbPreview>, assets: Res<AssetServer>,
-    mut portrait: Query<(&mut Visibility, &mut ImageNode), (With<PortraitImg>, Without<OrbGrid>)>,
-    mut cells: Query<(&OrbCell, &mut BackgroundColor)>,
-    mut grid: Query<&mut Visibility, (With<OrbGrid>, Without<PortraitImg>)>) {
-    if let Ok((mut vis, mut img)) = portrait.single_mut() {
+    windows: Query<&Window>,
+    mut portrait: Query<(&mut Visibility, &mut ImageNode, &mut Node), (With<PortraitImg>, Without<OrbGrid>)>,
+    mut cells: Query<(&OrbCell, &mut BackgroundColor, &mut Node),
+        (Without<OrbGrid>, Without<PortraitImg>)>,
+    mut grid: Query<(&mut Visibility, &mut Node),
+        (With<OrbGrid>, Without<PortraitImg>, Without<OrbCell>)>) {
+    if let Ok((mut vis, mut img, mut node)) = portrait.single_mut() {
+        // Clear of the menu bar: above it in portrait, right of the
+        // left column in landscape.
+        if let Ok(w) = windows.single() {
+            if w.height() >= w.width() { node.left = Val::Px(16.0); node.bottom = Val::Px(132.0); }
+            else { node.left = Val::Px(232.0); node.bottom = Val::Px(16.0); } }
         match game.0.battle.is_none().then(|| game.0.dialogue.as_ref()).flatten().and_then(|d| d.current()) {
             Some(line) => { *vis = Visibility::Visible;
                 img.image = assets.load(match line.portrait.as_str() {
@@ -76,9 +85,23 @@ pub fn sync_ui(game: Res<Game>, preview: Res<OrbPreview>, assets: Res<AssetServe
     // never leave the 30 cells at their grey placeholder color.
     // Board only during battle; outside battle it covered half the
     // phone screen and swallowed the village view.
-    for mut v in &mut grid { *v = if game.0.battle.is_some() { Visibility::Visible } else { Visibility::Hidden }; }
+    // Startup window size is the desktop default before the canvas
+    // resizes, so board geometry is applied every frame: portrait
+    // smaller cells above the menu bar, landscape side panel.
+    let (win_w, win_h) = windows.single().map(|w| (w.width(), w.height()))
+        .unwrap_or((1280.0, 720.0));
+    let portrait = win_h >= win_w;
+    let target_w = if portrait { win_w * 0.92 } else { (win_w * 0.34).min(300.0) };
+    let cell_px = ((target_w - 20.0) / 6.0).clamp(30.0, if portrait { 44.0 } else { 56.0 });
+    for (mut v, mut node) in &mut grid {
+        *v = if game.0.battle.is_some() { Visibility::Visible } else { Visibility::Hidden };
+        node.bottom = Val::Px(if portrait { 140.0 } else { 16.0 });
+        node.grid_template_columns = vec![GridTrack::px(cell_px); 6];
+        node.grid_template_rows = vec![GridTrack::px(cell_px); 5]; }
     let board = game.0.battle.as_ref().map(|b| &b.board).unwrap_or(&preview.0);
-    for (cell, mut bg) in &mut cells {
+    for (cell, mut bg, mut node) in &mut cells {
+        node.width = Val::Px(cell_px); node.height = Val::Px(cell_px);
+        node.border_radius = BorderRadius::all(Val::Px(cell_px / 2.0));
         if let Some(c) = board.cells.get(cell.0) { bg.0 = orb_color(*c); }
     }
 }

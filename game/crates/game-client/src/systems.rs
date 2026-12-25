@@ -1,19 +1,22 @@
 //! Gameplay systems bridging input -> game-core state -> HUD.
-//! Keys: WASD/arrows move, click/tap move-to, E interact, G guild board
-//! (accept main quest -> battle), Space release stored skills,
-//! R resolve orb board, M toggle ReleaseMode, F shop order/produce,
-//! Enter advance dialogue, F5 save, F9 load.
+//! Pointer-first (Droger 2026-12-26): phone and desktop both play by
+//! tap/click only -- tap ground to move, every function is a menu
+//! button (touch_ui). Keyboard bindings remain as a hidden extra and
+//! are never shown in the HUD.
 use crate::{i18n::Locale, input::Action, scene::{Game, HudText, LastTap, MoveTarget, PlayerMarker},
     skill_ui::SkillUi};
 use bevy::prelude::*;
 use game_core::{rune::ReleaseMode, save::SaveData};
 
 #[derive(Resource)] pub struct UiLocale(pub Locale);
+/// One-line menu feedback shown in the HUD (saved / loaded / no save).
+#[derive(Resource, Default)] pub struct StatusMsg(pub Option<&'static str>);
 
 pub fn gameplay(keys: Res<ButtonInput<KeyCode>>, mouse: Res<ButtonInput<MouseButton>>,
     touches: Res<Touches>,
     windows: Query<&Window>, time: Res<Time>, mut game: ResMut<Game>,
-    mut target: ResMut<MoveTarget>, mut last_tap: ResMut<LastTap>, skill_ui: Res<SkillUi>) {
+    mut target: ResMut<MoveTarget>, mut last_tap: ResMut<LastTap>, skill_ui: Res<SkillUi>,
+    mut status: ResMut<StatusMsg>) {
     let dt = time.delta_secs().min(0.25); // cap only tab-switch jumps; 0.05 made slow phones crawl
     let (mut dx, mut dz) = (0.0, 0.0);
     if keys.pressed(KeyCode::KeyA) || keys.pressed(KeyCode::ArrowLeft) { dx -= 1.0; }
@@ -54,7 +57,7 @@ pub fn gameplay(keys: Res<ButtonInput<KeyCode>>, mouse: Res<ButtonInput<MouseBut
                 else { c.x > w.width() - 340.0 && c.y > w.height() - 340.0 };
             // Touch button bar: portrait bottom strip, landscape left column.
             let on_bar = if portrait { c.y > w.height() - 124.0 }
-                else { c.x < 204.0 && c.y > w.height() - 300.0 };
+                else { c.x < 224.0 && c.y > w.height() - 300.0 };
             if !on_button && !on_hud && !on_board && !on_bar {
                 let nx = c.x / w.width() - 0.5; let ny = c.y / w.height() - 0.5;
                 target.0 = Some(Vec3::new((nx + ny) * 22.0, 0.0, (ny - nx) * 22.0)); } } } }
@@ -71,20 +74,40 @@ pub fn gameplay(keys: Res<ButtonInput<KeyCode>>, mouse: Res<ButtonInput<MouseBut
         (KeyCode::Enter, Action::Dialogue), (KeyCode::KeyE, Action::Interact),
         (KeyCode::Digit1, Action::ChooseSkill(0)), (KeyCode::Digit2, Action::ChooseSkill(1)),
         (KeyCode::Digit3, Action::ChooseSkill(2))] {
-        if keys.just_pressed(key) { do_action(&mut game.0, action); } }
+        if keys.just_pressed(key) {
+            if let Some(m) = do_action(&mut game.0, action) { status.0 = Some(m); } } }
     game.0.tick_battle(dt);
-    if keys.just_pressed(KeyCode::F5) {
-        let mut save = SaveData::new("player", 7); save.state = Some(game.0.clone());
-        #[cfg(not(target_arch = "wasm32"))] { let _ = std::fs::write("save.json", save.to_json()); } println!("saved"); }
-    if keys.just_pressed(KeyCode::F9) {
-        #[cfg(not(target_arch = "wasm32"))]
-        if let Ok(s) = std::fs::read_to_string("save.json") {
-            if let Ok(save) = SaveData::from_json(&s) {
-                if let Some(state) = save.state { game.0 = state; println!("loaded"); } } } }
+    if keys.just_pressed(KeyCode::F5) { status.0 = do_action(&mut game.0, Action::Save); }
+    if keys.just_pressed(KeyCode::F9) { status.0 = do_action(&mut game.0, Action::Load); }
 }
 
-/// Single action path shared by keyboard and touch buttons.
-pub fn do_action(g: &mut game_core::state::GameState, action: Action) {
+const SAVE_KEY: &str = "three-realms-save";
+fn save_game(g: &game_core::state::GameState) -> &'static str {
+    let mut save = SaveData::new("player", 7); save.state = Some(g.clone());
+    #[cfg(target_arch = "wasm32")]
+    {
+        let ok = web_sys::window().and_then(|w| w.local_storage().ok().flatten())
+            .map(|s| s.set_item(SAVE_KEY, &save.to_json()).is_ok())
+            .unwrap_or(false);
+        println!("save to localStorage: {ok}");
+        return if ok { "ui.saved" } else { "ui.save_failed" };
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    { let _ = std::fs::write("save.json", save.to_json()); "ui.saved" } }
+fn load_game(g: &mut game_core::state::GameState) -> &'static str {
+    #[cfg(target_arch = "wasm32")]
+    let text = web_sys::window().and_then(|w| w.local_storage().ok().flatten())
+        .and_then(|s| s.get_item(SAVE_KEY).ok().flatten());
+    #[cfg(not(target_arch = "wasm32"))]
+    let text = std::fs::read_to_string("save.json").ok();
+    if let Some(state) = text.and_then(|s| SaveData::from_json(&s).ok())
+        .and_then(|save| save.state) { *g = state; "ui.loaded" }
+    else { "ui.no_save" } }
+
+/// Single action path shared by menu buttons and hidden keyboard.
+/// Returns an i18n status key for menu feedback, if any.
+pub fn do_action(g: &mut game_core::state::GameState, action: Action)
+    -> Option<&'static str> {
     match action {
         Action::GuildQuest => { g.accept_quest("main_ch1_unregistered"); }
         Action::EnterDungeon => { g.leave_village(); g.enter_dungeon(1); }
@@ -106,8 +129,11 @@ pub fn do_action(g: &mut game_core::state::GameState, action: Action) {
             if d.advance() { g.dialogue = None; } },
         Action::Interact => if let Some(p) = g.village.nearest_interact(4.0) {
             println!("interact: {}", p.interact); },
+        Action::Save => return Some(save_game(g)),
+        Action::Load => return Some(load_game(g)),
         _ => {}
     }
+    None
 }
 
 pub fn sync_player(game: Res<Game>, mut q: Query<&mut Transform, With<PlayerMarker>>) {
@@ -115,7 +141,7 @@ pub fn sync_player(game: Res<Game>, mut q: Query<&mut Transform, With<PlayerMark
         t.translation.z = game.0.village.player_z; }
 }
 
-pub fn hud(game: Res<Game>, locale: Res<UiLocale>, last_tap: Res<LastTap>,
+pub fn hud(game: Res<Game>, locale: Res<UiLocale>, status: Res<StatusMsg>,
     mut q: Query<&mut Text, With<HudText>>) {
     let g = &game.0; let inv = &g.inventory;
     let mut s = format!("{} Lv{}  {}:{}  {}:{} {}:{} {}:{}\n",
@@ -127,8 +153,9 @@ pub fn hud(game: Res<Game>, locale: Res<UiLocale>, last_tap: Res<LastTap>,
         s += &format!("[{}] {}\n", locale.0.t(&l.speaker_key), locale.0.t(&l.text_key)); } }
     if let Some(b) = &g.battle {
         let alive = b.enemies.iter().filter(|e| e.hp > 0.0).count();
-        s += &format!("{} {}  base {:.0}  charges {:?}\n", locale.0.t("ui.battle"),
-            alive, b.base_hp, b.channels.iter().map(|c| c.charges).collect::<Vec<_>>()); }
+        s += &format!("{} {}  {} {:.0}  {} {:?}\n", locale.0.t("ui.battle"),
+            alive, locale.0.t("ui.base"), b.base_hp, locale.0.t("ui.charges"),
+            b.channels.iter().map(|c| c.charges).collect::<Vec<_>>()); }
     s += &format!("{} {}/{}  ", locale.0.t("ui.exp"), g.progression.exp,
         game_core::level::exp_for_next(g.level()));
     if let Some(d) = &g.dungeon {
@@ -140,7 +167,7 @@ pub fn hud(game: Res<Game>, locale: Res<UiLocale>, last_tap: Res<LastTap>,
             locale.0.t(&format!("skill.{}", offer[0])),
             locale.0.t(&format!("skill.{}", offer[1])),
             locale.0.t(&format!("skill.{}", offer[2]))); }
-    s += &format!("pos {:.1},{:.1} tap {:?}\n", g.village.player_x, g.village.player_z, last_tap.0.map(|c| (c.x as i32, c.y as i32)));
+    if let Some(m) = status.0 { s += locale.0.t(m); s += "\n"; }
     s += locale.0.t("ui.controls");
     for mut t in &mut q { t.0 = s.clone(); }
 }

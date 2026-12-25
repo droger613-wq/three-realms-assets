@@ -70,7 +70,7 @@ pub fn skill_ui_system(mut commands: Commands, assets: Res<AssetServer>,
         root.spawn(Node { position_type: PositionType::Absolute,
             right: Val::Px(12.0), top: Val::Px(12.0), ..default() })
             .with_children(|bar| button(bar, &assets,
-                format!("{} (K)", loc.t("ui.skill_tree")), UiAction::Toggle,
+                loc.t("ui.skill_tree").to_string(), UiAction::Toggle,
                 Color::srgb(0.35, 0.25, 0.55), 110.0));
         if !ui.open { return; }
         // Panel: near-full width in portrait, centered column in landscape.
