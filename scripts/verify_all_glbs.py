@@ -45,7 +45,7 @@ for path in glb_files:
     is_pure_pbr = "rune_orbs/" in rel
     mat_ok = mats > 0 if is_pure_pbr else (imgs > 0 and packed == imgs)
     ok = len(meshes) > 0 and tris > 0 and mat_ok
-    if "tiger_beastman_baru" in rel or "female_lika_slim" in rel:
+    if rel.startswith("characters/"):
         ok = ok and len(arms) >= 1 and acts >= 10
     status = "OK" if ok else "FAIL"
     if not ok:
