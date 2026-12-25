@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <defs>
+  <filter id="drop" x="-20%" y="-20%" width="140%" height="140%">
+    <feDropShadow dx="0" dy="4" stdDeviation="3.5" flood-color="#241812" flood-opacity="0.45"/>
+  </filter>
+  <filter id="softGlow" x="-25%" y="-25%" width="150%" height="150%">
+    <feGaussianBlur stdDeviation="2.5" result="blur"/>
+    <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+  </filter>
+  <radialGradient id="glassShine" cx="35%" cy="25%" r="55%">
+    <stop offset="0%" stop-color="#ffffff" stop-opacity="0.72"/>
+    <stop offset="45%" stop-color="#ffffff" stop-opacity="0.18"/>
+    <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+  </radialGradient>
+
+    <radialGradient id="bg" cx="42%" cy="32%" r="65%">
+      <stop offset="0%" stop-color="#fff8d6"/><stop offset="48%" stop-color="#f7c94a"/><stop offset="100%" stop-color="#b87414"/>
+    </radialGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fff7d1"/><stop offset="100%" stop-color="#9e6d24"/>
+    </linearGradient>
+  </defs>
+  <g filter="url(#drop)">
+    <polygon points="64,4 80,20 104,20 108,44 124,64 108,84 104,108 80,108 64,124 48,108 24,108 20,84 4,64 20,44 24,20 48,20" fill="url(#rim)" stroke="#614012" stroke-width="3.5" stroke-linejoin="round"/>
+    <circle cx="64" cy="64" r="44" fill="url(#bg)" stroke="#754c12" stroke-width="3.5"/>
+    <path d="M64 24 L72 52 L100 60 L72 68 L64 96 L56 68 L28 60 L56 52 Z" fill="#fffdf0" stroke="#996412" stroke-width="3" stroke-linejoin="round" filter="url(#softGlow)"/>
+    <path d="M64 78 C54 71 49 65 49 58 C49 53 53 49 58 49 C61 49 63 51 64 53 C65 51 67 49 70 49 C75 49 79 53 79 58 C79 65 74 71 64 78 Z" fill="#ff9e8a" stroke="#9c4830" stroke-width="2.5"/>
+    <ellipse cx="48" cy="39" rx="16" ry="9" transform="rotate(-28 48 39)" fill="url(#glassShine)"/>
+  </g>
+</svg>

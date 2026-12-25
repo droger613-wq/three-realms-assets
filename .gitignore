@@ -1,0 +1,7 @@
+references/
+previews/_tmp*/
+previews/*_rgba.png
+blend/*.blend1
+__pycache__/
+*.pyc
+.DS_Store
