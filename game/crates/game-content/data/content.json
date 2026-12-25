@@ -66,6 +66,36 @@
       "id": "appraisal",
       "name_key": "skill.appraisal",
       "color": "Dark"
+    },
+    {
+      "id": "night_vision",
+      "name_key": "skill.night_vision",
+      "color": "Dark"
+    },
+    {
+      "id": "scent_mask",
+      "name_key": "skill.scent_mask",
+      "color": "Wood"
+    },
+    {
+      "id": "temperature_control",
+      "name_key": "skill.temperature_control",
+      "color": "Fire"
+    },
+    {
+      "id": "shadow_step",
+      "name_key": "skill.shadow_step",
+      "color": "Dark"
+    },
+    {
+      "id": "material_analysis",
+      "name_key": "skill.material_analysis",
+      "color": "Earth"
+    },
+    {
+      "id": "calm_aura",
+      "name_key": "skill.calm_aura",
+      "color": "Light"
     }
   ],
   "weapons": [

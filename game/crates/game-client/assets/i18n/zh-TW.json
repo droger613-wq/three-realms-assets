@@ -31,7 +31,7 @@
   "item.meat": "肉",
   "ui.gold": "金幣",
   "ui.battle": "守線戰鬥 敵人",
-  "ui.controls": "WASD/點擊移動 E互動 G公會主線 R轉珠 Space釋放 M切換模式 F商店 Enter對話 F5存檔 F9讀檔",
+  "ui.controls": "WASD/點擊移動 E互動 G公會主線 J進迷宮 N前進房間 T開寶箱 B撤退回村 R轉珠 Space釋放 M切換模式 F商店 1/2/3選技能 Enter對話 F5存檔 F9讀檔",
   "dialogue.intro.lika1": "你就是被公會丟到邊境的新人？先在米魯村活下來吧。",
   "dialogue.intro.baru1": "俺是巴魯，鍛造的事找俺。村子雖小，溫泉可是真的。",
   "dialogue.intro.lika2": "想出村隨時可以，想練強再走也行，沒人催你。",
@@ -50,5 +50,18 @@
   "element.dark": "暗",
   "skill.water_jet": "水箭術",
   "skill.stone_wall": "土牆術",
-  "ui.reshuffle": "盤面無解，重新洗牌"
+  "ui.reshuffle": "盤面無解，重新洗牌",
+  "building.dungeon": "迷宮入口",
+  "ui.dungeon": "迷宮",
+  "ui.floor": "層",
+  "ui.room": "房間",
+  "ui.boss_cleared": "Boss已討伐",
+  "ui.level_up_choice": "升級選技能(1/2/3)",
+  "ui.exp": "經驗",
+  "skill.night_vision": "夜視",
+  "skill.scent_mask": "氣味遮斷",
+  "skill.temperature_control": "溫度調節",
+  "skill.shadow_step": "影步",
+  "skill.material_analysis": "素材解析",
+  "skill.calm_aura": "安撫氣場"
 }

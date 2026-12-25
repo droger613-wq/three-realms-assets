@@ -53,3 +53,13 @@ one starter skill per element). A 6x5 (30-cell) board with six colors can be dea
 (no adjacent swap makes a match), so core detects dead boards
 (`has_possible_move`) and auto-reshuffles on resolve; new boards always
 start match-free with a possible move.
+
+## Dungeon + leveling
+
+Seeded dungeon room graph (entrance/battle/treasure/rest/boss, always
+connected, boss reachable); encounters trigger lane-defense x orb battles;
+treasure opens once; retreat to village anytime keeping loot/exp (J enter,
+N advance, T treasure, B retreat). Leveling has no cap: exp curve +
+stat growth, level-up queues a 1-of-3 skill choice (keys 1/2/3), skill
+proficiency exp from orb clears, starter-village grinding diminishes but
+never reaches zero, leaving/returning to the village is always free.

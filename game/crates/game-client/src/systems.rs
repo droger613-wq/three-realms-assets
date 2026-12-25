@@ -30,6 +30,13 @@ pub fn gameplay(keys: Res<ButtonInput<KeyCode>>, mouse: Res<ButtonInput<MouseBut
         else { game.0.village.move_player(t.x - px, t.z - pz, dt); } }
     game.0.tick_village(dt);
     if keys.just_pressed(KeyCode::KeyG) { game.0.accept_quest("main_ch1_unregistered"); }
+    if keys.just_pressed(KeyCode::KeyJ) {
+        game.0.leave_village(); game.0.enter_dungeon(1); }
+    if keys.just_pressed(KeyCode::KeyN) { game.0.dungeon_advance(); }
+    if keys.just_pressed(KeyCode::KeyT) { game.0.open_treasure(); }
+    if keys.just_pressed(KeyCode::KeyB) { game.0.retreat_dungeon(); }
+    for (key, idx) in [(KeyCode::Digit1, 0), (KeyCode::Digit2, 1), (KeyCode::Digit3, 2)] {
+        if keys.just_pressed(key) { game.0.choose_level_skill(idx); } }
     if keys.just_pressed(KeyCode::KeyR) {
         let mut rng = game.0.rng.clone();
         if let Some(b) = &mut game.0.battle { b.resolve_board(&mut rng); }
@@ -70,7 +77,7 @@ pub fn hud(game: Res<Game>, locale: Res<UiLocale>,
     mut q: Query<&mut Text, With<HudText>>) {
     let g = &game.0; let inv = &g.inventory;
     let mut s = format!("{} Lv{}  {}:{}  {}:{} {}:{} {}:{}\n",
-        locale.0.t("game.title"), g.level, locale.0.t("ui.gold"), inv.gold,
+        locale.0.t("game.title"), g.level(), locale.0.t("ui.gold"), inv.gold,
         locale.0.t("item.herb"), inv.count("herb"),
         locale.0.t("item.wood"), inv.count("wood"),
         locale.0.t("item.ore"), inv.count("ore"));
@@ -80,6 +87,17 @@ pub fn hud(game: Res<Game>, locale: Res<UiLocale>,
         let alive = b.enemies.iter().filter(|e| e.hp > 0.0).count();
         s += &format!("{} {}  base {:.0}  charges {:?}\n", locale.0.t("ui.battle"),
             alive, b.base_hp, b.channels.iter().map(|c| c.charges).collect::<Vec<_>>()); }
+    s += &format!("{} {}/{}  ", locale.0.t("ui.exp"), g.progression.exp,
+        game_core::level::exp_for_next(g.level()));
+    if let Some(d) = &g.dungeon {
+        s += &format!("{} {}F {} {}/{}{}\n", locale.0.t("ui.dungeon"), d.floor,
+            locale.0.t("ui.room"), d.current + 1, d.rooms.len(),
+            if d.boss_cleared { " Boss✓" } else { "" }); }
+    if let Some(offer) = g.progression.pending_choices.first() {
+        s += &format!("{}: 1.{} 2.{} 3.{}\n", locale.0.t("ui.level_up_choice"),
+            locale.0.t(&format!("skill.{}", offer[0])),
+            locale.0.t(&format!("skill.{}", offer[1])),
+            locale.0.t(&format!("skill.{}", offer[2]))); }
     s += locale.0.t("ui.controls");
     for mut t in &mut q { t.0 = s.clone(); }
 }

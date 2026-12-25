@@ -21,7 +21,8 @@ impl Village {
             place("farm", "building.farm", "models/buildings_art/bld_07_farm_cottage.glb", 10.0, -8.0, "farm"),
             place("apothecary", "building.apothecary", "models/buildings_art/bld_09_apothecary.glb", -10.0, 6.0, "shop"),
             place("restaurant", "building.restaurant", "models/buildings_art/bld_14_restaurant.glb", 10.0, 6.0, "eat"),
-            place("bamboo", "building.bamboo", "models/buildings_art/bld_16_bamboo_path.glb", 0.0, -11.0, "walk")],
+            place("bamboo", "building.bamboo", "models/buildings_art/bld_16_bamboo_path.glb", 0.0, -11.0, "walk"),
+            place("dungeon", "building.dungeon", "models/buildings_art/bld_08_mine_entrance.glb", -11.0, -11.0, "dungeon")],
         npcs: vec![
             Npc { id: "lika".into(), name_key: "npc.lika".into(), portrait: "lika".into(), x: -2.0, z: -4.0 },
             Npc { id: "baru".into(), name_key: "npc.baru".into(), portrait: "baru".into(), x: 6.0, z: -2.0 },

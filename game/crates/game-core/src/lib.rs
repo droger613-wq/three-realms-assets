@@ -2,9 +2,11 @@
 //! Dependency rule: game-client -> game-content -> game-core (one way).
 pub mod battle;
 pub mod dialogue;
+pub mod dungeon;
 pub mod evolution;
 pub mod gather;
 pub mod inventory;
+pub mod level;
 pub mod orb;
 pub mod quest;
 pub mod rng;

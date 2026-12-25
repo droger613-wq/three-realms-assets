@@ -15,15 +15,20 @@ pub struct Enemy { pub id: String, pub x: f32, pub hp: f32, pub speed: f32, pub 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Battle { pub board: Board, pub channels: Vec<RuneChannel>,
     pub enemies: Vec<Enemy>, pub weapon: WeaponKind, pub base_hp: f32,
-    pub skill_exp: [u32; OrbColor::COUNT], pub finished: bool, pub won: bool }
+    pub skill_exp: [u32; OrbColor::COUNT], pub finished: bool, pub won: bool,
+    pub reward_exp: u32, pub source_level: u32, pub boss: bool }
 impl Battle {
-    pub fn chapter1(rng: &mut Rng) -> Self { Self {
+    pub fn chapter1(rng: &mut Rng) -> Self { Self::encounter(rng, 5, 40.0, 3, 60, false) }
+    /// Dungeon/field encounter: enemy count/hp and exp reward scale by level.
+    pub fn encounter(rng: &mut Rng, count: usize, hp: f32, source_level: u32,
+        reward_exp: u32, boss: bool) -> Self { Self {
         board: Board::new(Board::DEFAULT_WIDTH, Board::DEFAULT_HEIGHT, rng),
         channels: (0..OrbColor::COUNT).map(|_| RuneChannel::new(5, ReleaseMode::Instant)).collect(),
-        enemies: (0..5).map(|i| Enemy { id: format!("slime{i}"), x: 10.0 + i as f32 * 3.0,
-            hp: 40.0, speed: 0.5, calmed: false }).collect(),
+        enemies: (0..count).map(|i| Enemy {
+            id: format!("{}{i}", if boss { "boss" } else { "slime" }),
+            x: 10.0 + i as f32 * 3.0, hp, speed: 0.5, calmed: false }).collect(),
         weapon: WeaponKind::Sword, base_hp: 100.0, skill_exp: [0; OrbColor::COUNT],
-        finished: false, won: false } }
+        finished: false, won: false, reward_exp, source_level, boss } }
     pub fn set_mode(&mut self, mode: ReleaseMode) {
         for c in &mut self.channels { c.mode = mode; } }
     /// Player swapped orbs: resolve clears, feed channels, fire skills.
