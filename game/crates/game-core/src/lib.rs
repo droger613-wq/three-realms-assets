@@ -14,5 +14,6 @@ pub mod rune;
 pub mod save;
 pub mod shop;
 pub mod skill;
+pub mod skill_catalog;
 pub mod state;
 pub mod world;

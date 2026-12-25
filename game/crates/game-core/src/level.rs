@@ -1,12 +1,13 @@
 //! Leveling: exp curve, stat growth, level-up skill choice (1 of 3).
 //! No level cap: starter-village grinding stays valid forever, exp from
 //! much weaker sources diminishes but never reaches zero.
-use crate::rng::Rng;
+use crate::{rng::Rng, skill_catalog::SKILL_CATALOG};
 use serde::{Deserialize, Serialize};
 
-/// Skills offered on level-up (ids; names via i18n `skill.<id>`).
-pub const LEARNABLE: [&str; 6] = ["night_vision", "scent_mask",
-    "temperature_control", "shadow_step", "material_analysis", "calm_aura"];
+/// Skills offered on level-up: whole 90-skill catalog (15 per element),
+/// ids only; names via i18n `skill.<id>`. Owned skills are filtered out.
+pub fn learnable() -> impl Iterator<Item = &'static str> {
+    SKILL_CATALOG.iter().map(|s| s.id) }
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Stats { pub max_hp: f32, pub attack: f32, pub defense: f32, pub speed: f32 }
@@ -63,9 +64,9 @@ impl Progression {
 }
 
 fn offer(owned: &[String], rng: &mut Rng) -> [String; 3] {
-    let mut pool: Vec<&str> = LEARNABLE.iter().copied()
+    let mut pool: Vec<&str> = learnable()
         .filter(|id| !owned.iter().any(|o| o == id)).collect();
-    if pool.len() < 3 { pool = LEARNABLE.to_vec(); }
+    if pool.len() < 3 { pool = learnable().collect(); }
     let mut picks = Vec::new();
     while picks.len() < 3 {
         let id = pool[rng.below(pool.len() as u64) as usize];

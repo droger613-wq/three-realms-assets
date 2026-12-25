@@ -3,7 +3,7 @@
 use crate::{battle::Battle, dialogue::Dialogue, dungeon::{Dungeon, DungeonEvent},
     evolution::{EvolutionTree, Recipe}, gather::GatherField, inventory::Inventory,
     level::Progression, quest::{Quest, QuestKind}, rng::Rng, shop::Shop,
-    skill::Skill, world::Village};
+    skill::Skill, skill_catalog::SKILL_RECIPES, world::Village};
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -30,9 +30,9 @@ impl GameState {
         skills: vec![Skill::new("fireball"), Skill::new("cooking"),
             Skill::new("water_jet"), Skill::new("stone_wall"),
             Skill::new("heal"), Skill::new("appraisal")],
-        evolution: EvolutionTree { discovered: vec![], recipes: vec![
-            Recipe { a: "cooking".into(), b: "heal".into(), result: "medicinal_food".into() },
-            Recipe { a: "fireball".into(), b: "appraisal".into(), result: "weakness_sight".into() }] },
+        evolution: EvolutionTree { discovered: vec![], recipes: SKILL_RECIPES.iter()
+            .map(|(a, b, r)| Recipe { a: a.to_string(), b: b.to_string(),
+                result: r.to_string() }).collect() },
         battle: None, dialogue: Some(Dialogue::lika_baru_intro()), flags: vec![] } }
     pub fn tick_village(&mut self, dt: f32) {
         let (x, z) = (self.village.player_x, self.village.player_z);

@@ -54,6 +54,13 @@ one starter skill per element). A 6x5 (30-cell) board with six colors can be dea
 (`has_possible_move`) and auto-reshuffles on resolve; new boards always
 start match-free with a possible move.
 
+Skill catalog (`game-core::skill_catalog`, mirrored in game-content
+`content.json`): 90 skills, 15 per element, each with tier 1-5, effect
+(damage/heal/shield/control/buff), power, and merge proficiency threshold
+(Lv4); names via i18n `skill.<id>` (zh-TW filled). 11 cross-element merge
+recipes (each element in at least two, e.g. cooking + heal = medicinal
+food); level-up 1-of-3 draws from the whole catalog minus owned skills.
+
 ## Dungeon + leveling
 
 Seeded dungeon room graph (entrance/battle/treasure/rest/boss, always
