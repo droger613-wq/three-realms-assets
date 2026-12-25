@@ -1,0 +1,114 @@
+{
+  "races": [
+    {
+      "id": "dwarf",
+      "name_key": "race.dwarf",
+      "model": "models/characters/race_dwarf_smith.glb"
+    },
+    {
+      "id": "human",
+      "name_key": "race.human",
+      "model": "models/characters/race_human_blacksmith_male.glb"
+    },
+    {
+      "id": "elf",
+      "name_key": "race.elf",
+      "model": "models/characters/race_elf_mage_male.glb"
+    },
+    {
+      "id": "beastfolk_tiger",
+      "name_key": "race.beastfolk_tiger",
+      "model": "models/characters/tiger_beastman_baru.glb"
+    },
+    {
+      "id": "dark_elf",
+      "name_key": "race.dark_elf",
+      "model": "models/characters/race_dark_elf.glb"
+    },
+    {
+      "id": "orc",
+      "name_key": "race.orc",
+      "model": "models/characters/race_orc_warrior.glb"
+    },
+    {
+      "id": "goblin",
+      "name_key": "race.goblin",
+      "model": "models/characters/race_goblin_shaman.glb"
+    }
+  ],
+  "skills": [
+    {
+      "id": "fireball",
+      "name_key": "skill.fireball",
+      "color": "Fire"
+    },
+    {
+      "id": "heal",
+      "name_key": "skill.heal",
+      "color": "Light"
+    },
+    {
+      "id": "cooking",
+      "name_key": "skill.cooking",
+      "color": "Nature"
+    },
+    {
+      "id": "appraisal",
+      "name_key": "skill.appraisal",
+      "color": "Dark"
+    }
+  ],
+  "weapons": [
+    {
+      "id": "sword",
+      "name_key": "weapon.sword",
+      "kind": "sword",
+      "model": "models/weapons/sword_black_crystal.glb"
+    },
+    {
+      "id": "bow",
+      "name_key": "weapon.bow",
+      "kind": "bow",
+      "model": "models/weapons/bow_hunter.glb"
+    },
+    {
+      "id": "staff",
+      "name_key": "weapon.staff",
+      "kind": "staff",
+      "model": "models/weapons/staff_nature_heal.glb"
+    },
+    {
+      "id": "hammer",
+      "name_key": "weapon.hammer",
+      "kind": "hammer",
+      "model": "models/weapons/warhammer_forge.glb"
+    }
+  ],
+  "buildings": [
+    {
+      "id": "guild_hall",
+      "name_key": "building.guild_hall",
+      "model": "models/scenes/scene_guild_hall_board.glb"
+    },
+    {
+      "id": "tavern",
+      "name_key": "building.tavern",
+      "model": "models/scenes/scene_tavern_inn.glb"
+    },
+    {
+      "id": "hotspring",
+      "name_key": "building.hotspring",
+      "model": "models/scenes/scene_hotspring_ryokan.glb"
+    },
+    {
+      "id": "smithy",
+      "name_key": "building.smithy",
+      "model": "models/buildings/smithy_workshop.glb"
+    },
+    {
+      "id": "shop",
+      "name_key": "building.shop",
+      "model": "models/buildings/general_shop_house.glb"
+    }
+  ]
+}

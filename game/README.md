@@ -1,0 +1,31 @@
+# 《轉生戰記：三界天秤》Phase 0 骨架
+
+主 repo：droger613-wq/three-realms-assets。素材在 repo 根目錄 models/ 等，
+程式在 game/（Rust workspace）。先本地驗證，未 push。
+
+## 架構與模組邊界（解耦先行）
+- `crates/game-core`：純邏輯，無 Bevy、無渲染、無 IO。轉珠、RuneChannel、
+  ReleaseMode（Instant/Magazine）、合成演化樹、技能熟練度、公會任務狀態機、
+  版本化存檔、確定性種子 PRNG。可獨立單元測試與平衡模擬。
+- `crates/game-content`：靜態資料定義（種族/技能/武器/建築），名稱一律 i18n key，
+  資料在 data/content.json。
+- `crates/game-client`：Bevy 0.20.1（pin）畫面層。鎖定等角相機、glb 載入、
+  i18n 語言檔、AdProvider mock、響應式版面與輸入抽象。
+- 依賴單向：game-client -> game-content -> game-core，編譯器強制邊界。
+
+## 程式規範
+- 單檔不超過 1200 行，接近上限先拆，新功能優先開新模組。
+- 多語言：玩家可見文字不寫死，走語言檔 key（assets/i18n/zh-TW.json 先行，
+  預留 en/ja），UI 排版預留文字長度變化。
+- 直式/橫式雙介面：不寫死單一方向。
+  - 直式（手機觸控）：轉珠盤面下置、戰場上置、HUD 頂置。
+  - 橫式（電腦滑鼠/平板）：轉珠盤面側置、戰場置中。
+  - layout.rs 依視窗比例切換 Orientation，UI 元件依方向重排；
+    input.rs 把觸控/滑鼠/鍵盤抽象成同一組 Action，玩法程式不分裝置。
+
+## 執行
+```bash
+cargo test            # core + content + client 單元測試
+cargo run -p game-client   # 開視窗，載入巴魯 glb（assets/models/baru.glb）
+```
+WASM/PWA、H5 Games Ads 為後續階段；AdProvider 目前為 mock，離線自動停用廣告。
