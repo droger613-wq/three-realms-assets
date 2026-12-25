@@ -2,6 +2,25 @@
 
 本資產包依據 `KayKit-Character-Pack-Adventures-1.0`（CC0，免費商用）為 3D 骨架與畫風參考，並對齊《轉生戰記：三界天秤》遊戲企劃打造。
 
+## 預覽圖範例（Wave 1 & Wave 2）
+
+### Wave 2 多種族骨架角色（Pack D）
+![Wave 2 Pack D — Multi-Race Rigged Characters](previews/08_races_lineup_25d.png)
+
+### Wave 2 纖細女性骨架角色（Pack E）
+![Wave 2 Pack E — 4 New Slim Female Rigged Characters](previews/09_females_lineup_25d.png)
+
+### Wave 2 建築房屋、武器與商品素材（Pack A / B / C）
+![Wave 2 Pack A — Buildings & Houses](previews/05_buildings_and_houses_25d.png)
+![Wave 2 Pack B — Weapons](previews/06_weapons_pack_25d.png)
+![Wave 2 Pack C — Products & Materials](previews/07_products_pack_25d.png)
+
+### Wave 1 試作角色、溫泉場景、3D 立體轉珠與魔物
+![Wave 1 3-Body-Type Comparison](previews/01_tiger_beastman_comparison_25d.png)
+![Wave 1 Hot Spring Diorama](previews/03_hotspring_diorama_25d.png)
+![Wave 1 3D Rune Orbs](previews/04b_rune_orbs_3d.png)
+![Wave 1 Slimes and Crystals](previews/02_slimes_and_crystals_25d.png)
+
 ## 資料夾結構
 
 ```text
