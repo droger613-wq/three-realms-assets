@@ -18,6 +18,9 @@ bevy = { version = "=0.20.1", default-features = false, features = [
     "bevy_curve", "bevy_gizmos", "bevy_gizmos_render", "bevy_material",
     "bevy_post_process", "bevy_anti_alias", "bevy_sprite_render",
     "morph", "morph_animation", "bevy_input_focus", "default_font", "hdr",
+    # WorldAssetRoot/glTF scene spawning clones reflected components;
+    # without auto-registration it panics on the first loaded model.
+    "reflect_auto_register",
 ] }
 serde.workspace = true
 serde_json.workspace = true

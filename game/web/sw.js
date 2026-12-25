@@ -1,6 +1,6 @@
 // Offline cache for the trial build: cache-first for same-origin GETs,
 // runtime-caching wasm/js/assets on first load so PWA play works offline.
-const CACHE = 'three-realms-trial-v2';
+const CACHE = 'three-realms-trial-v3';
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c =>
     c.addAll(['./', './index.html', './manifest.webmanifest', './icon.svg'])));

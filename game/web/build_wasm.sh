@@ -42,9 +42,37 @@ cp "$SRC/portraits/"*.jpg "$DIST/assets/portraits/" 2>/dev/null || echo "portrai
 if [ -f "$SRC/fonts/noto-sans-tc-subset.ttf" ]; then
   cp "$SRC/fonts/noto-sans-tc-subset.ttf" "$DIST/assets/fonts/"
 else
-  echo "font missing; downloading Noto Sans TC (OFL) from Google Fonts"
-  curl -fsSL -o "$DIST/assets/fonts/noto-sans-tc-subset.ttf" \
+  # CI has no binary subset. Do NOT ship the variable font as-is: its
+  # default instance is Thin (wght=100) and Bevy/Parley renders the UI
+  # text invisibly. Instantiate wght=400 and subset to the i18n glyphs.
+  echo "font missing; building static Noto Sans TC subset (OFL)"
+  FONT_TMP="$(mktemp -d)"
+  curl -fsSL -o "$FONT_TMP/NotoSansTC-var.ttf" \
     "https://github.com/google/fonts/raw/main/ofl/notosanstc/NotoSansTC%5Bwght%5D.ttf"
+  python3 -c 'import fontTools' 2>/dev/null || \
+    python3 -m pip install --quiet --break-system-packages fonttools
+  python3 - "$SRC/i18n/zh-TW.json" "$FONT_TMP/chars.txt" <<'PYEOF'
+import json, sys
+chars = set()
+def walk(x):
+    if isinstance(x, str): chars.update(x)
+    elif isinstance(x, dict):
+        for v in x.values(): walk(v)
+    elif isinstance(x, list):
+        for v in x: walk(v)
+walk(json.load(open(sys.argv[1])))
+chars.update('0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz'
+             ' .,;:!?()[]{}<>+-*/=%_#@|~^&\'"✓○✗→·—…')
+open(sys.argv[2], 'w').write(''.join(sorted(chars)))
+PYEOF
+  python3 -m fontTools.varLib.instancer "$FONT_TMP/NotoSansTC-var.ttf" \
+    wght=400 -o "$FONT_TMP/NotoSansTC-400.ttf" >/dev/null
+  python3 -m fontTools.subset "$FONT_TMP/NotoSansTC-400.ttf" \
+    --text-file="$FONT_TMP/chars.txt" \
+    --output-file="$DIST/assets/fonts/noto-sans-tc-subset.ttf" \
+    --layout-features='*' --name-IDs='*' \
+    --notdef-glyph --notdef-outline --recommended-glyphs
+  rm -rf "$FONT_TMP"
 fi
 echo "dist size:"; du -sh "$DIST"; find "$DIST" -type f | sort
 echo "serve: python3 -m http.server --directory $DIST 8000"

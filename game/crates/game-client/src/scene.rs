@@ -23,9 +23,12 @@ fn model(commands: &mut Commands, assets: &AssetServer, path: &str, pos: Vec3, s
 }
 
 pub fn setup(mut commands: Commands, mut meshes: ResMut<Assets<Mesh>>,
-    mut mats: ResMut<Assets<StandardMaterial>>, assets: Res<AssetServer>, game: Res<Game>) {
+    mut mats: ResMut<Assets<StandardMaterial>>, assets: Res<AssetServer>, game: Res<Game>,
+    windows: Query<&Window>) {
+    let portrait = windows.single().map(|w| w.height() >= w.width()).unwrap_or(false);
+    let cam = if portrait { 24.0 } else { 20.0 };
     commands.spawn((Camera3d::default(),
-        Transform::from_xyz(19.0, 19.0, 19.0).looking_at(Vec3::ZERO, Vec3::Y)));
+        Transform::from_xyz(cam, cam, cam).looking_at(Vec3::ZERO, Vec3::Y)));
     commands.spawn((DirectionalLight::default(),
         Transform::from_rotation(Quat::from_euler(EulerRot::XYZ, -0.9, 0.6, 0.0))));
     block(&mut commands, &mut meshes, &mut mats, Vec3::new(28.0, 0.2, 28.0),
@@ -33,7 +36,7 @@ pub fn setup(mut commands: Commands, mut meshes: ResMut<Assets<Mesh>>,
     // Buildings: Wave 4 art-matched glb for every place (core Place.model),
     // no block fallback. Hotspring keeps pool + bucket props beside ryokan.
     for p in &game.0.village.places {
-        model(&mut commands, &assets, &p.model, Vec3::new(p.x, 0.0, p.z), 1.0);
+        model(&mut commands, &assets, &p.model, Vec3::new(p.x, 0.0, p.z), 0.82);
         if p.id == "hotspring" {
             model(&mut commands, &assets, "models/props/hotspring_pool.glb",
                 Vec3::new(p.x + 3.0, 0.0, p.z + 1.0), 1.0);
@@ -86,7 +89,8 @@ pub fn setup(mut commands: Commands, mut meshes: ResMut<Assets<Mesh>>,
         Vec3::new(0.0, 0.6, 0.0), Color::srgb(0.95, 0.85, 0.3));
     commands.entity(e).insert(PlayerMarker);
     commands.spawn((Text::new(""), Node { position_type: PositionType::Absolute,
-        left: Val::Px(12.0), top: Val::Px(12.0), max_width: Val::Percent(92.0),
+        left: Val::Px(12.0), top: Val::Px(12.0),
+        max_width: Val::Percent(if portrait { 66.0 } else { 80.0 }),
         padding: UiRect::all(Val::Px(8.0)), ..default() },
         BackgroundColor(Color::srgba(0.05, 0.08, 0.15, 0.72)),
         TextColor(Color::WHITE),

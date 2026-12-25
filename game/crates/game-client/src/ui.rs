@@ -2,10 +2,19 @@
 //! Portrait shows during dialogue; orb grid mirrors core battle board.
 use crate::scene::Game;
 use bevy::prelude::*;
-use game_core::orb::OrbColor;
+use game_core::{orb::{Board, OrbColor}, rng::Rng};
 
 #[derive(Component)] pub struct PortraitImg;
 #[derive(Component)] pub struct OrbCell(pub usize);
+/// Colored board shown outside battle (the next battle gets its own).
+#[derive(Resource)]
+pub struct OrbPreview(pub Board);
+impl Default for OrbPreview {
+    fn default() -> Self {
+        Self(Board::new(Board::DEFAULT_WIDTH, Board::DEFAULT_HEIGHT,
+            &mut Rng::new(7)))
+    }
+}
 
 pub fn setup_ui(mut commands: Commands, assets: Res<AssetServer>,
     windows: Query<&Window>) {
@@ -49,7 +58,7 @@ fn orb_color(c: OrbColor) -> Color {
         OrbColor::Wind => Color::srgb(0.10, 0.85, 0.80) }
 }
 
-pub fn sync_ui(game: Res<Game>, assets: Res<AssetServer>,
+pub fn sync_ui(game: Res<Game>, preview: Res<OrbPreview>, assets: Res<AssetServer>,
     mut portrait: Query<(&mut Visibility, &mut ImageNode), With<PortraitImg>>,
     mut cells: Query<(&OrbCell, &mut BackgroundColor)>) {
     if let Ok((mut vis, mut img)) = portrait.single_mut() {
@@ -61,9 +70,10 @@ pub fn sync_ui(game: Res<Game>, assets: Res<AssetServer>,
             None => *vis = Visibility::Hidden,
         }
     }
-    if let Some(b) = &game.0.battle {
-        for (cell, mut bg) in &mut cells {
-            if let Some(c) = b.board.cells.get(cell.0) { bg.0 = orb_color(*c); }
-        }
+    // Battle board while fighting, colored preview board otherwise;
+    // never leave the 30 cells at their grey placeholder color.
+    let board = game.0.battle.as_ref().map(|b| &b.board).unwrap_or(&preview.0);
+    for (cell, mut bg) in &mut cells {
+        if let Some(c) = board.cells.get(cell.0) { bg.0 = orb_color(*c); }
     }
 }

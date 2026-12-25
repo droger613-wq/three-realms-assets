@@ -26,17 +26,22 @@ fn main() {
     println!("ads available: {}", ad.is_available());
 
     App::new()
-        .add_plugins(DefaultPlugins.set(WindowPlugin {
-            primary_window: Some(Window {
-                title: locale.t("game.title").to_string(),
-                canvas: Some("#game-canvas".into()),
-                fit_canvas_to_parent: true, ..default() }),
-            ..default() }))
+        .add_plugins(DefaultPlugins
+            .set(WindowPlugin {
+                primary_window: Some(Window {
+                    title: locale.t("game.title").to_string(),
+                    canvas: Some("#game-canvas".into()),
+                    fit_canvas_to_parent: true, ..default() }),
+                ..default() })
+            // Trial assets ship without .meta sidecars; don't 404 each one.
+            .set(AssetPlugin { meta_check: bevy::asset::AssetMetaCheck::Never,
+                ..default() }))
         .insert_resource(UiLayout(Layout::from_window(1280.0, 720.0)))
         .insert_resource(scene::Game(GameState::new_game(7)))
         .insert_resource(scene::MoveTarget::default())
         .insert_resource(systems::UiLocale(locale))
         .insert_resource(skill_ui::SkillUi::default())
+        .insert_resource(ui::OrbPreview::default())
         .add_systems(Startup, (scene::setup, ui::setup_ui, skill_ui::setup_skill_ui))
         .add_systems(Update, (track_resize, skill_ui::skill_ui_input,
             systems::gameplay, systems::sync_player, systems::hud,
