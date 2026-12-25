@@ -1,8 +1,12 @@
-# 《轉生戰記：三界天秤》全套 3D 資產包（98 個 GLB ＋ 17 個 `.blend` ＋ 23 支可攜式腳本）
+# 《轉生戰記：三界天秤》全套 3D 資產包（114 個 GLB ＋ 19 個 `.blend` ＋ 25 支可攜式腳本）
 
-本資產包依據 `KayKit-Character-Pack-Adventures-1.0`（CC0，免費商用）為 3D 骨架與畫風參考，並對齊《轉生戰記：三界天秤》遊戲企劃與四張立繪設定打造。
+本資產包依據 `KayKit-Character-Pack-Adventures-1.0`（CC0，免費商用）為 3D 骨架與畫風參考，並對齊《轉生戰記：三界天秤》遊戲企劃、角色立繪與 Google Drive《立繪建築場景圖包》打造。
 
-## 預覽圖範例（Wave 3 → Wave 1，角色優先）
+## 預覽圖範例（Wave 4 → Wave 1）
+
+### Wave 4 依立繪高還原建築（#1–#16，`models/buildings_art/`）
+![Wave 4 Set 1 — Art-Matched KayKit Buildings #1–#8](previews/17_art_buildings_set1_25d.png)
+![Wave 4 Set 2 — Art-Matched KayKit Buildings #9–#16](previews/18_art_buildings_set2_25d.png)
 
 ### Wave 3 專屬角色（Pack F1 / F2 / F3 — 14 隻）
 ![Wave 3 Pack F1 — Village Heroes](previews/10_heroes_village_25d.png)
@@ -36,7 +40,9 @@
 
 ```text
 three_realms_assets/
-├── blend/                            # 17 個 Blender 4.0+ 壓縮 .blend 範例包（貼圖全部內嵌、0 遺失）
+├── blend/                            # 19 個 Blender 4.0+ 壓縮 .blend 範例包（貼圖全部內嵌、0 遺失）
+│   ├── art_buildings_set1.blend      # Wave 4 #1–#8 依立繪高還原建築（公會、酒館、溫泉旅館、神社、獸人帳篷、鍛造、農場、礦場）
+│   ├── art_buildings_set2.blend      # Wave 4 #9–#16 依立繪高還原建築（藥鋪、漁場、磨坊水車、熔爐、裁縫、餐廳、倉庫市場、竹林）
 │   ├── heroes_village_lineup.blend   # 菲歐、村長、諾亞、小雪（Wave 3 F1）
 │   ├── heroes_three_realms_lineup.blend # 女神賽菲亞、勇者萊恩、聖女艾莉西亞、老魔王格魯姆（Wave 3 F2）
 │   ├── heroes_frontier_lineup.blend  # 無名者、幼龍、絲絲蜘蛛娘、希爾、古魯、米菈（Wave 3 F3）
@@ -54,7 +60,9 @@ three_realms_assets/
 │   ├── slimes_and_crystals.blend     # 水史萊姆、黑色結晶史萊姆、黑色結晶／魔力水晶節點
 │   ├── hotspring_diorama.blend       # 完整 2.5D 療癒溫泉立體場景（含 3 種體型並排）
 │   └── rune_orbs_3d.blend            # 5 顆立體雕刻 3D 轉珠符能（含寶石棚燈光）
-├── scripts/                          # 23 支可攜式 Blender Python（bpy）＆ 圖示生成腳本（零寫死路徑）
+├── scripts/                          # 25 支可攜式 Blender Python（bpy）＆ 圖示生成腳本（零寫死路徑）
+│   ├── build_art_buildings_set1.py   # Wave 4：依立繪建築1–8 高還原生成腳本
+│   ├── build_art_buildings_set2.py   # Wave 4：依立繪建築9–16 高還原生成腳本（含旋轉水車磨坊）
 │   ├── render_utils.py               # 共用算圖器（Cycles CPU）、2.5D 正交相機、Blender 4.0 BSDF 工具
 │   ├── char_kitbash_utils.py         # 共用 KayKit 骨架改模工具（5 種體型預設、貼圖改色、角色排版）
 │   ├── make_palette.py               # 512×512 共用調色盤貼圖與 UV 對照表生成
@@ -77,8 +85,9 @@ three_realms_assets/
 │   ├── build_hotspring_set.py        # 建置溫泉物件與 2.5D 立體場景
 │   ├── build_rune_orbs_3d.py         # 建置 5 顆立體 3D 轉珠符能（GLB ＋ 256/128/64px PNG）
 │   ├── build_rune_icons.py           # 建置 2D 向量 SVG 轉珠、ReleaseMode 與國家資源圖示
-│   └── verify_all_glbs.py            # 自動重新匯入驗證所有 98 個 .glb 模型
-├── models/                           # 98 個 Bevy 可直接載入的自包含 .glb 模型
+│   └── verify_all_glbs.py            # 自動重新匯入驗證所有 114 個 .glb 模型
+├── models/                           # 114 個 Bevy 可直接載入的自包含 .glb 模型
+│   ├── buildings_art/                # 16 棟依 Drive 立繪高還原建築（bld_01..bld_16，含水車旋轉動畫）
 │   ├── characters/                   # 26 隻骨架角色（25 隻保留完整 76 種 KayKit 動畫＋幼龍 3 種動畫）
 │   ├── monsters/                     # 水史萊姆、黑結晶史萊姆、巨型蜘蛛（Idle_Creep）、成年龍（Idle_Flap）
 │   ├── scenes/                       # 8 個招牌場景（竹林、小麥田、獸人帳篷、圖騰、鍛造爐、公會、酒館、溫泉旅館）
@@ -94,7 +103,7 @@ three_realms_assets/
 ├── sprites/                          # 2.5D 透明 RGBA 動作精靈條
 ├── portraits/                        # 厚塗手繪對話立繪（巴魯、歐式金髮濃鬍人類夥伴）
 ├── textures/                         # 共用調色盤貼圖與各角色獨立改色貼圖（textures/chars/）
-└── previews/                         # 所有 2.5D 展示圖與對比表（01–16）
+└── previews/                         # 所有 2.5D 展示圖與對比表（01–18）
 ```
 
 ## 快速上手（Blender 4.0+）
@@ -107,6 +116,8 @@ three_realms_assets/
 
 ```bash
 # 不需外部 KayKit 參考檔，解壓後即可直接跑：
+blender -b --python scripts/build_art_buildings_set1.py
+blender -b --python scripts/build_art_buildings_set2.py
 blender -b --python scripts/build_signature_scenes_pack.py
 blender -b --python scripts/build_facilities_pack.py
 blender -b --python scripts/build_custom_parts_pack.py
