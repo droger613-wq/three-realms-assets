@@ -7,33 +7,45 @@ use game_core::orb::OrbColor;
 #[derive(Component)] pub struct PortraitImg;
 #[derive(Component)] pub struct OrbCell(pub usize);
 
-pub fn setup_ui(mut commands: Commands, assets: Res<AssetServer>) {
+pub fn setup_ui(mut commands: Commands, assets: Res<AssetServer>,
+    windows: Query<&Window>) {
+    // 6x5 board cell size adapts to orientation: portrait uses most of the
+    // width for touch, landscape keeps the board as a side panel.
+    let (win_w, win_h) = windows.single().map(|w| (w.width(), w.height()))
+        .unwrap_or((1280.0, 720.0));
+    let target_w = if win_h >= win_w { win_w * 0.92 } else { (win_w * 0.34).min(300.0) };
+    let cell = ((target_w - 20.0) / 6.0).clamp(30.0, 56.0);
     // Dialogue portrait, bottom-left; hidden until dialogue starts.
     commands.spawn((ImageNode::new(assets.load("portraits/portrait_baru_tiger.jpg")),
         Node { position_type: PositionType::Absolute, left: Val::Px(16.0),
             bottom: Val::Px(16.0), width: Val::Px(140.0), height: Val::Px(140.0),
             ..default() }, Visibility::Hidden, PortraitImg));
-    // Orb board 6x4 grid, bottom-right (landscape side / portrait bottom area).
+    // Orb board 6x5 grid, bottom-right (landscape side / portrait bottom area).
     commands.spawn(Node { position_type: PositionType::Absolute, right: Val::Px(16.0),
         bottom: Val::Px(16.0), display: Display::Grid,
-        grid_template_columns: vec![GridTrack::px(36.0); 6],
-        grid_template_rows: vec![GridTrack::px(36.0); 4],
+        grid_template_columns: vec![GridTrack::px(cell); 6],
+        grid_template_rows: vec![GridTrack::px(cell); 5],
         row_gap: Val::Px(4.0), column_gap: Val::Px(4.0), ..default() })
         .with_children(|grid| {
-            for i in 0..24 {
-                grid.spawn((Node { width: Val::Px(36.0), height: Val::Px(36.0),
-                    border_radius: BorderRadius::all(Val::Px(18.0)), ..default() },
+            for i in 0..30 {
+                grid.spawn((Node { width: Val::Px(cell), height: Val::Px(cell),
+                    border: UiRect::all(Val::Px(2.0)),
+                    border_radius: BorderRadius::all(Val::Px(cell / 2.0)), ..default() },
+                    BorderColor::all(Color::srgb(0.55, 0.55, 0.55)),
                     BackgroundColor(Color::srgb(0.3, 0.3, 0.3)), OrbCell(i)));
             }
         });
 }
 
 fn orb_color(c: OrbColor) -> Color {
-    match c { OrbColor::Fire => Color::srgb(0.9, 0.3, 0.2),
-        OrbColor::Water => Color::srgb(0.2, 0.5, 0.95),
-        OrbColor::Nature => Color::srgb(0.3, 0.8, 0.35),
-        OrbColor::Light => Color::srgb(0.95, 0.85, 0.3),
-        OrbColor::Dark => Color::srgb(0.5, 0.3, 0.8) }
+    // Six elements: fire red, wood green, water blue, earth yellow,
+    // light white, dark black.
+    match c { OrbColor::Fire => Color::srgb(0.92, 0.16, 0.12),
+        OrbColor::Wood => Color::srgb(0.16, 0.72, 0.24),
+        OrbColor::Water => Color::srgb(0.12, 0.38, 0.95),
+        OrbColor::Earth => Color::srgb(0.96, 0.80, 0.10),
+        OrbColor::Light => Color::srgb(1.0, 1.0, 1.0),
+        OrbColor::Dark => Color::srgb(0.05, 0.05, 0.08) }
 }
 
 pub fn sync_ui(game: Res<Game>, assets: Res<AssetServer>,

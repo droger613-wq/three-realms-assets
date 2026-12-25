@@ -33,7 +33,7 @@ WASM/PWA、H5 Games Ads 為後續階段；AdProvider 目前為 mock，離線自�
 ## Phase 1 vertical slice (local, not pushed yet)
 Miru Village exploration (locked isometric, WASD/arrows + click/tap move),
 auto gather/mowing with flying drops, first shop (orders/pricing/production),
-lane-defense x untimed orb battle (6x4, ReleaseMode toggle, 4 skills, exp),
+lane-defense x untimed orb battle (6x5, ReleaseMode toggle, 6 element skills, exp),
 two-skill merge/evolution, guild board (daily + chapter 1 main quest),
 Lika/Baru dialogue + hot-spring event, save/load (F5/F9, save v2).
 Keys: E interact, G accept main quest, R resolve board, Space release,
@@ -44,3 +44,12 @@ no orb-board UI grid yet (logic in core), no audio, portrait art not in client.
 ## Wave 4 buildings
 
 16 art-matched buildings (`models/buildings_art/bld_01..16`) regenerated locally via headless Blender scripts `build_art_buildings_set1/2.py`; village places (guild/shop/tavern/smithy/hotspring/shrine/farm/apothecary/restaurant/bamboo) all load real glb, no building block fallback.
+
+## Six-element orbs
+
+Skill/orb colors are six elements: fire=red, wood=green, water=blue,
+earth=yellow, light=white, dark=black (`OrbColor::ALL`, one RuneChannel and
+one starter skill per element). A 6x5 (30-cell) board with six colors can be dead
+(no adjacent swap makes a match), so core detects dead boards
+(`has_possible_move`) and auto-reshuffles on resolve; new boards always
+start match-free with a possible move.

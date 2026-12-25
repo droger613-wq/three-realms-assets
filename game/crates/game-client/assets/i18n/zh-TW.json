@@ -41,5 +41,14 @@
   "building.farm": "農場小屋",
   "building.apothecary": "藥鋪",
   "building.restaurant": "餐廳",
-  "building.bamboo": "竹林小徑"
+  "building.bamboo": "竹林小徑",
+  "element.fire": "火",
+  "element.wood": "木",
+  "element.water": "水",
+  "element.earth": "土",
+  "element.light": "光",
+  "element.dark": "暗",
+  "skill.water_jet": "水箭術",
+  "skill.stone_wall": "土牆術",
+  "ui.reshuffle": "盤面無解，重新洗牌"
 }

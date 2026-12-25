@@ -43,14 +43,24 @@
       "color": "Fire"
     },
     {
+      "id": "cooking",
+      "name_key": "skill.cooking",
+      "color": "Wood"
+    },
+    {
+      "id": "water_jet",
+      "name_key": "skill.water_jet",
+      "color": "Water"
+    },
+    {
+      "id": "stone_wall",
+      "name_key": "skill.stone_wall",
+      "color": "Earth"
+    },
+    {
       "id": "heal",
       "name_key": "skill.heal",
       "color": "Light"
-    },
-    {
-      "id": "cooking",
-      "name_key": "skill.cooking",
-      "color": "Nature"
     },
     {
       "id": "appraisal",

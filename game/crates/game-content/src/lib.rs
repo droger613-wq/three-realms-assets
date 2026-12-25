@@ -26,7 +26,9 @@ mod tests {
     use super::*;
     #[test] fn content_loads() {
         let c = Content::embedded();
-        assert!(c.races.len() >= 4 && c.skills.len() >= 4);
+        assert!(c.races.len() >= 4 && c.skills.len() == 6);
+        let colors: Vec<&str> = c.skills.iter().map(|s| s.color.as_str()).collect();
+        assert_eq!(colors, ["Fire", "Wood", "Water", "Earth", "Light", "Dark"]);
         assert!(c.races.iter().all(|r| r.name_key.starts_with("race.")));
     }
 }

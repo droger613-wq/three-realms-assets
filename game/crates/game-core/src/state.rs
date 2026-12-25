@@ -21,8 +21,11 @@ impl GameState {
         quests: vec![Quest::new("daily_gather_herb", QuestKind::Daily, 1),
             Quest::new("daily_calm_slime", QuestKind::Daily, 1),
             Quest::new("main_ch1_unregistered", QuestKind::Main, 3)],
-        skills: vec![Skill::new("fireball"), Skill::new("heal"),
-            Skill::new("cooking"), Skill::new("appraisal")],
+        // One starter skill per element, in OrbColor::ALL order:
+        // fire, wood, water, earth, light, dark.
+        skills: vec![Skill::new("fireball"), Skill::new("cooking"),
+            Skill::new("water_jet"), Skill::new("stone_wall"),
+            Skill::new("heal"), Skill::new("appraisal")],
         evolution: EvolutionTree { discovered: vec![], recipes: vec![
             Recipe { a: "cooking".into(), b: "heal".into(), result: "medicinal_food".into() },
             Recipe { a: "fireball".into(), b: "appraisal".into(), result: "weakness_sight".into() }] },
