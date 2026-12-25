@@ -9,6 +9,8 @@ use game_core::{gather::NodeKind, state::GameState};
 #[derive(Component)] pub struct EnemyMarker(pub usize);
 #[derive(Resource)] pub struct Game(pub GameState);
 #[derive(Resource, Default)] pub struct MoveTarget(pub Option<Vec3>);
+/// Last pointer position seen (debug line in HUD, touch diagnosis).
+#[derive(Resource, Default)] pub struct LastTap(pub Option<Vec2>);
 #[derive(Component)] pub struct HudText;
 
 fn block(commands: &mut Commands, meshes: &mut Assets<Mesh>,
@@ -85,9 +87,17 @@ pub fn setup(mut commands: Commands, mut meshes: ResMut<Assets<Mesh>>,
     // Enemy slime preview near village edge + player marker.
     model(&mut commands, &assets, "models/monsters/slime_water.glb",
         Vec3::new(9.0, 0.0, 6.0), 1.2);
-    let e = block(&mut commands, &mut meshes, &mut mats, Vec3::new(0.7, 1.2, 0.7),
-        Vec3::new(0.0, 0.6, 0.0), Color::srgb(0.95, 0.85, 0.3));
-    commands.entity(e).insert(PlayerMarker);
+    // Player: bright orange pillar + floating marker so movement is
+    // obvious on a phone screen (the old pale-yellow block hid behind
+    // the HUD/orb board and looked like nothing moved).
+    let e = block(&mut commands, &mut meshes, &mut mats, Vec3::new(0.8, 1.6, 0.8),
+        Vec3::new(0.0, 0.8, 0.0), Color::srgb(1.0, 0.45, 0.05));
+    commands.entity(e).insert(PlayerMarker).with_children(|p| {
+        p.spawn((Mesh3d(meshes.add(Sphere::new(0.32))),
+            MeshMaterial3d(mats.add(StandardMaterial {
+                base_color: Color::srgb(1.0, 0.15, 0.1), ..default() })),
+            Transform::from_xyz(0.0, 1.35, 0.0)));
+    });
     commands.spawn((Text::new(""), Node { position_type: PositionType::Absolute,
         left: Val::Px(12.0), top: Val::Px(12.0),
         max_width: Val::Percent(if portrait { 66.0 } else { 80.0 }),

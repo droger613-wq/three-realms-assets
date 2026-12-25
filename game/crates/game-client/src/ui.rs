@@ -6,6 +6,7 @@ use game_core::{orb::{Board, OrbColor}, rng::Rng};
 
 #[derive(Component)] pub struct PortraitImg;
 #[derive(Component)] pub struct OrbCell(pub usize);
+#[derive(Component)] pub struct OrbGrid;
 /// Colored board shown outside battle (the next battle gets its own).
 #[derive(Resource)]
 pub struct OrbPreview(pub Board);
@@ -30,11 +31,11 @@ pub fn setup_ui(mut commands: Commands, assets: Res<AssetServer>,
             bottom: Val::Px(16.0), width: Val::Px(140.0), height: Val::Px(140.0),
             ..default() }, Visibility::Hidden, PortraitImg));
     // Orb board 6x5 grid, bottom-right (landscape side / portrait bottom area).
-    commands.spawn(Node { position_type: PositionType::Absolute, right: Val::Px(16.0),
+    commands.spawn((Node { position_type: PositionType::Absolute, right: Val::Px(16.0),
         bottom: Val::Px(16.0), display: Display::Grid,
         grid_template_columns: vec![GridTrack::px(cell); 6],
         grid_template_rows: vec![GridTrack::px(cell); 5],
-        row_gap: Val::Px(4.0), column_gap: Val::Px(4.0), ..default() })
+        row_gap: Val::Px(4.0), column_gap: Val::Px(4.0), ..default() }, Visibility::Hidden, OrbGrid))
         .with_children(|grid| {
             for i in 0..30 {
                 grid.spawn((Node { width: Val::Px(cell), height: Val::Px(cell),
@@ -59,8 +60,9 @@ fn orb_color(c: OrbColor) -> Color {
 }
 
 pub fn sync_ui(game: Res<Game>, preview: Res<OrbPreview>, assets: Res<AssetServer>,
-    mut portrait: Query<(&mut Visibility, &mut ImageNode), With<PortraitImg>>,
-    mut cells: Query<(&OrbCell, &mut BackgroundColor)>) {
+    mut portrait: Query<(&mut Visibility, &mut ImageNode), (With<PortraitImg>, Without<OrbGrid>)>,
+    mut cells: Query<(&OrbCell, &mut BackgroundColor)>,
+    mut grid: Query<&mut Visibility, (With<OrbGrid>, Without<PortraitImg>)>) {
     if let Ok((mut vis, mut img)) = portrait.single_mut() {
         match game.0.dialogue.as_ref().and_then(|d| d.current()) {
             Some(line) => { *vis = Visibility::Visible;
@@ -72,6 +74,9 @@ pub fn sync_ui(game: Res<Game>, preview: Res<OrbPreview>, assets: Res<AssetServe
     }
     // Battle board while fighting, colored preview board otherwise;
     // never leave the 30 cells at their grey placeholder color.
+    // Board only during battle; outside battle it covered half the
+    // phone screen and swallowed the village view.
+    for mut v in &mut grid { *v = if game.0.battle.is_some() { Visibility::Visible } else { Visibility::Hidden }; }
     let board = game.0.battle.as_ref().map(|b| &b.board).unwrap_or(&preview.0);
     for (cell, mut bg) in &mut cells {
         if let Some(c) = board.cells.get(cell.0) { bg.0 = orb_color(*c); }

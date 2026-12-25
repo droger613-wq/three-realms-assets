@@ -39,6 +39,7 @@ fn main() {
         .insert_resource(UiLayout(Layout::from_window(1280.0, 720.0)))
         .insert_resource(scene::Game(GameState::new_game(7)))
         .insert_resource(scene::MoveTarget::default())
+        .insert_resource(scene::LastTap::default())
         .insert_resource(systems::UiLocale(locale))
         .insert_resource(skill_ui::SkillUi::default())
         .insert_resource(ui::OrbPreview::default())

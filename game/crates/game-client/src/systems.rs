@@ -3,7 +3,7 @@
 //! (accept main quest -> battle), Space release stored skills,
 //! R resolve orb board, M toggle ReleaseMode, F shop order/produce,
 //! Enter advance dialogue, F5 save, F9 load.
-use crate::{i18n::Locale, scene::{Game, HudText, MoveTarget, PlayerMarker},
+use crate::{i18n::Locale, scene::{Game, HudText, LastTap, MoveTarget, PlayerMarker},
     skill_ui::SkillUi};
 use bevy::prelude::*;
 use game_core::{rune::ReleaseMode, save::SaveData};
@@ -13,24 +13,43 @@ use game_core::{rune::ReleaseMode, save::SaveData};
 pub fn gameplay(keys: Res<ButtonInput<KeyCode>>, mouse: Res<ButtonInput<MouseButton>>,
     touches: Res<Touches>,
     windows: Query<&Window>, time: Res<Time>, mut game: ResMut<Game>,
-    mut target: ResMut<MoveTarget>, skill_ui: Res<SkillUi>) {
-    let dt = time.delta_secs().min(0.05);
+    mut target: ResMut<MoveTarget>, mut last_tap: ResMut<LastTap>, skill_ui: Res<SkillUi>) {
+    let dt = time.delta_secs().min(0.25); // cap only tab-switch jumps; 0.05 made slow phones crawl
     let (mut dx, mut dz) = (0.0, 0.0);
     if keys.pressed(KeyCode::KeyA) || keys.pressed(KeyCode::ArrowLeft) { dx -= 1.0; }
     if keys.pressed(KeyCode::KeyD) || keys.pressed(KeyCode::ArrowRight) { dx += 1.0; }
     if keys.pressed(KeyCode::KeyW) || keys.pressed(KeyCode::ArrowUp) { dz -= 1.0; }
     if keys.pressed(KeyCode::KeyS) || keys.pressed(KeyCode::ArrowDown) { dz += 1.0; }
     if dx != 0.0 || dz != 0.0 { target.0 = None; game.0.village.move_player(dx, dz, dt); }
-    // Click/tap-to-move: approximate isometric unprojection to ground plane.
-    // Mouse click and touch tap share tap-to-move (mobile browsers do
-    // not synthesize MouseButton events for Bevy/winit touches).
-    let tap = if mouse.just_pressed(MouseButton::Left) {
-        windows.single().ok().and_then(|w| w.cursor_position())
-    } else { touches.iter_just_pressed().next().map(|t| t.position()) };
-    if let Some(c) = tap { if !skill_ui.open {
+    // Click/tap/hold-to-move: approximate isometric unprojection.
+    // Touch takes priority and is read independently of the mouse:
+    // Android Chrome synthesizes a MouseButton press for a tap but
+    // reports no cursor position, so an if/else on the mouse first
+    // swallowed every phone tap and the player never moved.
+    // Holding/dragging keeps updating the target (virtual-joystick feel).
+    // A short tap can start+end between two frames (slow phones), so
+    // also accept just-pressed / just-released positions, not only
+    // touches still held this frame.
+    let tap = touches.iter().next().map(|t| t.position())
+        .or_else(|| touches.iter_just_pressed().next().map(|t| t.position()))
+        .or_else(|| touches.iter_just_released().next().map(|t| t.position()))
+        .or_else(|| if mouse.pressed(MouseButton::Left)
+            || mouse.just_pressed(MouseButton::Left) {
+            windows.single().ok().and_then(|w| w.cursor_position())
+        } else { None });
+    if let Some(c) = tap { last_tap.0 = Some(c); if !skill_ui.open {
         if let Ok(w) = windows.single() {
-            let nx = c.x / w.width() - 0.5; let ny = c.y / w.height() - 0.5;
-            target.0 = Some(Vec3::new((nx + ny) * 22.0, 0.0, (ny - nx) * 22.0)); } } }
+            // Ignore touches on UI: skill button (top-right), HUD
+            // (top-left) and the orb board (bottom strip in portrait,
+            // bottom-right in landscape) so they don't set move targets.
+            let portrait = w.height() >= w.width();
+            let on_button = c.x > w.width() - 190.0 && c.y < 90.0;
+            let on_hud = false; // HUD is text only; taps through it still move
+            let on_board = if portrait { c.y > w.height() - 360.0 }
+                else { c.x > w.width() - 340.0 && c.y > w.height() - 340.0 };
+            if !on_button && !on_hud && !on_board {
+                let nx = c.x / w.width() - 0.5; let ny = c.y / w.height() - 0.5;
+                target.0 = Some(Vec3::new((nx + ny) * 22.0, 0.0, (ny - nx) * 22.0)); } } } }
     if let Some(t) = target.0 {
         let (px, pz) = (game.0.village.player_x, game.0.village.player_z);
         if (t.x - px).abs() + (t.z - pz).abs() < 0.3 { target.0 = None; }
@@ -81,7 +100,7 @@ pub fn sync_player(game: Res<Game>, mut q: Query<&mut Transform, With<PlayerMark
         t.translation.z = game.0.village.player_z; }
 }
 
-pub fn hud(game: Res<Game>, locale: Res<UiLocale>,
+pub fn hud(game: Res<Game>, locale: Res<UiLocale>, last_tap: Res<LastTap>,
     mut q: Query<&mut Text, With<HudText>>) {
     let g = &game.0; let inv = &g.inventory;
     let mut s = format!("{} Lv{}  {}:{}  {}:{} {}:{} {}:{}\n",
@@ -106,6 +125,7 @@ pub fn hud(game: Res<Game>, locale: Res<UiLocale>,
             locale.0.t(&format!("skill.{}", offer[0])),
             locale.0.t(&format!("skill.{}", offer[1])),
             locale.0.t(&format!("skill.{}", offer[2]))); }
+    s += &format!("pos {:.1},{:.1} tap {:?}\n", g.village.player_x, g.village.player_z, last_tap.0.map(|c| (c.x as i32, c.y as i32)));
     s += locale.0.t("ui.controls");
     for mut t in &mut q { t.0 = s.clone(); }
 }
