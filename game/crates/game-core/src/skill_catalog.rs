@@ -1,10 +1,11 @@
-//! Skill catalog: 133 skills = 20 weak life skills (tier 0, the only
-//! starter skills) + 15 per orb element x7 (105) + 8 basic martial
-//! arts. Strong skills are NOT given at start: they are products of
-//! combining weak skills (weak+weak, weak+element) or tree unlocks. Martial arts have NO element: sword/bow/hammer/whip/
-//! spear/axe/staff/body arts are all owned from the start. Any orb
-//! clear of any color feeds one shared martial exp pool; the player
-//! chooses which weapon art to spend it on. Wind is seventh color.
+//! Skill catalog: 137 skills. Fixed starters (Droger 2026-12-25):
+//! fire=temperature control, water=water storage, wood=packing,
+//! earth=pottery, wind=swift walking, light=keen senses,
+//! dark=puppetry; plus gymnastics as the only martial starter.
+//! Each initial evolves along its chain into stronger magic while
+//! KEEPING every earlier ability (evolution adds, never replaces).
+//! Martial: gymnastics -> body art -> choose ONE weapon art to
+//! specialize in (locked). Any-color clears feed the martial pool.
 //! Names are i18n keys `skill.<id>`; display text lives in language files.
 use crate::{orb::OrbColor, weapon::WeaponKind};
 
@@ -23,7 +24,7 @@ pub struct SkillDef { pub id: &'static str, pub element: Option<OrbColor>,
 pub const SKILL_CATALOG: &[SkillDef] = &[
     // Fire: 15 skills
     SkillDef { id: "fireball", element: Some(OrbColor::Fire), tier: 1, effect: EffectKind::Damage, power: 12.0, weapon: None, merge_threshold: 4 },
-    SkillDef { id: "temperature_control", element: Some(OrbColor::Fire), tier: 1, effect: EffectKind::Buff, power: 14.0, weapon: None, merge_threshold: 4 },
+    SkillDef { id: "temperature_control", element: Some(OrbColor::Fire), tier: 0, effect: EffectKind::Buff, power: 2.0, weapon: None, merge_threshold: 2 },
     SkillDef { id: "ember_spark", element: Some(OrbColor::Fire), tier: 1, effect: EffectKind::Damage, power: 21.6, weapon: None, merge_threshold: 4 },
     SkillDef { id: "flame_arrow", element: Some(OrbColor::Fire), tier: 2, effect: EffectKind::Damage, power: 26.4, weapon: None, merge_threshold: 5 },
     SkillDef { id: "forge_heat", element: Some(OrbColor::Fire), tier: 2, effect: EffectKind::Buff, power: 26.0, weapon: None, merge_threshold: 5 },
@@ -145,15 +146,15 @@ pub const SKILL_CATALOG: &[SkillDef] = &[
     SkillDef { id: "body_art", element: None, tier: 1, effect: EffectKind::Damage, power: 12.0, weapon: Some(WeaponKind::Fist), merge_threshold: 4 },
     // Weak life skills (tier 0): seemingly useless, combine to evolve.
     SkillDef { id: "lukewarm_touch", element: None, tier: 0, effect: EffectKind::Buff, power: 2.0, weapon: None, merge_threshold: 2 },
-    SkillDef { id: "packing_knot", element: None, tier: 0, effect: EffectKind::Buff, power: 1.0, weapon: None, merge_threshold: 2 },
+    SkillDef { id: "packing_knot", element: Some(OrbColor::Wood), tier: 0, effect: EffectKind::Buff, power: 1.0, weapon: None, merge_threshold: 2 },
     SkillDef { id: "weight_feel", element: None, tier: 0, effect: EffectKind::Buff, power: 1.0, weapon: None, merge_threshold: 2 },
     SkillDef { id: "step_assist", element: None, tier: 0, effect: EffectKind::Buff, power: 2.0, weapon: None, merge_threshold: 2 },
     SkillDef { id: "morning_stretch", element: None, tier: 0, effect: EffectKind::Heal, power: 2.0, weapon: None, merge_threshold: 2 },
     SkillDef { id: "healthy_habit", element: None, tier: 0, effect: EffectKind::Heal, power: 2.0, weapon: None, merge_threshold: 2 },
-    SkillDef { id: "keen_senses", element: None, tier: 0, effect: EffectKind::Buff, power: 3.0, weapon: None, merge_threshold: 2 },
+    SkillDef { id: "keen_senses", element: Some(OrbColor::Light), tier: 0, effect: EffectKind::Buff, power: 3.0, weapon: None, merge_threshold: 2 },
     SkillDef { id: "report_contact", element: None, tier: 0, effect: EffectKind::Buff, power: 1.0, weapon: None, merge_threshold: 2 },
     SkillDef { id: "clumsy_hands", element: None, tier: 0, effect: EffectKind::Buff, power: 1.0, weapon: None, merge_threshold: 2 },
-    SkillDef { id: "puppet_play", element: None, tier: 0, effect: EffectKind::Control, power: 2.0, weapon: None, merge_threshold: 2 },
+    SkillDef { id: "puppet_play", element: Some(OrbColor::Dark), tier: 0, effect: EffectKind::Control, power: 2.0, weapon: None, merge_threshold: 2 },
     SkillDef { id: "hermit_life", element: None, tier: 0, effect: EffectKind::Heal, power: 3.0, weapon: None, merge_threshold: 2 },
     SkillDef { id: "jobless", element: None, tier: 0, effect: EffectKind::Buff, power: 1.0, weapon: None, merge_threshold: 2 },
     SkillDef { id: "tidy_room", element: None, tier: 0, effect: EffectKind::Buff, power: 1.0, weapon: None, merge_threshold: 2 },
@@ -164,7 +165,34 @@ pub const SKILL_CATALOG: &[SkillDef] = &[
     SkillDef { id: "laundry", element: None, tier: 0, effect: EffectKind::Buff, power: 1.0, weapon: None, merge_threshold: 2 },
     SkillDef { id: "tiny_gardening", element: None, tier: 0, effect: EffectKind::Heal, power: 2.0, weapon: None, merge_threshold: 2 },
     SkillDef { id: "fishing_patience", element: None, tier: 0, effect: EffectKind::Buff, power: 2.0, weapon: None, merge_threshold: 2 },
+    // Fixed elemental initials (tier 0) + gymnastics martial starter.
+    SkillDef { id: "water_storage", element: Some(OrbColor::Water), tier: 0, effect: EffectKind::Buff, power: 2.0, weapon: None, merge_threshold: 2 },
+    SkillDef { id: "pottery", element: Some(OrbColor::Earth), tier: 0, effect: EffectKind::Buff, power: 2.0, weapon: None, merge_threshold: 2 },
+    SkillDef { id: "swift_walk", element: Some(OrbColor::Wind), tier: 0, effect: EffectKind::Buff, power: 2.0, weapon: None, merge_threshold: 2 },
+    SkillDef { id: "gymnastics", element: None, tier: 0, effect: EffectKind::Buff, power: 2.0, weapon: None, merge_threshold: 2 },
 ];
+/// Fixed initial skill per element, owned from game start.
+pub const INITIAL_SKILLS: [(OrbColor, &str); 7] = [
+    (OrbColor::Fire, "temperature_control"), (OrbColor::Water, "water_storage"),
+    (OrbColor::Wood, "packing_knot"), (OrbColor::Earth, "pottery"),
+    (OrbColor::Wind, "swift_walk"), (OrbColor::Light, "keen_senses"),
+    (OrbColor::Dark, "puppet_play")];
+/// Evolution chains: initial -> ... -> strongest. Evolving grants the
+/// next skill and KEEPS all earlier ones. Stage i (1-based) requires
+/// the previous skill at level >= 2*i.
+pub const EVOLUTION_CHAINS: [(OrbColor, &[&str]); 7] = [
+    (OrbColor::Fire, &["temperature_control","fireball","explosion_spark","meteor_shower","inferno_wave"]),
+    (OrbColor::Water, &["water_storage","water_jet","frost_bind","tidal_wave","blizzard"]),
+    (OrbColor::Wood, &["packing_knot","vine_bind","thorn_armor","tree_guardian","world_tree_prayer"]),
+    (OrbColor::Earth, &["pottery","clay_golem","crystal_spike","mountain_guardian","terraforming"]),
+    (OrbColor::Wind, &["swift_walk","wind_step","flight","tornado","hurricane"]),
+    (OrbColor::Light, &["keen_senses","truth_sight","holy_purification","resurrection_light","balance_scale"]),
+    (OrbColor::Dark, &["puppet_play","shadow_step","monster_taming","devour","eclipse"])];
+pub fn evolution_chain(element: OrbColor) -> &'static [&'static str] {
+    EVOLUTION_CHAINS.iter().find(|(e,_)| *e==element).unwrap().1 }
+/// Weapon arts the player may specialize in (exactly one, locked).
+pub const WEAPON_ARTS: [&str; 7] = ["sword_art","bow_art","hammer_art",
+    "whip_art","spear_art","axe_art","staff_art"];
 
 /// Cross-element merge/evolution recipes (a, b, result); each element
 /// participates in at least two. Result skills are in the catalog.
@@ -220,8 +248,10 @@ pub fn skills_of(element: OrbColor) -> impl Iterator<Item = &'static SkillDef> {
 pub fn weak_skills() -> impl Iterator<Item = &'static SkillDef> {
     SKILL_CATALOG.iter().filter(|s| s.tier == 0) }
 pub fn is_weak(id: &str) -> bool { skill_def(id).map_or(false, |d| d.tier == 0) }
+pub fn is_martial(id: &str) -> bool {
+    id == "gymnastics" || skill_def(id).map_or(false, |d| d.weapon.is_some()) }
 pub fn martial_skills() -> impl Iterator<Item = &'static SkillDef> {
-    SKILL_CATALOG.iter().filter(|s| s.weapon.is_some())
+    SKILL_CATALOG.iter().filter(|s| is_martial(s.id))
 }
 /// Equipped weapon gates martial skills; non-weapon skills always usable.
 pub fn usable_with(skill: &SkillDef, equipped: WeaponKind) -> bool {
@@ -230,20 +260,19 @@ pub fn usable_with(skill: &SkillDef, equipped: WeaponKind) -> bool {
 
 #[cfg(test)] mod tests { use super::*;
     #[test] fn skills_fifteen_per_element_plus_martial() {
-        assert_eq!(SKILL_CATALOG.len(), 133);
-        assert_eq!(weak_skills().count(), 20);
-        assert!(weak_skills().all(|s| s.element.is_none() && s.weapon.is_none() && s.power <= 3.0));
+        assert_eq!(SKILL_CATALOG.len(), 137);
+        assert_eq!(weak_skills().count(), 25);
+        assert!(weak_skills().all(|s| s.weapon.is_none() && s.power <= 3.0));
         for e in OrbColor::ALL {
             let n = skills_of(e).count();
-            assert!((15..=20).contains(&n), "{e:?} has {n}");
-            assert_eq!(n, 15); }
-        assert_eq!(SKILL_CATALOG.iter().filter(|s| s.element.is_none()).count(), 28);
+            assert!((15..=20).contains(&n), "{e:?} has {n}"); }
+        assert_eq!(SKILL_CATALOG.iter().filter(|s| s.element.is_none()).count(), 26);
         let mut ids: Vec<_> = SKILL_CATALOG.iter().map(|s| s.id).collect();
-        ids.sort(); ids.dedup(); assert_eq!(ids.len(), 133); }
+        ids.sort(); ids.dedup(); assert_eq!(ids.len(), 137); }
     #[test] fn recipes_cross_element_each_element_twice() {
         for (a, b, r) in SKILL_RECIPES {
             let (da, db) = (skill_def(a).unwrap(), skill_def(b).unwrap());
-            assert!(da.element != db.element || is_weak(a) && is_weak(b), "{a}+{b}");
+            assert!(da.element != db.element || is_weak(a) || is_weak(b), "{a}+{b}");
             assert!(skill_def(r).is_some()); }
         for e in OrbColor::ALL {
             let n = SKILL_RECIPES.iter().filter(|(a, b, _)|
@@ -259,11 +288,21 @@ pub fn usable_with(skill: &SkillDef, equipped: WeaponKind) -> bool {
             assert!(skill_def(r).unwrap().tier >= 1, "{a}+{b}->{r}"); }
         assert!(SKILL_RECIPES.contains(&("lukewarm_touch", "weight_feel", "forge_heat")));
         assert!(SKILL_RECIPES.contains(&("step_assist", "wind_step", "flight"))); }
+    #[test] fn initials_and_chains() {
+        let want = ["temperature_control","water_storage","packing_knot",
+            "pottery","swift_walk","keen_senses","puppet_play"];
+        for ((e,id),w) in INITIAL_SKILLS.iter().zip(want) {
+            assert_eq!(*id,w); let d=skill_def(id).unwrap();
+            assert_eq!(d.element,Some(*e)); assert_eq!(d.tier,0); }
+        for (e,chain) in EVOLUTION_CHAINS {
+            assert_eq!(chain[0], INITIAL_SKILLS.iter().find(|(x,_)|*x==e).unwrap().1);
+            assert_eq!(chain.len(),5);
+            for id in chain { assert_eq!(skill_def(id).unwrap().element,Some(e)); } } }
     #[test] fn martial_arts_have_no_element() {
         let ids: Vec<_> = martial_skills().map(|s| s.id).collect();
         assert_eq!(ids, ["sword_art","bow_art","hammer_art","whip_art",
-            "spear_art","axe_art","staff_art","body_art"]);
-        assert!(martial_skills().all(|s| s.element.is_none() && s.weapon.is_some()));
+            "spear_art","axe_art","staff_art","body_art","gymnastics"]);
+        assert!(martial_skills().all(|s| s.element.is_none()));
         assert!(usable_with(skill_def("sword_art").unwrap(), WeaponKind::Sword));
         assert!(!usable_with(skill_def("sword_art").unwrap(), WeaponKind::Bow));
         assert!(usable_with(skill_def("cooking").unwrap(), WeaponKind::Bow)); }

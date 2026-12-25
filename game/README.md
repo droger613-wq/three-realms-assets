@@ -82,3 +82,6 @@ N advance, T treasure, B retreat). Leveling has no cap: exp curve +
 stat growth, level-up queues a 1-of-3 skill choice (keys 1/2/3), skill
 proficiency exp from orb clears, starter-village grinding diminishes but
 never reaches zero, leaving/returning to the village is always free.
+
+## 初始技能與進化（2026-12-25 定案）
+七屬性固定初始：火溫度調節、水儲水、木捆包、土捏陶、風疾風步行、光五感敏銳、暗操偶。各沿進化鏈升級成強魔法，初始能力保留不取代。武術只有體操起步，Lv3 進化體術，體術 Lv3 選一種武器專精（選後鎖定、不可重選），體術與武器各一種。

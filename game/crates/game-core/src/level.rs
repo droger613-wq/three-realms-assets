@@ -8,7 +8,7 @@ use serde::{Deserialize, Serialize};
 /// (<=2) element skills only. Strong tier 3+ skills come from weak
 /// combinations / tree unlocks, never from level-up offers.
 pub fn learnable() -> impl Iterator<Item = &'static str> {
-    SKILL_CATALOG.iter().filter(|s| s.tier <= 2 && s.weapon.is_none()).map(|s| s.id) }
+    SKILL_CATALOG.iter().filter(|s| s.tier <= 2 && !crate::skill_catalog::is_martial(s.id)).map(|s| s.id) }
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Stats { pub max_hp: f32, pub attack: f32, pub defense: f32, pub speed: f32 }

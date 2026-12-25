@@ -111,10 +111,10 @@
    "id": "temperature_control",
    "name_key": "skill.temperature_control",
    "color": "Fire",
-   "tier": 1,
+   "tier": 0,
    "effect": "Buff",
-   "power": 14.0,
-   "merge_threshold": 4,
+   "power": 2.0,
+   "merge_threshold": 2,
    "weapon": null
   },
   {
@@ -1180,10 +1180,10 @@
   {
    "id": "packing_knot",
    "name_key": "skill.packing_knot",
-   "color": "None",
+   "color": "Wood",
    "tier": 0,
    "effect": "Buff",
-   "power": 1.0,
+   "power": 2.0,
    "merge_threshold": 2,
    "weapon": null
   },
@@ -1230,10 +1230,10 @@
   {
    "id": "keen_senses",
    "name_key": "skill.keen_senses",
-   "color": "None",
+   "color": "Light",
    "tier": 0,
    "effect": "Buff",
-   "power": 3.0,
+   "power": 2.0,
    "merge_threshold": 2,
    "weapon": null
   },
@@ -1260,7 +1260,7 @@
   {
    "id": "puppet_play",
    "name_key": "skill.puppet_play",
-   "color": "None",
+   "color": "Dark",
    "tier": 0,
    "effect": "Control",
    "power": 2.0,
@@ -1360,6 +1360,46 @@
   {
    "id": "fishing_patience",
    "name_key": "skill.fishing_patience",
+   "color": "None",
+   "tier": 0,
+   "effect": "Buff",
+   "power": 2.0,
+   "merge_threshold": 2,
+   "weapon": null
+  },
+  {
+   "id": "water_storage",
+   "name_key": "skill.water_storage",
+   "color": "Water",
+   "tier": 0,
+   "effect": "Buff",
+   "power": 2.0,
+   "merge_threshold": 2,
+   "weapon": null
+  },
+  {
+   "id": "pottery",
+   "name_key": "skill.pottery",
+   "color": "Earth",
+   "tier": 0,
+   "effect": "Buff",
+   "power": 2.0,
+   "merge_threshold": 2,
+   "weapon": null
+  },
+  {
+   "id": "swift_walk",
+   "name_key": "skill.swift_walk",
+   "color": "Wind",
+   "tier": 0,
+   "effect": "Buff",
+   "power": 2.0,
+   "merge_threshold": 2,
+   "weapon": null
+  },
+  {
+   "id": "gymnastics",
+   "name_key": "skill.gymnastics",
    "color": "None",
    "tier": 0,
    "effect": "Buff",
@@ -1902,9 +1942,15 @@
    "kind": "Martial",
    "nodes": [
     {
+     "id": "gymnastics",
+     "skill_id": "gymnastics",
+     "prereq": null,
+     "cost": 0
+    },
+    {
      "id": "body_art",
      "skill_id": "body_art",
-     "prereq": null,
+     "prereq": "gymnastics",
      "cost": 0
     },
     {
@@ -1938,27 +1984,21 @@
    "kind": "Element",
    "nodes": [
     {
-     "id": "lukewarm_touch",
-     "skill_id": "lukewarm_touch",
+     "id": "temperature_control",
+     "skill_id": "temperature_control",
      "prereq": null,
      "cost": 0
     },
     {
      "id": "fireball",
      "skill_id": "fireball",
-     "prereq": "lukewarm_touch",
-     "cost": 0
-    },
-    {
-     "id": "temperature_control",
-     "skill_id": "temperature_control",
-     "prereq": "lukewarm_touch",
+     "prereq": "temperature_control",
      "cost": 0
     },
     {
      "id": "ember_spark",
      "skill_id": "ember_spark",
-     "prereq": "lukewarm_touch",
+     "prereq": "temperature_control",
      "cost": 0
     },
     {
@@ -2040,27 +2080,27 @@
    "kind": "Element",
    "nodes": [
     {
-     "id": "tiny_gardening",
-     "skill_id": "tiny_gardening",
+     "id": "packing_knot",
+     "skill_id": "packing_knot",
      "prereq": null,
      "cost": 0
     },
     {
      "id": "cooking",
      "skill_id": "cooking",
-     "prereq": "tiny_gardening",
+     "prereq": "packing_knot",
      "cost": 0
     },
     {
      "id": "scent_mask",
      "skill_id": "scent_mask",
-     "prereq": "tiny_gardening",
+     "prereq": "packing_knot",
      "cost": 0
     },
     {
      "id": "herb_gathering",
      "skill_id": "herb_gathering",
-     "prereq": "tiny_gardening",
+     "prereq": "packing_knot",
      "cost": 0
     },
     {
@@ -2142,27 +2182,27 @@
    "kind": "Element",
    "nodes": [
     {
-     "id": "laundry",
-     "skill_id": "laundry",
+     "id": "water_storage",
+     "skill_id": "water_storage",
      "prereq": null,
      "cost": 0
     },
     {
      "id": "water_jet",
      "skill_id": "water_jet",
-     "prereq": "laundry",
+     "prereq": "water_storage",
      "cost": 0
     },
     {
      "id": "healing_spring",
      "skill_id": "healing_spring",
-     "prereq": "laundry",
+     "prereq": "water_storage",
      "cost": 0
     },
     {
      "id": "ice_shard",
      "skill_id": "ice_shard",
-     "prereq": "laundry",
+     "prereq": "water_storage",
      "cost": 0
     },
     {
@@ -2244,27 +2284,27 @@
    "kind": "Element",
    "nodes": [
     {
-     "id": "weight_feel",
-     "skill_id": "weight_feel",
+     "id": "pottery",
+     "skill_id": "pottery",
      "prereq": null,
      "cost": 0
     },
     {
      "id": "stone_wall",
      "skill_id": "stone_wall",
-     "prereq": "weight_feel",
+     "prereq": "pottery",
      "cost": 0
     },
     {
      "id": "material_analysis",
      "skill_id": "material_analysis",
-     "prereq": "weight_feel",
+     "prereq": "pottery",
      "cost": 0
     },
     {
      "id": "rock_throw",
      "skill_id": "rock_throw",
-     "prereq": "weight_feel",
+     "prereq": "pottery",
      "cost": 0
     },
     {
@@ -2346,27 +2386,27 @@
    "kind": "Element",
    "nodes": [
     {
-     "id": "healthy_habit",
-     "skill_id": "healthy_habit",
+     "id": "keen_senses",
+     "skill_id": "keen_senses",
      "prereq": null,
      "cost": 0
     },
     {
      "id": "heal",
      "skill_id": "heal",
-     "prereq": "healthy_habit",
+     "prereq": "keen_senses",
      "cost": 0
     },
     {
      "id": "calm_aura",
      "skill_id": "calm_aura",
-     "prereq": "healthy_habit",
+     "prereq": "keen_senses",
      "cost": 0
     },
     {
      "id": "light_arrow",
      "skill_id": "light_arrow",
-     "prereq": "healthy_habit",
+     "prereq": "keen_senses",
      "cost": 0
     },
     {
@@ -2448,27 +2488,27 @@
    "kind": "Element",
    "nodes": [
     {
-     "id": "night_owl",
-     "skill_id": "night_owl",
+     "id": "puppet_play",
+     "skill_id": "puppet_play",
      "prereq": null,
      "cost": 0
     },
     {
      "id": "appraisal",
      "skill_id": "appraisal",
-     "prereq": "night_owl",
+     "prereq": "puppet_play",
      "cost": 0
     },
     {
      "id": "night_vision",
      "skill_id": "night_vision",
-     "prereq": "night_owl",
+     "prereq": "puppet_play",
      "cost": 0
     },
     {
      "id": "shadow_step",
      "skill_id": "shadow_step",
-     "prereq": "night_owl",
+     "prereq": "puppet_play",
      "cost": 0
     },
     {
@@ -2550,27 +2590,27 @@
    "kind": "Element",
    "nodes": [
     {
-     "id": "step_assist",
-     "skill_id": "step_assist",
+     "id": "swift_walk",
+     "skill_id": "swift_walk",
      "prereq": null,
      "cost": 0
     },
     {
      "id": "wind_step",
      "skill_id": "wind_step",
-     "prereq": "step_assist",
+     "prereq": "swift_walk",
      "cost": 0
     },
     {
      "id": "breeze_blessing",
      "skill_id": "breeze_blessing",
-     "prereq": "step_assist",
+     "prereq": "swift_walk",
      "cost": 0
     },
     {
      "id": "wind_blade",
      "skill_id": "wind_blade",
-     "prereq": "step_assist",
+     "prereq": "swift_walk",
      "cost": 0
     },
     {
@@ -2647,5 +2687,129 @@
     }
    ]
   }
- ]
+ ],
+ "initial_skills": [
+  {
+   "element": "Fire",
+   "skill": "temperature_control"
+  },
+  {
+   "element": "Water",
+   "skill": "water_storage"
+  },
+  {
+   "element": "Wood",
+   "skill": "packing_knot"
+  },
+  {
+   "element": "Earth",
+   "skill": "pottery"
+  },
+  {
+   "element": "Wind",
+   "skill": "swift_walk"
+  },
+  {
+   "element": "Light",
+   "skill": "keen_senses"
+  },
+  {
+   "element": "Dark",
+   "skill": "puppet_play"
+  }
+ ],
+ "evolution_chains": [
+  {
+   "element": "Fire",
+   "chain": [
+    "temperature_control",
+    "fireball",
+    "explosion_spark",
+    "meteor_shower",
+    "inferno_wave"
+   ],
+   "keeps_previous": true
+  },
+  {
+   "element": "Water",
+   "chain": [
+    "water_storage",
+    "water_jet",
+    "frost_bind",
+    "tidal_wave",
+    "blizzard"
+   ],
+   "keeps_previous": true
+  },
+  {
+   "element": "Wood",
+   "chain": [
+    "packing_knot",
+    "vine_bind",
+    "thorn_armor",
+    "tree_guardian",
+    "world_tree_prayer"
+   ],
+   "keeps_previous": true
+  },
+  {
+   "element": "Earth",
+   "chain": [
+    "pottery",
+    "clay_golem",
+    "crystal_spike",
+    "mountain_guardian",
+    "terraforming"
+   ],
+   "keeps_previous": true
+  },
+  {
+   "element": "Wind",
+   "chain": [
+    "swift_walk",
+    "wind_step",
+    "flight",
+    "tornado",
+    "hurricane"
+   ],
+   "keeps_previous": true
+  },
+  {
+   "element": "Light",
+   "chain": [
+    "keen_senses",
+    "truth_sight",
+    "holy_purification",
+    "resurrection_light",
+    "balance_scale"
+   ],
+   "keeps_previous": true
+  },
+  {
+   "element": "Dark",
+   "chain": [
+    "puppet_play",
+    "shadow_step",
+    "monster_taming",
+    "devour",
+    "eclipse"
+   ],
+   "keeps_previous": true
+  }
+ ],
+ "martial_evolution": {
+  "starter": "gymnastics",
+  "body_art": "body_art",
+  "weapon_arts": [
+   "sword_art",
+   "bow_art",
+   "hammer_art",
+   "whip_art",
+   "spear_art",
+   "axe_art",
+   "staff_art"
+  ],
+  "choose_one_weapon_locked": true,
+  "body_art_kept": true
+ }
 }

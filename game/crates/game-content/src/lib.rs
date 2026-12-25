@@ -21,12 +21,24 @@ pub struct SkillTreeDef { pub id: String, pub kind: String, pub nodes: Vec<TreeN
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct BuildingDef { pub id: String, pub name_key: String, pub model: String }
 
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct InitialSkillDef { pub element: String, pub skill: String }
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct EvolutionChainDef { pub element: String, pub chain: Vec<String>,
+    pub keeps_previous: bool }
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct MartialEvolutionDef { pub starter: String, pub body_art: String,
+    pub weapon_arts: Vec<String>, pub choose_one_weapon_locked: bool,
+    pub body_art_kept: bool }
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Content {
     pub races: Vec<RaceDef>, pub skills: Vec<SkillDef>,
     pub weapons: Vec<WeaponDef>, pub buildings: Vec<BuildingDef>,
     #[serde(default)] pub skill_recipes: Vec<SkillRecipeDef>,
     #[serde(default)] pub skill_trees: Vec<SkillTreeDef>,
+    #[serde(default)] pub initial_skills: Vec<InitialSkillDef>,
+    #[serde(default)] pub evolution_chains: Vec<EvolutionChainDef>,
+    pub martial_evolution: Option<MartialEvolutionDef>,
 }
 impl Content {
     pub fn embedded() -> Self {
@@ -39,11 +51,11 @@ mod tests {
     #[test] fn content_loads() {
         let c = Content::embedded();
         assert!(c.races.len() >= 4);
-        assert_eq!(c.skills.len(), 133);
-        assert_eq!(c.skills.iter().filter(|s| s.tier == 0).count(), 20);
+        assert_eq!(c.skills.len(), 137);
+        assert_eq!(c.skills.iter().filter(|s| s.tier == 0).count(), 25);
         for color in ["Fire", "Wood", "Water", "Earth", "Light", "Dark", "Wind"] {
             let n = c.skills.iter().filter(|s| s.color == color).count();
-            assert!((15..=20).contains(&n), "{color} has {n}"); assert_eq!(n, 15); }
+            assert!((15..=20).contains(&n), "{color} has {n}"); }
         assert!(c.skills.iter().all(|s| s.name_key == format!("skill.{}", s.id)
             && s.tier <= 5 && s.power > 0.0 && s.merge_threshold >= 2));
         assert!(c.skill_recipes.len() >= 37);
@@ -63,5 +75,14 @@ mod tests {
             ("None", "bow", "bow_art"), ("None", "hammer", "hammer_art"),
             ("None", "whip", "whip_art"), ("None", "spear", "spear_art"),
             ("None", "axe", "axe_art"), ("None", "staff", "staff_art"),
-            ("None", "fist", "body_art")]); }
+            ("None", "fist", "body_art")]);
+        // Fixed initials + evolution chains keep previous abilities.
+        let initials: Vec<_> = c.initial_skills.iter().map(|i| i.skill.as_str()).collect();
+        assert_eq!(initials, ["temperature_control","water_storage","packing_knot",
+            "pottery","swift_walk","keen_senses","puppet_play"]);
+        assert_eq!(c.evolution_chains.len(), 7);
+        assert!(c.evolution_chains.iter().all(|e| e.keeps_previous && e.chain.len()==5));
+        let m = c.martial_evolution.as_ref().unwrap();
+        assert_eq!(m.starter, "gymnastics"); assert!(m.choose_one_weapon_locked && m.body_art_kept);
+        assert_eq!(m.weapon_arts.len(), 7); }
 }

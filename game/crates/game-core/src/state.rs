@@ -17,41 +17,29 @@ pub struct GameState {
     /// `upgrade_martial` on a chosen weapon art.
     #[serde(default)] pub martial_exp: u32,
     #[serde(default)] pub unlocked_nodes: Vec<String>,
+    /// The ONE weapon art specialized in (locked once chosen; body
+    /// art is always kept alongside it). None until chosen.
+    #[serde(default)] pub chosen_weapon_art: Option<String>,
     pub battle_from_dungeon: bool, pub departed: bool, pub rng: Rng,
 }
 impl GameState {
     pub fn new_game(seed: u64) -> Self {
-        // Starter: three 1-of-3 offers, all weak tier-0 life skills.
-        // No strong element skill is given at start.
-        let mut rng = Rng::new(seed);
-        let weak: Vec<&str> = crate::skill_catalog::weak_skills().map(|s| s.id).collect();
-        let mut picked: Vec<&str> = vec![];
-        let mut offers: Vec<[String; 3]> = vec![];
-        for _ in 0..3 { let mut offer: Vec<String> = vec![];
-            while offer.len() < 3 {
-                let id = weak[rng.below(weak.len() as u64) as usize];
-                if !picked.contains(&id) && !offer.iter().any(|o| o == id) {
-                    offer.push(id.to_string()); } }
-            picked.extend(offer.iter().map(|o| weak.iter().find(|w| **w == o).unwrap()).copied());
-            offers.push([offer[0].clone(), offer[1].clone(), offer[2].clone()]); }
-        let mut progression = Progression::default();
-        progression.pending_choices = offers;
+        // Fixed starters: seven elemental initials + gymnastics.
+        let rng = Rng::new(seed);
+        let progression = Progression::default();
         Self {
         village: Village::miru(), gather: GatherField::starter(),
         inventory: Inventory { gold: 100, ..Default::default() },
         shop: Shop::default(), progression,
-        dungeon: None, battle_from_dungeon: false, departed: false, martial_exp: 0, unlocked_nodes: vec![],
+        dungeon: None, battle_from_dungeon: false, departed: false, martial_exp: 0, unlocked_nodes: vec![], chosen_weapon_art: None,
         rng,
         quests: vec![Quest::new("daily_gather_herb", QuestKind::Daily, 1),
             Quest::new("daily_calm_slime", QuestKind::Daily, 1),
             Quest::new("main_ch1_unregistered", QuestKind::Main, 3)],
-        // No element skill at start: only the 8 basic martial arts,
-        // plus three weak life skills chosen from pending offers.
-        skills: vec![
-            Skill::new("sword_art"), Skill::new("bow_art"),
-            Skill::new("hammer_art"), Skill::new("whip_art"),
-            Skill::new("spear_art"), Skill::new("axe_art"),
-            Skill::new("staff_art"), Skill::new("body_art")],
+        // Seven fixed elemental initials + gymnastics (only martial).
+        skills: crate::skill_catalog::INITIAL_SKILLS.iter()
+            .map(|(_, id)| Skill::new(id))
+            .chain([Skill::new("gymnastics")]).collect(),
         evolution: EvolutionTree { discovered: vec![], recipes: SKILL_RECIPES.iter()
             .map(|(a, b, r)| Recipe { a: a.to_string(), b: b.to_string(),
                 result: r.to_string() }).collect() },
@@ -143,21 +131,52 @@ impl GameState {
     /// exp needed for its next level; returns false if pool is short,
     /// skill is not martial, or already max level.
     pub fn upgrade_martial(&mut self, skill_id: &str) -> bool {
-        let is_martial = crate::skill_catalog::skill_def(skill_id)
-            .map_or(false, |d| d.weapon.is_some() && d.element.is_none());
-        if !is_martial { return false; }
+        // Only gymnastics, body art, and the chosen weapon art train.
+        let allowed = skill_id == "gymnastics" || skill_id == "body_art"
+            || self.chosen_weapon_art.as_deref() == Some(skill_id);
+        if !allowed { return false; }
         let Some(s) = self.skills.iter_mut().find(|s| s.id == skill_id)
             else { return false };
         if s.level >= 9 { return false; }
         let cost = crate::skill::exp_for_next(s.level) - s.exp.min(crate::skill::exp_for_next(s.level));
         if self.martial_exp < cost { return false; }
         self.martial_exp -= cost; s.gain(cost); true }
+    fn skill_level(&self, id: &str) -> u8 {
+        self.skills.iter().find(|s| s.id == id).map_or(0, |s| s.level) }
+    fn grant(&mut self, id: &str) -> bool {
+        if self.skills.iter().any(|s| s.id == id) { return false; }
+        self.skills.push(Skill::new(id)); true }
+    /// Evolve one step along an element chain: grants the next skill,
+    /// KEEPS every earlier ability. Previous stage must reach Lv2/4/6/8.
+    pub fn evolve_element(&mut self, element: crate::orb::OrbColor) -> Option<String> {
+        let chain = crate::skill_catalog::evolution_chain(element);
+        let stage = chain.iter().position(|id|
+            !self.skills.iter().any(|s| s.id == *id))?;
+        if stage == 0 { return None; }
+        if self.skill_level(chain[stage - 1]) < (stage as u8) * 2 { return None; }
+        self.grant(chain[stage]);
+        Some(chain[stage].to_string()) }
+    /// Gymnastics Lv3+ evolves into body art (gymnastics kept).
+    pub fn evolve_martial(&mut self) -> bool {
+        self.skill_level("gymnastics") >= 3 && self.grant("body_art") }
+    /// Body art Lv3+ may specialize in exactly ONE weapon art.
+    /// Locked once chosen: no reselect (keeps the choice meaningful);
+    /// body art is retained alongside the weapon art.
+    pub fn choose_weapon_art(&mut self, skill_id: &str) -> bool {
+        if self.chosen_weapon_art.is_some() || self.skill_level("body_art") < 3
+            || !crate::skill_catalog::WEAPON_ARTS.contains(&skill_id) { return false; }
+        self.chosen_weapon_art = Some(skill_id.to_string());
+        self.grant(skill_id); true }
     /// Unlock a skill-tree node. Martial nodes spend the shared exp
     /// pool; element nodes require owning the prerequisite skill at
     /// Lv2+ (roots free) and grant the node's skill.
     pub fn unlock_tree_node(&mut self, node_id: &str) -> bool {
         if self.unlocked_nodes.iter().any(|n| n == node_id) { return false; }
         let Some((tree, node)) = crate::skill_tree::find_node(node_id) else { return false };
+        if tree.kind == crate::skill_tree::TreeKind::Martial && tree.id != "tree_body" {
+            let art = tree.id.trim_start_matches("tree_");
+            if self.chosen_weapon_art.as_deref()
+                != Some(&format!("{art}_art")) { return false; } }
         if let Some(pre) = node.prereq {
             let pre_ok = if tree.kind == crate::skill_tree::TreeKind::Martial {
                 self.unlocked_nodes.iter().any(|n| n == pre)
@@ -192,15 +211,20 @@ impl GameState {
         for _ in 0..3000 { g.tick_battle(0.1); if g.battle.is_none() { break; } }
         assert!(g.flags.contains(&"ch1_cleared".to_string()));
         assert_eq!(g.dialogue.as_ref().unwrap().id, "hotspring"); }
-    #[test] fn starter_weak_three_choice() { let mut g = GameState::new_game(7);
-        // No strong element skill owned; three weak offers queued.
-        assert!(g.skills.iter().all(|s| crate::skill_catalog::skill_def(&s.id)
-            .map_or(false, |d| d.weapon.is_some())));
-        assert_eq!(g.progression.pending_choices.len(), 3);
-        for offer in &g.progression.pending_choices {
-            for id in offer { assert!(crate::skill_catalog::is_weak(id), "{id}"); } }
-        for _ in 0..3 { assert!(g.choose_level_skill(0).is_some()); }
-        assert_eq!(g.skills.iter().filter(|s| crate::skill_catalog::is_weak(&s.id)).count(), 3); }
+    #[test] fn starter_fixed_initials() { let g = GameState::new_game(7);
+        let ids: Vec<_> = g.skills.iter().map(|s| s.id.as_str()).collect();
+        assert_eq!(ids, ["temperature_control","water_storage","packing_knot",
+            "pottery","swift_walk","keen_senses","puppet_play","gymnastics"]);
+        assert!(g.progression.pending_choices.is_empty());
+        assert!(g.chosen_weapon_art.is_none()); }
+    #[test] fn evolution_keeps_initial() { let mut g = GameState::new_game(7);
+        use crate::orb::OrbColor;
+        assert!(g.evolve_element(OrbColor::Fire).is_none()); // Lv1 too low
+        g.skills.iter_mut().find(|s| s.id=="temperature_control").unwrap().gain(50);
+        assert_eq!(g.evolve_element(OrbColor::Fire).as_deref(), Some("fireball"));
+        // Initial ability retained alongside the evolved skill.
+        assert!(g.skills.iter().any(|s| s.id=="temperature_control"));
+        assert!(g.skills.iter().any(|s| s.id=="fireball")); }
     #[test] fn merge_needs_level() { let mut g = GameState::new_game(7);
         g.skills.push(Skill::new("lukewarm_touch"));
         g.skills.push(Skill::new("weight_feel"));
@@ -224,33 +248,43 @@ impl GameState {
     #[test] fn leave_village_anytime() { let mut g = GameState::new_game(7);
         g.leave_village(); assert!(g.departed);
         g.return_village(); assert!(!g.departed); }
-    #[test] fn martial_pool_choose_upgrade() { let mut g = GameState::new_game(7);
-        // All 8 martial arts owned at start, none elemental.
-        for id in ["sword_art","bow_art","hammer_art","whip_art","spear_art","axe_art","staff_art","body_art"] {
-            assert!(g.skills.iter().any(|s| s.id == id), "{id}"); }
-        assert!(!g.upgrade_martial("sword_art")); // empty pool
-        g.martial_exp = 100;
-        assert!(g.upgrade_martial("bow_art")); // player chooses bow
-        assert_eq!(g.skills.iter().find(|s| s.id=="bow_art").unwrap().level, 2);
-        assert_eq!(g.skills.iter().find(|s| s.id=="sword_art").unwrap().level, 1);
-        assert!(g.martial_exp < 100);
-        assert!(!g.upgrade_martial("fireball")); } // element skill not martial
+    #[test] fn martial_gymnastics_body_one_weapon() { let mut g = GameState::new_game(7);
+        // Only gymnastics at start; no weapon art yet.
+        assert!(!g.skills.iter().any(|s| s.id=="sword_art"));
+        assert!(!g.evolve_martial()); // gymnastics Lv1
+        assert!(!g.choose_weapon_art("sword_art")); // no body art
+        g.martial_exp = 500;
+        assert!(g.upgrade_martial("gymnastics"));
+        assert!(g.upgrade_martial("gymnastics")); // Lv3
+        assert!(!g.upgrade_martial("sword_art")); // not chosen/owned
+        assert!(g.evolve_martial()); // -> body art, gymnastics kept
+        assert!(g.skills.iter().any(|s| s.id=="gymnastics"));
+        assert!(!g.choose_weapon_art("sword_art")); // body Lv1 < 3
+        assert!(g.upgrade_martial("body_art"));
+        assert!(g.upgrade_martial("body_art")); // body Lv3
+        assert!(g.choose_weapon_art("sword_art")); // specialize sword
+        assert!(!g.choose_weapon_art("bow_art")); // locked, one only
+        assert!(g.upgrade_martial("sword_art"));
+        assert!(!g.upgrade_martial("bow_art"));
+        assert!(!g.upgrade_martial("fireball")); }
     #[test] fn skill_tree_unlocks() { let mut g = GameState::new_game(7);
-        assert!(!g.unlock_tree_node("sword_combo")); // pool empty
-        g.martial_exp = 200;
-        assert!(g.unlock_tree_node("sword_combo")); // branch off sword root
-        assert!(!g.unlock_tree_node("sword_combo")); // already unlocked
-        assert!(g.unlock_tree_node("sword_mastery")); // prereq combo met
-        assert!(!g.unlock_tree_node("bow_mastery")); // prereq rapid missing
-        // Element tree: weak root first, then tier skills at prereq Lv2.
-        assert!(!g.unlock_tree_node("fireball")); // weak root not owned
-        g.skills.push(Skill::new("lukewarm_touch"));
-        g.skills.iter_mut().find(|s| s.id=="lukewarm_touch").unwrap().gain(50);
+        g.martial_exp = 500;
+        assert!(!g.unlock_tree_node("sword_combo")); // not specialized
+        // Element tree root is the fixed initial, owned from start.
+        assert!(g.unlock_tree_node("temperature_control"));
+        assert!(!g.unlock_tree_node("fireball")); // root Lv1 < 2
+        g.skills.iter_mut().find(|s| s.id=="temperature_control").unwrap().gain(50);
         assert!(g.unlock_tree_node("fireball"));
-        assert!(!g.unlock_tree_node("flame_arrow"));
-        g.skills.iter_mut().find(|s| s.id=="fireball").unwrap().gain(50);
-        assert!(g.unlock_tree_node("flame_arrow"));
-        assert!(g.skills.iter().any(|s| s.id=="flame_arrow")); }
+        assert!(g.skills.iter().any(|s| s.id=="temperature_control")); // kept
+        // Martial path: gymnastics -> body -> one weapon tree.
+        for _ in 0..2 { assert!(g.upgrade_martial("gymnastics")); }
+        assert!(g.evolve_martial());
+        for _ in 0..2 { assert!(g.upgrade_martial("body_art")); }
+        assert!(g.choose_weapon_art("sword_art"));
+        assert!(g.unlock_tree_node("sword_combo"));
+        assert!(!g.unlock_tree_node("sword_combo")); // already
+        assert!(g.unlock_tree_node("sword_mastery"));
+        assert!(!g.unlock_tree_node("bow_rapid")); } // other weapon locked
     #[test] fn save_roundtrip() { let g = GameState::new_game(7);
         let back = GameState::from_json(&g.to_json()).unwrap();
         assert_eq!(back.quests.len(), 3); assert_eq!(back.inventory.gold, 100); } }
