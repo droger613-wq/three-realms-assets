@@ -33,24 +33,26 @@ mod tests {
     #[test] fn content_loads() {
         let c = Content::embedded();
         assert!(c.races.len() >= 4);
-        assert_eq!(c.skills.len(), 120);
-        for color in ["Fire", "Wood", "Water", "Earth", "Light", "Dark"] {
+        assert_eq!(c.skills.len(), 113);
+        for color in ["Fire", "Wood", "Water", "Earth", "Light", "Dark", "Wind"] {
             let n = c.skills.iter().filter(|s| s.color == color).count();
-            assert!((10..=20).contains(&n), "{color} has {n}"); assert_eq!(n, 20); }
+            assert!((15..=20).contains(&n), "{color} has {n}"); assert_eq!(n, 16); }
         assert!(c.skills.iter().all(|s| s.name_key == format!("skill.{}", s.id)
             && (1..=5).contains(&s.tier) && s.power > 0.0 && s.merge_threshold == 4));
-        assert!(c.skill_recipes.len() >= 12 - 1);
+        assert!(c.skill_recipes.len() >= 13);
         assert!(c.skill_recipes.iter().any(|r| r.a == "cooking"
             && r.b == "heal" && r.result == "medicinal_food"));
         let colors: Vec<&str> = c.skills[..6].iter().map(|s| s.color.as_str()).collect();
         assert_eq!(colors, ["Fire", "Wood", "Water", "Earth", "Light", "Dark"]);
         assert!(c.races.iter().all(|r| r.name_key.starts_with("race.")));
-        // Every element x every basic weapon has at least one martial skill.
-        assert_eq!(c.weapons.len(), 10);
-        for color in ["Fire", "Wood", "Water", "Earth", "Light", "Dark"] {
-            for w in &c.weapons {
-                assert!(c.skills.iter().any(|s| s.color == color
-                    && s.weapon.as_deref() == Some(w.kind.as_str())),
-                    "{color} x {} missing", w.kind); } }
-    }
+        // One representative martial weapon per attribute (wind included);
+        // body art alone sits outside the seven orb colors.
+        let martial: Vec<_> = c.skills.iter().filter(|s| s.weapon.is_some())
+            .map(|s| (s.color.as_str(), s.weapon.as_deref().unwrap(), s.id.as_str()))
+            .collect();
+        assert_eq!(martial, [("Fire", "sword", "flame_sword"),
+            ("Water", "bow", "water_bow"), ("Earth", "hammer", "earth_hammer"),
+            ("Light", "spear", "holy_spear"), ("Dark", "axe", "dark_axe"),
+            ("Wood", "staff", "wood_staff"), ("Wind", "whip", "wind_whip"),
+            ("Body", "fist", "body_art")]); }
 }

@@ -45,26 +45,28 @@ no orb-board UI grid yet (logic in core), no audio, portrait art not in client.
 
 16 art-matched buildings (`models/buildings_art/bld_01..16`) regenerated locally via headless Blender scripts `build_art_buildings_set1/2.py`; village places (guild/shop/tavern/smithy/hotspring/shrine/farm/apothecary/restaurant/bamboo) all load real glb, no building block fallback.
 
-## Six-element orbs
+## Seven-element orbs
 
-Skill/orb colors are six elements: fire=red, wood=green, water=blue,
-earth=yellow, light=white, dark=black (`OrbColor::ALL`, one RuneChannel and
-one starter skill per element). A 6x5 (30-cell) board with six colors can be dead
+Skill/orb colors are seven elements: fire=red, wood=green, water=blue,
+earth=yellow, light=white, dark=black, wind=cyan/teal (`OrbColor::ALL`,
+one RuneChannel and one starter skill per element). A 6x5 (30-cell)
+board with seven colors can be dead
 (no adjacent swap makes a match), so core detects dead boards
 (`has_possible_move`) and auto-reshuffles on resolve; new boards always
 start match-free with a possible move.
 
 Skill catalog (`game-core::skill_catalog`, mirrored in game-content
-`content.json`): 120 skills, 20 per element, each with tier 1-5, effect
-(damage/heal/shield/control/buff), power, and merge proficiency threshold
-(Lv4); names via i18n `skill.<id>` (zh-TW filled). Basic martial skills:
-every element covers all 10 basic weapons (sword/fist/bow/staff/whip/
-spear/axe/hammer/shield/dagger, `game-core::weapon`) at least once via the
-skill `weapon` field; the equipped weapon sets the basic-attack baseline
-(dps/range/knockback) and gates martial skills (matching weapon +20% power,
-wrong weapon unusable, plain skills always usable). 11 cross-element merge
-recipes (each element in at least two, e.g. cooking + heal = medicinal
-food); level-up 1-of-3 draws from the whole catalog minus owned skills.
+`content.json`): 113 skills, 16 per orb element (x7) plus body art, each with tier 1-5, effect (damage/heal/shield/control/buff), power,
+and merge proficiency threshold (Lv4); names via i18n `skill.<id>`
+(zh-TW filled). Basic martial arts: exactly one representative weapon
+per attribute -- fire sword, water bow, earth hammer, light spear, dark
+axe, wood staff, wind whip. Body art is a basic skill everyone starts
+with: any orb clear of any of the seven colors grants it exp. The
+equipped weapon sets the basic-attack baseline (dps/range/knockback) and
+gates martial skills (matching weapon +20% power, wrong weapon unusable,
+plain skills always usable). 13 cross-element merge recipes (each
+element in at least two, e.g. cooking + heal = medicinal food);
+level-up 1-of-3 draws from the whole catalog minus owned skills.
 
 ## Dungeon + leveling
 

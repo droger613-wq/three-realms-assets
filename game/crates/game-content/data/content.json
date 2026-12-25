@@ -1,1387 +1,1327 @@
 {
-  "races": [
-    {
-      "id": "dwarf",
-      "name_key": "race.dwarf",
-      "model": "models/characters/race_dwarf_smith.glb"
-    },
-    {
-      "id": "human",
-      "name_key": "race.human",
-      "model": "models/characters/race_human_blacksmith_male.glb"
-    },
-    {
-      "id": "elf",
-      "name_key": "race.elf",
-      "model": "models/characters/race_elf_mage_male.glb"
-    },
-    {
-      "id": "beastfolk_tiger",
-      "name_key": "race.beastfolk_tiger",
-      "model": "models/characters/tiger_beastman_baru.glb"
-    },
-    {
-      "id": "dark_elf",
-      "name_key": "race.dark_elf",
-      "model": "models/characters/race_dark_elf.glb"
-    },
-    {
-      "id": "orc",
-      "name_key": "race.orc",
-      "model": "models/characters/race_orc_warrior.glb"
-    },
-    {
-      "id": "goblin",
-      "name_key": "race.goblin",
-      "model": "models/characters/race_goblin_shaman.glb"
-    }
-  ],
-  "skills": [
-    {
-      "id": "fireball",
-      "name_key": "skill.fireball",
-      "color": "Fire",
-      "tier": 1,
-      "effect": "Damage",
-      "power": 12.0,
-      "merge_threshold": 4,
-      "weapon": "staff"
-    },
-    {
-      "id": "cooking",
-      "name_key": "skill.cooking",
-      "color": "Wood",
-      "tier": 1,
-      "effect": "Heal",
-      "power": 10.0,
-      "merge_threshold": 4,
-      "weapon": null
-    },
-    {
-      "id": "water_jet",
-      "name_key": "skill.water_jet",
-      "color": "Water",
-      "tier": 1,
-      "effect": "Damage",
-      "power": 12.0,
-      "merge_threshold": 4,
-      "weapon": "staff"
-    },
-    {
-      "id": "stone_wall",
-      "name_key": "skill.stone_wall",
-      "color": "Earth",
-      "tier": 1,
-      "effect": "Shield",
-      "power": 10.0,
-      "merge_threshold": 4,
-      "weapon": null
-    },
-    {
-      "id": "heal",
-      "name_key": "skill.heal",
-      "color": "Light",
-      "tier": 1,
-      "effect": "Heal",
-      "power": 10.0,
-      "merge_threshold": 4,
-      "weapon": null
-    },
-    {
-      "id": "appraisal",
-      "name_key": "skill.appraisal",
-      "color": "Dark",
-      "tier": 1,
-      "effect": "Buff",
-      "power": 10.0,
-      "merge_threshold": 4,
-      "weapon": null
-    },
-    {
-      "id": "temperature_control",
-      "name_key": "skill.temperature_control",
-      "color": "Fire",
-      "tier": 1,
-      "effect": "Buff",
-      "power": 14.0,
-      "merge_threshold": 4,
-      "weapon": null
-    },
-    {
-      "id": "ember_spark",
-      "name_key": "skill.ember_spark",
-      "color": "Fire",
-      "tier": 1,
-      "effect": "Damage",
-      "power": 21.6,
-      "merge_threshold": 4,
-      "weapon": null
-    },
-    {
-      "id": "flame_arrow",
-      "name_key": "skill.flame_arrow",
-      "color": "Fire",
-      "tier": 2,
-      "effect": "Damage",
-      "power": 26.4,
-      "merge_threshold": 4,
-      "weapon": "bow"
-    },
-    {
-      "id": "forge_heat",
-      "name_key": "skill.forge_heat",
-      "color": "Fire",
-      "tier": 2,
-      "effect": "Buff",
-      "power": 26.0,
-      "merge_threshold": 4,
-      "weapon": "hammer"
-    },
-    {
-      "id": "burn_ward",
-      "name_key": "skill.burn_ward",
-      "color": "Fire",
-      "tier": 2,
-      "effect": "Shield",
-      "power": 30.0,
-      "merge_threshold": 4,
-      "weapon": null
-    },
-    {
-      "id": "explosion_spark",
-      "name_key": "skill.explosion_spark",
-      "color": "Fire",
-      "tier": 3,
-      "effect": "Damage",
-      "power": 40.8,
-      "merge_threshold": 4,
-      "weapon": null
-    },
-    {
-      "id": "flame_shield",
-      "name_key": "skill.flame_shield",
-      "color": "Fire",
-      "tier": 3,
-      "effect": "Shield",
-      "power": 38.0,
-      "merge_threshold": 4,
-      "weapon": "shield"
-    },
-    {
-      "id": "campfire_blessing",
-      "name_key": "skill.campfire_blessing",
-      "color": "Fire",
-      "tier": 3,
-      "effect": "Heal",
-      "power": 42.0,
-      "merge_threshold": 4,
-      "weapon": null
-    },
-    {
-      "id": "magma_fist",
-      "name_key": "skill.magma_fist",
-      "color": "Fire",
-      "tier": 4,
-      "effect": "Damage",
-      "power": 55.2,
-      "merge_threshold": 4,
-      "weapon": "fist"
-    },
-    {
-      "id": "weakness_sight",
-      "name_key": "skill.weakness_sight",
-      "color": "Fire",
-      "tier": 4,
-      "effect": "Control",
-      "power": 50.0,
-      "merge_threshold": 4,
-      "weapon": null
-    },
-    {
-      "id": "meteor_shower",
-      "name_key": "skill.meteor_shower",
-      "color": "Fire",
-      "tier": 4,
-      "effect": "Damage",
-      "power": 64.8,
-      "merge_threshold": 4,
-      "weapon": null
-    },
-    {
-      "id": "phoenix_feather",
-      "name_key": "skill.phoenix_feather",
-      "color": "Fire",
-      "tier": 5,
-      "effect": "Heal",
-      "power": 58.0,
-      "merge_threshold": 4,
-      "weapon": null
-    },
-    {
-      "id": "dragon_breath",
-      "name_key": "skill.dragon_breath",
-      "color": "Fire",
-      "tier": 5,
-      "effect": "Damage",
-      "power": 74.4,
-      "merge_threshold": 4,
-      "weapon": null
-    },
-    {
-      "id": "inferno_wave",
-      "name_key": "skill.inferno_wave",
-      "color": "Fire",
-      "tier": 5,
-      "effect": "Damage",
-      "power": 79.2,
-      "merge_threshold": 4,
-      "weapon": null
-    },
-    {
-      "id": "scent_mask",
-      "name_key": "skill.scent_mask",
-      "color": "Wood",
-      "tier": 1,
-      "effect": "Buff",
-      "power": 14.0,
-      "merge_threshold": 4,
-      "weapon": null
-    },
-    {
-      "id": "herb_gathering",
-      "name_key": "skill.herb_gathering",
-      "color": "Wood",
-      "tier": 1,
-      "effect": "Buff",
-      "power": 18.0,
-      "merge_threshold": 4,
-      "weapon": null
-    },
-    {
-      "id": "vine_bind",
-      "name_key": "skill.vine_bind",
-      "color": "Wood",
-      "tier": 2,
-      "effect": "Control",
-      "power": 22.0,
-      "merge_threshold": 4,
-      "weapon": "whip"
-    },
-    {
-      "id": "seed_shot",
-      "name_key": "skill.seed_shot",
-      "color": "Wood",
-      "tier": 2,
-      "effect": "Damage",
-      "power": 31.2,
-      "merge_threshold": 4,
-      "weapon": "bow"
-    },
-    {
-      "id": "thorn_armor",
-      "name_key": "skill.thorn_armor",
-      "color": "Wood",
-      "tier": 2,
-      "effect": "Shield",
-      "power": 30.0,
-      "merge_threshold": 4,
-      "weapon": "shield"
-    },
-    {
-      "id": "poison_spore",
-      "name_key": "skill.poison_spore",
-      "color": "Wood",
-      "tier": 3,
-      "effect": "Control",
-      "power": 34.0,
-      "merge_threshold": 4,
-      "weapon": null
-    },
-    {
-      "id": "beast_calming",
-      "name_key": "skill.beast_calming",
-      "color": "Wood",
-      "tier": 3,
-      "effect": "Control",
-      "power": 38.0,
-      "merge_threshold": 4,
-      "weapon": null
-    },
-    {
-      "id": "bamboo_spear",
-      "name_key": "skill.bamboo_spear",
-      "color": "Wood",
-      "tier": 3,
-      "effect": "Damage",
-      "power": 50.4,
-      "merge_threshold": 4,
-      "weapon": "spear"
-    },
-    {
-      "id": "flower_fragrance",
-      "name_key": "skill.flower_fragrance",
-      "color": "Wood",
-      "tier": 4,
-      "effect": "Shield",
-      "power": 46.0,
-      "merge_threshold": 4,
-      "weapon": null
-    },
-    {
-      "id": "growth_blessing",
-      "name_key": "skill.growth_blessing",
-      "color": "Wood",
-      "tier": 4,
-      "effect": "Buff",
-      "power": 50.0,
-      "merge_threshold": 4,
-      "weapon": null
-    },
-    {
-      "id": "forest_healing",
-      "name_key": "skill.forest_healing",
-      "color": "Wood",
-      "tier": 4,
-      "effect": "Heal",
-      "power": 54.0,
-      "merge_threshold": 4,
-      "weapon": null
-    },
-    {
-      "id": "medicinal_food",
-      "name_key": "skill.medicinal_food",
-      "color": "Wood",
-      "tier": 5,
-      "effect": "Heal",
-      "power": 58.0,
-      "merge_threshold": 4,
-      "weapon": null
-    },
-    {
-      "id": "tree_guardian",
-      "name_key": "skill.tree_guardian",
-      "color": "Wood",
-      "tier": 5,
-      "effect": "Shield",
-      "power": 62.0,
-      "merge_threshold": 4,
-      "weapon": "staff"
-    },
-    {
-      "id": "world_tree_prayer",
-      "name_key": "skill.world_tree_prayer",
-      "color": "Wood",
-      "tier": 5,
-      "effect": "Heal",
-      "power": 66.0,
-      "merge_threshold": 4,
-      "weapon": null
-    },
-    {
-      "id": "healing_spring",
-      "name_key": "skill.healing_spring",
-      "color": "Water",
-      "tier": 1,
-      "effect": "Heal",
-      "power": 14.0,
-      "merge_threshold": 4,
-      "weapon": null
-    },
-    {
-      "id": "ice_shard",
-      "name_key": "skill.ice_shard",
-      "color": "Water",
-      "tier": 1,
-      "effect": "Damage",
-      "power": 21.6,
-      "merge_threshold": 4,
-      "weapon": "dagger"
-    },
-    {
-      "id": "rain_blessing",
-      "name_key": "skill.rain_blessing",
-      "color": "Water",
-      "tier": 2,
-      "effect": "Buff",
-      "power": 22.0,
-      "merge_threshold": 4,
-      "weapon": null
-    },
-    {
-      "id": "mist_veil",
-      "name_key": "skill.mist_veil",
-      "color": "Water",
-      "tier": 2,
-      "effect": "Buff",
-      "power": 26.0,
-      "merge_threshold": 4,
-      "weapon": null
-    },
-    {
-      "id": "purification",
-      "name_key": "skill.purification",
-      "color": "Water",
-      "tier": 2,
-      "effect": "Heal",
-      "power": 30.0,
-      "merge_threshold": 4,
-      "weapon": null
-    },
-    {
-      "id": "fishing_luck",
-      "name_key": "skill.fishing_luck",
-      "color": "Water",
-      "tier": 3,
-      "effect": "Buff",
-      "power": 34.0,
-      "merge_threshold": 4,
-      "weapon": null
-    },
-    {
-      "id": "frost_bind",
-      "name_key": "skill.frost_bind",
-      "color": "Water",
-      "tier": 3,
-      "effect": "Control",
-      "power": 38.0,
-      "merge_threshold": 4,
-      "weapon": null
-    },
-    {
-      "id": "water_shield",
-      "name_key": "skill.water_shield",
-      "color": "Water",
-      "tier": 3,
-      "effect": "Shield",
-      "power": 42.0,
-      "merge_threshold": 4,
-      "weapon": "shield"
-    },
-    {
-      "id": "river_current",
-      "name_key": "skill.river_current",
-      "color": "Water",
-      "tier": 4,
-      "effect": "Damage",
-      "power": 55.2,
-      "merge_threshold": 4,
-      "weapon": "whip"
-    },
-    {
-      "id": "steam_burst",
-      "name_key": "skill.steam_burst",
-      "color": "Water",
-      "tier": 4,
-      "effect": "Damage",
-      "power": 60.0,
-      "merge_threshold": 4,
-      "weapon": "hammer"
-    },
-    {
-      "id": "hot_spring_therapy",
-      "name_key": "skill.hot_spring_therapy",
-      "color": "Water",
-      "tier": 4,
-      "effect": "Heal",
-      "power": 54.0,
-      "merge_threshold": 4,
-      "weapon": null
-    },
-    {
-      "id": "tidal_wave",
-      "name_key": "skill.tidal_wave",
-      "color": "Water",
-      "tier": 5,
-      "effect": "Damage",
-      "power": 69.6,
-      "merge_threshold": 4,
-      "weapon": null
-    },
-    {
-      "id": "blizzard",
-      "name_key": "skill.blizzard",
-      "color": "Water",
-      "tier": 5,
-      "effect": "Control",
-      "power": 62.0,
-      "merge_threshold": 4,
-      "weapon": null
-    },
-    {
-      "id": "ocean_prayer",
-      "name_key": "skill.ocean_prayer",
-      "color": "Water",
-      "tier": 5,
-      "effect": "Heal",
-      "power": 66.0,
-      "merge_threshold": 4,
-      "weapon": null
-    },
-    {
-      "id": "material_analysis",
-      "name_key": "skill.material_analysis",
-      "color": "Earth",
-      "tier": 1,
-      "effect": "Buff",
-      "power": 14.0,
-      "merge_threshold": 4,
-      "weapon": null
-    },
-    {
-      "id": "rock_throw",
-      "name_key": "skill.rock_throw",
-      "color": "Earth",
-      "tier": 1,
-      "effect": "Damage",
-      "power": 21.6,
-      "merge_threshold": 4,
-      "weapon": "hammer"
-    },
-    {
-      "id": "mining_sense",
-      "name_key": "skill.mining_sense",
-      "color": "Earth",
-      "tier": 2,
-      "effect": "Buff",
-      "power": 22.0,
-      "merge_threshold": 4,
-      "weapon": null
-    },
-    {
-      "id": "earth_shield",
-      "name_key": "skill.earth_shield",
-      "color": "Earth",
-      "tier": 2,
-      "effect": "Shield",
-      "power": 26.0,
-      "merge_threshold": 4,
-      "weapon": "shield"
-    },
-    {
-      "id": "clay_golem",
-      "name_key": "skill.clay_golem",
-      "color": "Earth",
-      "tier": 2,
-      "effect": "Shield",
-      "power": 30.0,
-      "merge_threshold": 4,
-      "weapon": "fist"
-    },
-    {
-      "id": "harvest_blessing",
-      "name_key": "skill.harvest_blessing",
-      "color": "Earth",
-      "tier": 3,
-      "effect": "Buff",
-      "power": 34.0,
-      "merge_threshold": 4,
-      "weapon": null
-    },
-    {
-      "id": "sandstorm",
-      "name_key": "skill.sandstorm",
-      "color": "Earth",
-      "tier": 3,
-      "effect": "Control",
-      "power": 38.0,
-      "merge_threshold": 4,
-      "weapon": "whip"
-    },
-    {
-      "id": "crystal_spike",
-      "name_key": "skill.crystal_spike",
-      "color": "Earth",
-      "tier": 3,
-      "effect": "Damage",
-      "power": 50.4,
-      "merge_threshold": 4,
-      "weapon": "spear"
-    },
-    {
-      "id": "foundation_building",
-      "name_key": "skill.foundation_building",
-      "color": "Earth",
-      "tier": 4,
-      "effect": "Buff",
-      "power": 46.0,
-      "merge_threshold": 4,
-      "weapon": null
-    },
-    {
-      "id": "gravity_press",
-      "name_key": "skill.gravity_press",
-      "color": "Earth",
-      "tier": 4,
-      "effect": "Control",
-      "power": 50.0,
-      "merge_threshold": 4,
-      "weapon": null
-    },
-    {
-      "id": "gem_appraisal",
-      "name_key": "skill.gem_appraisal",
-      "color": "Earth",
-      "tier": 4,
-      "effect": "Buff",
-      "power": 54.0,
-      "merge_threshold": 4,
-      "weapon": null
-    },
-    {
-      "id": "earthquake",
-      "name_key": "skill.earthquake",
-      "color": "Earth",
-      "tier": 5,
-      "effect": "Damage",
-      "power": 69.6,
-      "merge_threshold": 4,
-      "weapon": null
-    },
-    {
-      "id": "mountain_guardian",
-      "name_key": "skill.mountain_guardian",
-      "color": "Earth",
-      "tier": 5,
-      "effect": "Shield",
-      "power": 62.0,
-      "merge_threshold": 4,
-      "weapon": null
-    },
-    {
-      "id": "terraforming",
-      "name_key": "skill.terraforming",
-      "color": "Earth",
-      "tier": 5,
-      "effect": "Control",
-      "power": 66.0,
-      "merge_threshold": 4,
-      "weapon": null
-    },
-    {
-      "id": "calm_aura",
-      "name_key": "skill.calm_aura",
-      "color": "Light",
-      "tier": 1,
-      "effect": "Control",
-      "power": 14.0,
-      "merge_threshold": 4,
-      "weapon": null
-    },
-    {
-      "id": "light_arrow",
-      "name_key": "skill.light_arrow",
-      "color": "Light",
-      "tier": 1,
-      "effect": "Damage",
-      "power": 21.6,
-      "merge_threshold": 4,
-      "weapon": "bow"
-    },
-    {
-      "id": "blessing",
-      "name_key": "skill.blessing",
-      "color": "Light",
-      "tier": 2,
-      "effect": "Buff",
-      "power": 22.0,
-      "merge_threshold": 4,
-      "weapon": null
-    },
-    {
-      "id": "holy_shield",
-      "name_key": "skill.holy_shield",
-      "color": "Light",
-      "tier": 2,
-      "effect": "Shield",
-      "power": 26.0,
-      "merge_threshold": 4,
-      "weapon": "shield"
-    },
-    {
-      "id": "sunbeam",
-      "name_key": "skill.sunbeam",
-      "color": "Light",
-      "tier": 2,
-      "effect": "Damage",
-      "power": 36.0,
-      "merge_threshold": 4,
-      "weapon": "staff"
-    },
-    {
-      "id": "truth_sight",
-      "name_key": "skill.truth_sight",
-      "color": "Light",
-      "tier": 3,
-      "effect": "Buff",
-      "power": 34.0,
-      "merge_threshold": 4,
-      "weapon": null
-    },
-    {
-      "id": "festival_light",
-      "name_key": "skill.festival_light",
-      "color": "Light",
-      "tier": 3,
-      "effect": "Buff",
-      "power": 38.0,
-      "merge_threshold": 4,
-      "weapon": "hammer"
-    },
-    {
-      "id": "holy_purification",
-      "name_key": "skill.holy_purification",
-      "color": "Light",
-      "tier": 3,
-      "effect": "Heal",
-      "power": 42.0,
-      "merge_threshold": 4,
-      "weapon": null
-    },
-    {
-      "id": "angel_wings",
-      "name_key": "skill.angel_wings",
-      "color": "Light",
-      "tier": 4,
-      "effect": "Buff",
-      "power": 46.0,
-      "merge_threshold": 4,
-      "weapon": null
-    },
-    {
-      "id": "barrier_of_dawn",
-      "name_key": "skill.barrier_of_dawn",
-      "color": "Light",
-      "tier": 4,
-      "effect": "Shield",
-      "power": 50.0,
-      "merge_threshold": 4,
-      "weapon": null
-    },
-    {
-      "id": "miracle_feast",
-      "name_key": "skill.miracle_feast",
-      "color": "Light",
-      "tier": 4,
-      "effect": "Heal",
-      "power": 54.0,
-      "merge_threshold": 4,
-      "weapon": null
-    },
-    {
-      "id": "resurrection_light",
-      "name_key": "skill.resurrection_light",
-      "color": "Light",
-      "tier": 5,
-      "effect": "Heal",
-      "power": 58.0,
-      "merge_threshold": 4,
-      "weapon": null
-    },
-    {
-      "id": "goddess_prayer",
-      "name_key": "skill.goddess_prayer",
-      "color": "Light",
-      "tier": 5,
-      "effect": "Heal",
-      "power": 62.0,
-      "merge_threshold": 4,
-      "weapon": null
-    },
-    {
-      "id": "balance_scale",
-      "name_key": "skill.balance_scale",
-      "color": "Light",
-      "tier": 5,
-      "effect": "Damage",
-      "power": 79.2,
-      "merge_threshold": 4,
-      "weapon": "sword"
-    },
-    {
-      "id": "night_vision",
-      "name_key": "skill.night_vision",
-      "color": "Dark",
-      "tier": 1,
-      "effect": "Buff",
-      "power": 14.0,
-      "merge_threshold": 4,
-      "weapon": null
-    },
-    {
-      "id": "shadow_step",
-      "name_key": "skill.shadow_step",
-      "color": "Dark",
-      "tier": 1,
-      "effect": "Buff",
-      "power": 18.0,
-      "merge_threshold": 4,
-      "weapon": "dagger"
-    },
-    {
-      "id": "shadow_bolt",
-      "name_key": "skill.shadow_bolt",
-      "color": "Dark",
-      "tier": 2,
-      "effect": "Damage",
-      "power": 26.4,
-      "merge_threshold": 4,
-      "weapon": "staff"
-    },
-    {
-      "id": "curse_weaken",
-      "name_key": "skill.curse_weaken",
-      "color": "Dark",
-      "tier": 2,
-      "effect": "Control",
-      "power": 26.0,
-      "merge_threshold": 4,
-      "weapon": null
-    },
-    {
-      "id": "sleep_mist",
-      "name_key": "skill.sleep_mist",
-      "color": "Dark",
-      "tier": 2,
-      "effect": "Control",
-      "power": 30.0,
-      "merge_threshold": 4,
-      "weapon": null
-    },
-    {
-      "id": "stealth",
-      "name_key": "skill.stealth",
-      "color": "Dark",
-      "tier": 3,
-      "effect": "Buff",
-      "power": 34.0,
-      "merge_threshold": 4,
-      "weapon": null
-    },
-    {
-      "id": "fear_aura",
-      "name_key": "skill.fear_aura",
-      "color": "Dark",
-      "tier": 3,
-      "effect": "Control",
-      "power": 38.0,
-      "merge_threshold": 4,
-      "weapon": null
-    },
-    {
-      "id": "monster_taming",
-      "name_key": "skill.monster_taming",
-      "color": "Dark",
-      "tier": 3,
-      "effect": "Control",
-      "power": 42.0,
-      "merge_threshold": 4,
-      "weapon": null
-    },
-    {
-      "id": "soul_drain",
-      "name_key": "skill.soul_drain",
-      "color": "Dark",
-      "tier": 4,
-      "effect": "Damage",
-      "power": 55.2,
-      "merge_threshold": 4,
-      "weapon": "whip"
-    },
-    {
-      "id": "devour",
-      "name_key": "skill.devour",
-      "color": "Dark",
-      "tier": 4,
-      "effect": "Damage",
-      "power": 60.0,
-      "merge_threshold": 4,
-      "weapon": "fist"
-    },
-    {
-      "id": "naming_blessing",
-      "name_key": "skill.naming_blessing",
-      "color": "Dark",
-      "tier": 4,
-      "effect": "Buff",
-      "power": 54.0,
-      "merge_threshold": 4,
-      "weapon": null
-    },
-    {
-      "id": "moonlight_veil",
-      "name_key": "skill.moonlight_veil",
-      "color": "Dark",
-      "tier": 5,
-      "effect": "Shield",
-      "power": 58.0,
-      "merge_threshold": 4,
-      "weapon": "shield"
-    },
-    {
-      "id": "void_rift",
-      "name_key": "skill.void_rift",
-      "color": "Dark",
-      "tier": 5,
-      "effect": "Damage",
-      "power": 74.4,
-      "merge_threshold": 4,
-      "weapon": null
-    },
-    {
-      "id": "eclipse",
-      "name_key": "skill.eclipse",
-      "color": "Dark",
-      "tier": 5,
-      "effect": "Damage",
-      "power": 79.2,
-      "merge_threshold": 4,
-      "weapon": null
-    },
-    {
-      "id": "flame_sword",
-      "name_key": "skill.flame_sword",
-      "color": "Fire",
-      "tier": 1,
-      "effect": "Damage",
-      "power": 16.0,
-      "weapon": "sword",
-      "merge_threshold": 4
-    },
-    {
-      "id": "flame_whip",
-      "name_key": "skill.flame_whip",
-      "color": "Fire",
-      "tier": 1,
-      "effect": "Control",
-      "power": 14.0,
-      "weapon": "whip",
-      "merge_threshold": 4
-    },
-    {
-      "id": "flame_spear",
-      "name_key": "skill.flame_spear",
-      "color": "Fire",
-      "tier": 2,
-      "effect": "Damage",
-      "power": 24.0,
-      "weapon": "spear",
-      "merge_threshold": 4
-    },
-    {
-      "id": "flame_axe",
-      "name_key": "skill.flame_axe",
-      "color": "Fire",
-      "tier": 2,
-      "effect": "Damage",
-      "power": 27.0,
-      "weapon": "axe",
-      "merge_threshold": 4
-    },
-    {
-      "id": "flame_dagger",
-      "name_key": "skill.flame_dagger",
-      "color": "Fire",
-      "tier": 1,
-      "effect": "Damage",
-      "power": 15.0,
-      "weapon": "dagger",
-      "merge_threshold": 4
-    },
-    {
-      "id": "vine_sword",
-      "name_key": "skill.vine_sword",
-      "color": "Wood",
-      "tier": 1,
-      "effect": "Damage",
-      "power": 15.0,
-      "weapon": "sword",
-      "merge_threshold": 4
-    },
-    {
-      "id": "tree_fist",
-      "name_key": "skill.tree_fist",
-      "color": "Wood",
-      "tier": 1,
-      "effect": "Damage",
-      "power": 15.0,
-      "weapon": "fist",
-      "merge_threshold": 4
-    },
-    {
-      "id": "logging_axe",
-      "name_key": "skill.logging_axe",
-      "color": "Wood",
-      "tier": 1,
-      "effect": "Damage",
-      "power": 17.0,
-      "weapon": "axe",
-      "merge_threshold": 4
-    },
-    {
-      "id": "wooden_hammer",
-      "name_key": "skill.wooden_hammer",
-      "color": "Wood",
-      "tier": 2,
-      "effect": "Damage",
-      "power": 23.0,
-      "weapon": "hammer",
-      "merge_threshold": 4
-    },
-    {
-      "id": "thorn_dagger",
-      "name_key": "skill.thorn_dagger",
-      "color": "Wood",
-      "tier": 1,
-      "effect": "Damage",
-      "power": 14.0,
-      "weapon": "dagger",
-      "merge_threshold": 4
-    },
-    {
-      "id": "wave_sword",
-      "name_key": "skill.wave_sword",
-      "color": "Water",
-      "tier": 1,
-      "effect": "Damage",
-      "power": 15.0,
-      "weapon": "sword",
-      "merge_threshold": 4
-    },
-    {
-      "id": "tide_fist",
-      "name_key": "skill.tide_fist",
-      "color": "Water",
-      "tier": 1,
-      "effect": "Damage",
-      "power": 15.0,
-      "weapon": "fist",
-      "merge_threshold": 4
-    },
-    {
-      "id": "water_bow",
-      "name_key": "skill.water_bow",
-      "color": "Water",
-      "tier": 1,
-      "effect": "Damage",
-      "power": 14.0,
-      "weapon": "bow",
-      "merge_threshold": 4
-    },
-    {
-      "id": "ice_spear",
-      "name_key": "skill.ice_spear",
-      "color": "Water",
-      "tier": 2,
-      "effect": "Damage",
-      "power": 24.0,
-      "weapon": "spear",
-      "merge_threshold": 4
-    },
-    {
-      "id": "wave_axe",
-      "name_key": "skill.wave_axe",
-      "color": "Water",
-      "tier": 2,
-      "effect": "Damage",
-      "power": 26.0,
-      "weapon": "axe",
-      "merge_threshold": 4
-    },
-    {
-      "id": "stone_sword",
-      "name_key": "skill.stone_sword",
-      "color": "Earth",
-      "tier": 1,
-      "effect": "Damage",
-      "power": 16.0,
-      "weapon": "sword",
-      "merge_threshold": 4
-    },
-    {
-      "id": "earth_bow",
-      "name_key": "skill.earth_bow",
-      "color": "Earth",
-      "tier": 1,
-      "effect": "Damage",
-      "power": 14.0,
-      "weapon": "bow",
-      "merge_threshold": 4
-    },
-    {
-      "id": "earth_staff",
-      "name_key": "skill.earth_staff",
-      "color": "Earth",
-      "tier": 1,
-      "effect": "Shield",
-      "power": 16.0,
-      "weapon": "staff",
-      "merge_threshold": 4
-    },
-    {
-      "id": "earth_axe",
-      "name_key": "skill.earth_axe",
-      "color": "Earth",
-      "tier": 2,
-      "effect": "Damage",
-      "power": 27.0,
-      "weapon": "axe",
-      "merge_threshold": 4
-    },
-    {
-      "id": "crystal_dagger",
-      "name_key": "skill.crystal_dagger",
-      "color": "Earth",
-      "tier": 2,
-      "effect": "Damage",
-      "power": 22.0,
-      "weapon": "dagger",
-      "merge_threshold": 4
-    },
-    {
-      "id": "holy_fist",
-      "name_key": "skill.holy_fist",
-      "color": "Light",
-      "tier": 1,
-      "effect": "Damage",
-      "power": 15.0,
-      "weapon": "fist",
-      "merge_threshold": 4
-    },
-    {
-      "id": "light_whip",
-      "name_key": "skill.light_whip",
-      "color": "Light",
-      "tier": 1,
-      "effect": "Control",
-      "power": 14.0,
-      "weapon": "whip",
-      "merge_threshold": 4
-    },
-    {
-      "id": "holy_spear",
-      "name_key": "skill.holy_spear",
-      "color": "Light",
-      "tier": 2,
-      "effect": "Damage",
-      "power": 24.0,
-      "weapon": "spear",
-      "merge_threshold": 4
-    },
-    {
-      "id": "light_axe",
-      "name_key": "skill.light_axe",
-      "color": "Light",
-      "tier": 2,
-      "effect": "Damage",
-      "power": 26.0,
-      "weapon": "axe",
-      "merge_threshold": 4
-    },
-    {
-      "id": "light_dagger",
-      "name_key": "skill.light_dagger",
-      "color": "Light",
-      "tier": 1,
-      "effect": "Damage",
-      "power": 15.0,
-      "weapon": "dagger",
-      "merge_threshold": 4
-    },
-    {
-      "id": "shadow_sword",
-      "name_key": "skill.shadow_sword",
-      "color": "Dark",
-      "tier": 1,
-      "effect": "Damage",
-      "power": 16.0,
-      "weapon": "sword",
-      "merge_threshold": 4
-    },
-    {
-      "id": "dark_bow",
-      "name_key": "skill.dark_bow",
-      "color": "Dark",
-      "tier": 1,
-      "effect": "Damage",
-      "power": 14.0,
-      "weapon": "bow",
-      "merge_threshold": 4
-    },
-    {
-      "id": "shadow_spear",
-      "name_key": "skill.shadow_spear",
-      "color": "Dark",
-      "tier": 2,
-      "effect": "Damage",
-      "power": 24.0,
-      "weapon": "spear",
-      "merge_threshold": 4
-    },
-    {
-      "id": "dark_axe",
-      "name_key": "skill.dark_axe",
-      "color": "Dark",
-      "tier": 2,
-      "effect": "Damage",
-      "power": 27.0,
-      "weapon": "axe",
-      "merge_threshold": 4
-    },
-    {
-      "id": "shadow_hammer",
-      "name_key": "skill.shadow_hammer",
-      "color": "Dark",
-      "tier": 2,
-      "effect": "Damage",
-      "power": 25.0,
-      "weapon": "hammer",
-      "merge_threshold": 4
-    }
-  ],
-  "weapons": [
-    {
-      "id": "sword",
-      "name_key": "weapon.sword",
-      "kind": "sword",
-      "model": "models/weapons/sword_black_crystal.glb"
-    },
-    {
-      "id": "bow",
-      "name_key": "weapon.bow",
-      "kind": "bow",
-      "model": "models/weapons/bow_hunter.glb"
-    },
-    {
-      "id": "staff",
-      "name_key": "weapon.staff",
-      "kind": "staff",
-      "model": "models/weapons/staff_nature_heal.glb"
-    },
-    {
-      "id": "hammer",
-      "name_key": "weapon.hammer",
-      "kind": "hammer",
-      "model": "models/weapons/warhammer_forge.glb"
-    },
-    {
-      "id": "fist",
-      "name_key": "weapon.fist",
-      "kind": "fist",
-      "model": "models/weapons/fist.glb"
-    },
-    {
-      "id": "whip",
-      "name_key": "weapon.whip",
-      "kind": "whip",
-      "model": "models/weapons/whip.glb"
-    },
-    {
-      "id": "spear",
-      "name_key": "weapon.spear",
-      "kind": "spear",
-      "model": "models/weapons/spear.glb"
-    },
-    {
-      "id": "axe",
-      "name_key": "weapon.axe",
-      "kind": "axe",
-      "model": "models/weapons/axe.glb"
-    },
-    {
-      "id": "shield",
-      "name_key": "weapon.shield",
-      "kind": "shield",
-      "model": "models/weapons/shield.glb"
-    },
-    {
-      "id": "dagger",
-      "name_key": "weapon.dagger",
-      "kind": "dagger",
-      "model": "models/weapons/dagger.glb"
-    }
-  ],
-  "buildings": [
-    {
-      "id": "guild_hall",
-      "name_key": "building.guild_hall",
-      "model": "models/buildings_art/bld_01_guild_hall.glb"
-    },
-    {
-      "id": "tavern",
-      "name_key": "building.tavern",
-      "model": "models/buildings_art/bld_02_tavern.glb"
-    },
-    {
-      "id": "hotspring",
-      "name_key": "building.hotspring",
-      "model": "models/buildings_art/bld_03_hotspring_ryokan.glb"
-    },
-    {
-      "id": "smithy",
-      "name_key": "building.smithy",
-      "model": "models/buildings_art/bld_06_smithy_workshop.glb"
-    },
-    {
-      "id": "shop",
-      "name_key": "building.shop",
-      "model": "models/buildings_art/bld_15_warehouse_market.glb"
-    }
-  ],
-  "skill_recipes": [
-    {
-      "a": "cooking",
-      "b": "heal",
-      "result": "medicinal_food"
-    },
-    {
-      "a": "fireball",
-      "b": "appraisal",
-      "result": "weakness_sight"
-    },
-    {
-      "a": "temperature_control",
-      "b": "water_jet",
-      "result": "steam_burst"
-    },
-    {
-      "a": "flame_shield",
-      "b": "stone_wall",
-      "result": "magma_fist"
-    },
-    {
-      "a": "vine_bind",
-      "b": "rain_blessing",
-      "result": "growth_blessing"
-    },
-    {
-      "a": "herb_gathering",
-      "b": "heal",
-      "result": "forest_healing"
-    },
-    {
-      "a": "ice_shard",
-      "b": "shadow_step",
-      "result": "moonlight_veil"
-    },
-    {
-      "a": "stone_wall",
-      "b": "holy_shield",
-      "result": "barrier_of_dawn"
-    },
-    {
-      "a": "mining_sense",
-      "b": "appraisal",
-      "result": "gem_appraisal"
-    },
-    {
-      "a": "light_arrow",
-      "b": "shadow_bolt",
-      "result": "eclipse"
-    },
-    {
-      "a": "campfire_blessing",
-      "b": "cooking",
-      "result": "miracle_feast"
-    }
-  ]
+ "races": [
+  {
+   "id": "dwarf",
+   "name_key": "race.dwarf",
+   "model": "models/characters/race_dwarf_smith.glb"
+  },
+  {
+   "id": "human",
+   "name_key": "race.human",
+   "model": "models/characters/race_human_blacksmith_male.glb"
+  },
+  {
+   "id": "elf",
+   "name_key": "race.elf",
+   "model": "models/characters/race_elf_mage_male.glb"
+  },
+  {
+   "id": "beastfolk_tiger",
+   "name_key": "race.beastfolk_tiger",
+   "model": "models/characters/tiger_beastman_baru.glb"
+  },
+  {
+   "id": "dark_elf",
+   "name_key": "race.dark_elf",
+   "model": "models/characters/race_dark_elf.glb"
+  },
+  {
+   "id": "orc",
+   "name_key": "race.orc",
+   "model": "models/characters/race_orc_warrior.glb"
+  },
+  {
+   "id": "goblin",
+   "name_key": "race.goblin",
+   "model": "models/characters/race_goblin_shaman.glb"
+  }
+ ],
+ "skills": [
+  {
+   "id": "fireball",
+   "name_key": "skill.fireball",
+   "color": "Fire",
+   "tier": 1,
+   "effect": "Damage",
+   "power": 12.0,
+   "merge_threshold": 4,
+   "weapon": null
+  },
+  {
+   "id": "cooking",
+   "name_key": "skill.cooking",
+   "color": "Wood",
+   "tier": 1,
+   "effect": "Heal",
+   "power": 10.0,
+   "merge_threshold": 4,
+   "weapon": null
+  },
+  {
+   "id": "water_jet",
+   "name_key": "skill.water_jet",
+   "color": "Water",
+   "tier": 1,
+   "effect": "Damage",
+   "power": 12.0,
+   "merge_threshold": 4,
+   "weapon": null
+  },
+  {
+   "id": "stone_wall",
+   "name_key": "skill.stone_wall",
+   "color": "Earth",
+   "tier": 1,
+   "effect": "Shield",
+   "power": 10.0,
+   "merge_threshold": 4,
+   "weapon": null
+  },
+  {
+   "id": "heal",
+   "name_key": "skill.heal",
+   "color": "Light",
+   "tier": 1,
+   "effect": "Heal",
+   "power": 10.0,
+   "merge_threshold": 4,
+   "weapon": null
+  },
+  {
+   "id": "appraisal",
+   "name_key": "skill.appraisal",
+   "color": "Dark",
+   "tier": 1,
+   "effect": "Buff",
+   "power": 10.0,
+   "merge_threshold": 4,
+   "weapon": null
+  },
+  {
+   "id": "wind_step",
+   "name_key": "skill.wind_step",
+   "color": "Wind",
+   "tier": 1,
+   "effect": "Buff",
+   "power": 14.0,
+   "merge_threshold": 4,
+   "weapon": null
+  },
+  {
+   "id": "temperature_control",
+   "name_key": "skill.temperature_control",
+   "color": "Fire",
+   "tier": 1,
+   "effect": "Buff",
+   "power": 14.0,
+   "merge_threshold": 4,
+   "weapon": null
+  },
+  {
+   "id": "ember_spark",
+   "name_key": "skill.ember_spark",
+   "color": "Fire",
+   "tier": 1,
+   "effect": "Damage",
+   "power": 21.6,
+   "merge_threshold": 4,
+   "weapon": null
+  },
+  {
+   "id": "flame_arrow",
+   "name_key": "skill.flame_arrow",
+   "color": "Fire",
+   "tier": 2,
+   "effect": "Damage",
+   "power": 26.4,
+   "merge_threshold": 4,
+   "weapon": null
+  },
+  {
+   "id": "forge_heat",
+   "name_key": "skill.forge_heat",
+   "color": "Fire",
+   "tier": 2,
+   "effect": "Buff",
+   "power": 26.0,
+   "merge_threshold": 4,
+   "weapon": null
+  },
+  {
+   "id": "burn_ward",
+   "name_key": "skill.burn_ward",
+   "color": "Fire",
+   "tier": 2,
+   "effect": "Shield",
+   "power": 30.0,
+   "merge_threshold": 4,
+   "weapon": null
+  },
+  {
+   "id": "explosion_spark",
+   "name_key": "skill.explosion_spark",
+   "color": "Fire",
+   "tier": 3,
+   "effect": "Damage",
+   "power": 40.8,
+   "merge_threshold": 4,
+   "weapon": null
+  },
+  {
+   "id": "flame_shield",
+   "name_key": "skill.flame_shield",
+   "color": "Fire",
+   "tier": 3,
+   "effect": "Shield",
+   "power": 38.0,
+   "merge_threshold": 4,
+   "weapon": null
+  },
+  {
+   "id": "campfire_blessing",
+   "name_key": "skill.campfire_blessing",
+   "color": "Fire",
+   "tier": 3,
+   "effect": "Heal",
+   "power": 42.0,
+   "merge_threshold": 4,
+   "weapon": null
+  },
+  {
+   "id": "magma_fist",
+   "name_key": "skill.magma_fist",
+   "color": "Fire",
+   "tier": 4,
+   "effect": "Damage",
+   "power": 55.2,
+   "merge_threshold": 4,
+   "weapon": null
+  },
+  {
+   "id": "weakness_sight",
+   "name_key": "skill.weakness_sight",
+   "color": "Fire",
+   "tier": 4,
+   "effect": "Control",
+   "power": 50.0,
+   "merge_threshold": 4,
+   "weapon": null
+  },
+  {
+   "id": "meteor_shower",
+   "name_key": "skill.meteor_shower",
+   "color": "Fire",
+   "tier": 4,
+   "effect": "Damage",
+   "power": 64.8,
+   "merge_threshold": 4,
+   "weapon": null
+  },
+  {
+   "id": "phoenix_feather",
+   "name_key": "skill.phoenix_feather",
+   "color": "Fire",
+   "tier": 5,
+   "effect": "Heal",
+   "power": 58.0,
+   "merge_threshold": 4,
+   "weapon": null
+  },
+  {
+   "id": "dragon_breath",
+   "name_key": "skill.dragon_breath",
+   "color": "Fire",
+   "tier": 5,
+   "effect": "Damage",
+   "power": 74.4,
+   "merge_threshold": 4,
+   "weapon": null
+  },
+  {
+   "id": "inferno_wave",
+   "name_key": "skill.inferno_wave",
+   "color": "Fire",
+   "tier": 5,
+   "effect": "Damage",
+   "power": 79.2,
+   "merge_threshold": 4,
+   "weapon": null
+  },
+  {
+   "id": "scent_mask",
+   "name_key": "skill.scent_mask",
+   "color": "Wood",
+   "tier": 1,
+   "effect": "Buff",
+   "power": 14.0,
+   "merge_threshold": 4,
+   "weapon": null
+  },
+  {
+   "id": "herb_gathering",
+   "name_key": "skill.herb_gathering",
+   "color": "Wood",
+   "tier": 1,
+   "effect": "Buff",
+   "power": 18.0,
+   "merge_threshold": 4,
+   "weapon": null
+  },
+  {
+   "id": "vine_bind",
+   "name_key": "skill.vine_bind",
+   "color": "Wood",
+   "tier": 2,
+   "effect": "Control",
+   "power": 22.0,
+   "merge_threshold": 4,
+   "weapon": null
+  },
+  {
+   "id": "seed_shot",
+   "name_key": "skill.seed_shot",
+   "color": "Wood",
+   "tier": 2,
+   "effect": "Damage",
+   "power": 31.2,
+   "merge_threshold": 4,
+   "weapon": null
+  },
+  {
+   "id": "thorn_armor",
+   "name_key": "skill.thorn_armor",
+   "color": "Wood",
+   "tier": 2,
+   "effect": "Shield",
+   "power": 30.0,
+   "merge_threshold": 4,
+   "weapon": null
+  },
+  {
+   "id": "poison_spore",
+   "name_key": "skill.poison_spore",
+   "color": "Wood",
+   "tier": 3,
+   "effect": "Control",
+   "power": 34.0,
+   "merge_threshold": 4,
+   "weapon": null
+  },
+  {
+   "id": "beast_calming",
+   "name_key": "skill.beast_calming",
+   "color": "Wood",
+   "tier": 3,
+   "effect": "Control",
+   "power": 38.0,
+   "merge_threshold": 4,
+   "weapon": null
+  },
+  {
+   "id": "bamboo_spear",
+   "name_key": "skill.bamboo_spear",
+   "color": "Wood",
+   "tier": 3,
+   "effect": "Damage",
+   "power": 50.4,
+   "merge_threshold": 4,
+   "weapon": null
+  },
+  {
+   "id": "flower_fragrance",
+   "name_key": "skill.flower_fragrance",
+   "color": "Wood",
+   "tier": 4,
+   "effect": "Shield",
+   "power": 46.0,
+   "merge_threshold": 4,
+   "weapon": null
+  },
+  {
+   "id": "growth_blessing",
+   "name_key": "skill.growth_blessing",
+   "color": "Wood",
+   "tier": 4,
+   "effect": "Buff",
+   "power": 50.0,
+   "merge_threshold": 4,
+   "weapon": null
+  },
+  {
+   "id": "forest_healing",
+   "name_key": "skill.forest_healing",
+   "color": "Wood",
+   "tier": 4,
+   "effect": "Heal",
+   "power": 54.0,
+   "merge_threshold": 4,
+   "weapon": null
+  },
+  {
+   "id": "medicinal_food",
+   "name_key": "skill.medicinal_food",
+   "color": "Wood",
+   "tier": 5,
+   "effect": "Heal",
+   "power": 58.0,
+   "merge_threshold": 4,
+   "weapon": null
+  },
+  {
+   "id": "tree_guardian",
+   "name_key": "skill.tree_guardian",
+   "color": "Wood",
+   "tier": 5,
+   "effect": "Shield",
+   "power": 62.0,
+   "merge_threshold": 4,
+   "weapon": null
+  },
+  {
+   "id": "world_tree_prayer",
+   "name_key": "skill.world_tree_prayer",
+   "color": "Wood",
+   "tier": 5,
+   "effect": "Heal",
+   "power": 66.0,
+   "merge_threshold": 4,
+   "weapon": null
+  },
+  {
+   "id": "healing_spring",
+   "name_key": "skill.healing_spring",
+   "color": "Water",
+   "tier": 1,
+   "effect": "Heal",
+   "power": 14.0,
+   "merge_threshold": 4,
+   "weapon": null
+  },
+  {
+   "id": "ice_shard",
+   "name_key": "skill.ice_shard",
+   "color": "Water",
+   "tier": 1,
+   "effect": "Damage",
+   "power": 21.6,
+   "merge_threshold": 4,
+   "weapon": null
+  },
+  {
+   "id": "rain_blessing",
+   "name_key": "skill.rain_blessing",
+   "color": "Water",
+   "tier": 2,
+   "effect": "Buff",
+   "power": 22.0,
+   "merge_threshold": 4,
+   "weapon": null
+  },
+  {
+   "id": "mist_veil",
+   "name_key": "skill.mist_veil",
+   "color": "Water",
+   "tier": 2,
+   "effect": "Buff",
+   "power": 26.0,
+   "merge_threshold": 4,
+   "weapon": null
+  },
+  {
+   "id": "purification",
+   "name_key": "skill.purification",
+   "color": "Water",
+   "tier": 2,
+   "effect": "Heal",
+   "power": 30.0,
+   "merge_threshold": 4,
+   "weapon": null
+  },
+  {
+   "id": "fishing_luck",
+   "name_key": "skill.fishing_luck",
+   "color": "Water",
+   "tier": 3,
+   "effect": "Buff",
+   "power": 34.0,
+   "merge_threshold": 4,
+   "weapon": null
+  },
+  {
+   "id": "frost_bind",
+   "name_key": "skill.frost_bind",
+   "color": "Water",
+   "tier": 3,
+   "effect": "Control",
+   "power": 38.0,
+   "merge_threshold": 4,
+   "weapon": null
+  },
+  {
+   "id": "water_shield",
+   "name_key": "skill.water_shield",
+   "color": "Water",
+   "tier": 3,
+   "effect": "Shield",
+   "power": 42.0,
+   "merge_threshold": 4,
+   "weapon": null
+  },
+  {
+   "id": "river_current",
+   "name_key": "skill.river_current",
+   "color": "Water",
+   "tier": 4,
+   "effect": "Damage",
+   "power": 55.2,
+   "merge_threshold": 4,
+   "weapon": null
+  },
+  {
+   "id": "steam_burst",
+   "name_key": "skill.steam_burst",
+   "color": "Water",
+   "tier": 4,
+   "effect": "Damage",
+   "power": 60.0,
+   "merge_threshold": 4,
+   "weapon": null
+  },
+  {
+   "id": "hot_spring_therapy",
+   "name_key": "skill.hot_spring_therapy",
+   "color": "Water",
+   "tier": 4,
+   "effect": "Heal",
+   "power": 54.0,
+   "merge_threshold": 4,
+   "weapon": null
+  },
+  {
+   "id": "tidal_wave",
+   "name_key": "skill.tidal_wave",
+   "color": "Water",
+   "tier": 5,
+   "effect": "Damage",
+   "power": 69.6,
+   "merge_threshold": 4,
+   "weapon": null
+  },
+  {
+   "id": "blizzard",
+   "name_key": "skill.blizzard",
+   "color": "Water",
+   "tier": 5,
+   "effect": "Control",
+   "power": 62.0,
+   "merge_threshold": 4,
+   "weapon": null
+  },
+  {
+   "id": "ocean_prayer",
+   "name_key": "skill.ocean_prayer",
+   "color": "Water",
+   "tier": 5,
+   "effect": "Heal",
+   "power": 66.0,
+   "merge_threshold": 4,
+   "weapon": null
+  },
+  {
+   "id": "material_analysis",
+   "name_key": "skill.material_analysis",
+   "color": "Earth",
+   "tier": 1,
+   "effect": "Buff",
+   "power": 14.0,
+   "merge_threshold": 4,
+   "weapon": null
+  },
+  {
+   "id": "rock_throw",
+   "name_key": "skill.rock_throw",
+   "color": "Earth",
+   "tier": 1,
+   "effect": "Damage",
+   "power": 21.6,
+   "merge_threshold": 4,
+   "weapon": null
+  },
+  {
+   "id": "mining_sense",
+   "name_key": "skill.mining_sense",
+   "color": "Earth",
+   "tier": 2,
+   "effect": "Buff",
+   "power": 22.0,
+   "merge_threshold": 4,
+   "weapon": null
+  },
+  {
+   "id": "earth_shield",
+   "name_key": "skill.earth_shield",
+   "color": "Earth",
+   "tier": 2,
+   "effect": "Shield",
+   "power": 26.0,
+   "merge_threshold": 4,
+   "weapon": null
+  },
+  {
+   "id": "clay_golem",
+   "name_key": "skill.clay_golem",
+   "color": "Earth",
+   "tier": 2,
+   "effect": "Shield",
+   "power": 30.0,
+   "merge_threshold": 4,
+   "weapon": null
+  },
+  {
+   "id": "harvest_blessing",
+   "name_key": "skill.harvest_blessing",
+   "color": "Earth",
+   "tier": 3,
+   "effect": "Buff",
+   "power": 34.0,
+   "merge_threshold": 4,
+   "weapon": null
+  },
+  {
+   "id": "sandstorm",
+   "name_key": "skill.sandstorm",
+   "color": "Earth",
+   "tier": 3,
+   "effect": "Control",
+   "power": 38.0,
+   "merge_threshold": 4,
+   "weapon": null
+  },
+  {
+   "id": "crystal_spike",
+   "name_key": "skill.crystal_spike",
+   "color": "Earth",
+   "tier": 3,
+   "effect": "Damage",
+   "power": 50.4,
+   "merge_threshold": 4,
+   "weapon": null
+  },
+  {
+   "id": "foundation_building",
+   "name_key": "skill.foundation_building",
+   "color": "Earth",
+   "tier": 4,
+   "effect": "Buff",
+   "power": 46.0,
+   "merge_threshold": 4,
+   "weapon": null
+  },
+  {
+   "id": "gravity_press",
+   "name_key": "skill.gravity_press",
+   "color": "Earth",
+   "tier": 4,
+   "effect": "Control",
+   "power": 50.0,
+   "merge_threshold": 4,
+   "weapon": null
+  },
+  {
+   "id": "gem_appraisal",
+   "name_key": "skill.gem_appraisal",
+   "color": "Earth",
+   "tier": 4,
+   "effect": "Buff",
+   "power": 54.0,
+   "merge_threshold": 4,
+   "weapon": null
+  },
+  {
+   "id": "earthquake",
+   "name_key": "skill.earthquake",
+   "color": "Earth",
+   "tier": 5,
+   "effect": "Damage",
+   "power": 69.6,
+   "merge_threshold": 4,
+   "weapon": null
+  },
+  {
+   "id": "mountain_guardian",
+   "name_key": "skill.mountain_guardian",
+   "color": "Earth",
+   "tier": 5,
+   "effect": "Shield",
+   "power": 62.0,
+   "merge_threshold": 4,
+   "weapon": null
+  },
+  {
+   "id": "terraforming",
+   "name_key": "skill.terraforming",
+   "color": "Earth",
+   "tier": 5,
+   "effect": "Control",
+   "power": 66.0,
+   "merge_threshold": 4,
+   "weapon": null
+  },
+  {
+   "id": "calm_aura",
+   "name_key": "skill.calm_aura",
+   "color": "Light",
+   "tier": 1,
+   "effect": "Control",
+   "power": 14.0,
+   "merge_threshold": 4,
+   "weapon": null
+  },
+  {
+   "id": "light_arrow",
+   "name_key": "skill.light_arrow",
+   "color": "Light",
+   "tier": 1,
+   "effect": "Damage",
+   "power": 21.6,
+   "merge_threshold": 4,
+   "weapon": null
+  },
+  {
+   "id": "blessing",
+   "name_key": "skill.blessing",
+   "color": "Light",
+   "tier": 2,
+   "effect": "Buff",
+   "power": 22.0,
+   "merge_threshold": 4,
+   "weapon": null
+  },
+  {
+   "id": "holy_shield",
+   "name_key": "skill.holy_shield",
+   "color": "Light",
+   "tier": 2,
+   "effect": "Shield",
+   "power": 26.0,
+   "merge_threshold": 4,
+   "weapon": null
+  },
+  {
+   "id": "sunbeam",
+   "name_key": "skill.sunbeam",
+   "color": "Light",
+   "tier": 2,
+   "effect": "Damage",
+   "power": 36.0,
+   "merge_threshold": 4,
+   "weapon": null
+  },
+  {
+   "id": "truth_sight",
+   "name_key": "skill.truth_sight",
+   "color": "Light",
+   "tier": 3,
+   "effect": "Buff",
+   "power": 34.0,
+   "merge_threshold": 4,
+   "weapon": null
+  },
+  {
+   "id": "festival_light",
+   "name_key": "skill.festival_light",
+   "color": "Light",
+   "tier": 3,
+   "effect": "Buff",
+   "power": 38.0,
+   "merge_threshold": 4,
+   "weapon": null
+  },
+  {
+   "id": "holy_purification",
+   "name_key": "skill.holy_purification",
+   "color": "Light",
+   "tier": 3,
+   "effect": "Heal",
+   "power": 42.0,
+   "merge_threshold": 4,
+   "weapon": null
+  },
+  {
+   "id": "angel_wings",
+   "name_key": "skill.angel_wings",
+   "color": "Light",
+   "tier": 4,
+   "effect": "Buff",
+   "power": 46.0,
+   "merge_threshold": 4,
+   "weapon": null
+  },
+  {
+   "id": "barrier_of_dawn",
+   "name_key": "skill.barrier_of_dawn",
+   "color": "Light",
+   "tier": 4,
+   "effect": "Shield",
+   "power": 50.0,
+   "merge_threshold": 4,
+   "weapon": null
+  },
+  {
+   "id": "miracle_feast",
+   "name_key": "skill.miracle_feast",
+   "color": "Light",
+   "tier": 4,
+   "effect": "Heal",
+   "power": 54.0,
+   "merge_threshold": 4,
+   "weapon": null
+  },
+  {
+   "id": "resurrection_light",
+   "name_key": "skill.resurrection_light",
+   "color": "Light",
+   "tier": 5,
+   "effect": "Heal",
+   "power": 58.0,
+   "merge_threshold": 4,
+   "weapon": null
+  },
+  {
+   "id": "goddess_prayer",
+   "name_key": "skill.goddess_prayer",
+   "color": "Light",
+   "tier": 5,
+   "effect": "Heal",
+   "power": 62.0,
+   "merge_threshold": 4,
+   "weapon": null
+  },
+  {
+   "id": "balance_scale",
+   "name_key": "skill.balance_scale",
+   "color": "Light",
+   "tier": 5,
+   "effect": "Damage",
+   "power": 79.2,
+   "merge_threshold": 4,
+   "weapon": null
+  },
+  {
+   "id": "night_vision",
+   "name_key": "skill.night_vision",
+   "color": "Dark",
+   "tier": 1,
+   "effect": "Buff",
+   "power": 14.0,
+   "merge_threshold": 4,
+   "weapon": null
+  },
+  {
+   "id": "shadow_step",
+   "name_key": "skill.shadow_step",
+   "color": "Dark",
+   "tier": 1,
+   "effect": "Buff",
+   "power": 18.0,
+   "merge_threshold": 4,
+   "weapon": null
+  },
+  {
+   "id": "shadow_bolt",
+   "name_key": "skill.shadow_bolt",
+   "color": "Dark",
+   "tier": 2,
+   "effect": "Damage",
+   "power": 26.4,
+   "merge_threshold": 4,
+   "weapon": null
+  },
+  {
+   "id": "curse_weaken",
+   "name_key": "skill.curse_weaken",
+   "color": "Dark",
+   "tier": 2,
+   "effect": "Control",
+   "power": 26.0,
+   "merge_threshold": 4,
+   "weapon": null
+  },
+  {
+   "id": "sleep_mist",
+   "name_key": "skill.sleep_mist",
+   "color": "Dark",
+   "tier": 2,
+   "effect": "Control",
+   "power": 30.0,
+   "merge_threshold": 4,
+   "weapon": null
+  },
+  {
+   "id": "stealth",
+   "name_key": "skill.stealth",
+   "color": "Dark",
+   "tier": 3,
+   "effect": "Buff",
+   "power": 34.0,
+   "merge_threshold": 4,
+   "weapon": null
+  },
+  {
+   "id": "fear_aura",
+   "name_key": "skill.fear_aura",
+   "color": "Dark",
+   "tier": 3,
+   "effect": "Control",
+   "power": 38.0,
+   "merge_threshold": 4,
+   "weapon": null
+  },
+  {
+   "id": "monster_taming",
+   "name_key": "skill.monster_taming",
+   "color": "Dark",
+   "tier": 3,
+   "effect": "Control",
+   "power": 42.0,
+   "merge_threshold": 4,
+   "weapon": null
+  },
+  {
+   "id": "soul_drain",
+   "name_key": "skill.soul_drain",
+   "color": "Dark",
+   "tier": 4,
+   "effect": "Damage",
+   "power": 55.2,
+   "merge_threshold": 4,
+   "weapon": null
+  },
+  {
+   "id": "devour",
+   "name_key": "skill.devour",
+   "color": "Dark",
+   "tier": 4,
+   "effect": "Damage",
+   "power": 60.0,
+   "merge_threshold": 4,
+   "weapon": null
+  },
+  {
+   "id": "naming_blessing",
+   "name_key": "skill.naming_blessing",
+   "color": "Dark",
+   "tier": 4,
+   "effect": "Buff",
+   "power": 54.0,
+   "merge_threshold": 4,
+   "weapon": null
+  },
+  {
+   "id": "moonlight_veil",
+   "name_key": "skill.moonlight_veil",
+   "color": "Dark",
+   "tier": 5,
+   "effect": "Shield",
+   "power": 58.0,
+   "merge_threshold": 4,
+   "weapon": null
+  },
+  {
+   "id": "void_rift",
+   "name_key": "skill.void_rift",
+   "color": "Dark",
+   "tier": 5,
+   "effect": "Damage",
+   "power": 74.4,
+   "merge_threshold": 4,
+   "weapon": null
+  },
+  {
+   "id": "eclipse",
+   "name_key": "skill.eclipse",
+   "color": "Dark",
+   "tier": 5,
+   "effect": "Damage",
+   "power": 79.2,
+   "merge_threshold": 4,
+   "weapon": null
+  },
+  {
+   "id": "breeze_blessing",
+   "name_key": "skill.breeze_blessing",
+   "color": "Wind",
+   "tier": 1,
+   "effect": "Heal",
+   "power": 14.0,
+   "merge_threshold": 4,
+   "weapon": null
+  },
+  {
+   "id": "wind_blade",
+   "name_key": "skill.wind_blade",
+   "color": "Wind",
+   "tier": 1,
+   "effect": "Damage",
+   "power": 21.6,
+   "merge_threshold": 4,
+   "weapon": null
+  },
+  {
+   "id": "updraft",
+   "name_key": "skill.updraft",
+   "color": "Wind",
+   "tier": 2,
+   "effect": "Buff",
+   "power": 22.0,
+   "merge_threshold": 4,
+   "weapon": null
+  },
+  {
+   "id": "tailwind",
+   "name_key": "skill.tailwind",
+   "color": "Wind",
+   "tier": 2,
+   "effect": "Buff",
+   "power": 26.0,
+   "merge_threshold": 4,
+   "weapon": null
+  },
+  {
+   "id": "wind_barrier",
+   "name_key": "skill.wind_barrier",
+   "color": "Wind",
+   "tier": 2,
+   "effect": "Shield",
+   "power": 30.0,
+   "merge_threshold": 4,
+   "weapon": null
+  },
+  {
+   "id": "pollen_cyclone",
+   "name_key": "skill.pollen_cyclone",
+   "color": "Wind",
+   "tier": 3,
+   "effect": "Control",
+   "power": 34.0,
+   "merge_threshold": 4,
+   "weapon": null
+  },
+  {
+   "id": "feather_fall",
+   "name_key": "skill.feather_fall",
+   "color": "Wind",
+   "tier": 3,
+   "effect": "Buff",
+   "power": 38.0,
+   "merge_threshold": 4,
+   "weapon": null
+  },
+  {
+   "id": "dandelion_seeds",
+   "name_key": "skill.dandelion_seeds",
+   "color": "Wind",
+   "tier": 3,
+   "effect": "Heal",
+   "power": 42.0,
+   "merge_threshold": 4,
+   "weapon": null
+  },
+  {
+   "id": "tornado",
+   "name_key": "skill.tornado",
+   "color": "Wind",
+   "tier": 4,
+   "effect": "Damage",
+   "power": 55.2,
+   "merge_threshold": 4,
+   "weapon": null
+  },
+  {
+   "id": "flight",
+   "name_key": "skill.flight",
+   "color": "Wind",
+   "tier": 4,
+   "effect": "Buff",
+   "power": 50.0,
+   "merge_threshold": 4,
+   "weapon": null
+  },
+  {
+   "id": "wind_message",
+   "name_key": "skill.wind_message",
+   "color": "Wind",
+   "tier": 4,
+   "effect": "Buff",
+   "power": 46.0,
+   "merge_threshold": 4,
+   "weapon": null
+  },
+  {
+   "id": "storm_gathering",
+   "name_key": "skill.storm_gathering",
+   "color": "Wind",
+   "tier": 5,
+   "effect": "Control",
+   "power": 62.0,
+   "merge_threshold": 4,
+   "weapon": null
+  },
+  {
+   "id": "sky_prayer",
+   "name_key": "skill.sky_prayer",
+   "color": "Wind",
+   "tier": 5,
+   "effect": "Heal",
+   "power": 62.0,
+   "merge_threshold": 4,
+   "weapon": null
+  },
+  {
+   "id": "hurricane",
+   "name_key": "skill.hurricane",
+   "color": "Wind",
+   "tier": 5,
+   "effect": "Damage",
+   "power": 74.4,
+   "merge_threshold": 4,
+   "weapon": null
+  },
+  {
+   "id": "flame_sword",
+   "name_key": "skill.flame_sword",
+   "color": "Fire",
+   "tier": 1,
+   "effect": "Damage",
+   "power": 16.0,
+   "merge_threshold": 4,
+   "weapon": "sword"
+  },
+  {
+   "id": "water_bow",
+   "name_key": "skill.water_bow",
+   "color": "Water",
+   "tier": 1,
+   "effect": "Damage",
+   "power": 14.0,
+   "merge_threshold": 4,
+   "weapon": "bow"
+  },
+  {
+   "id": "earth_hammer",
+   "name_key": "skill.earth_hammer",
+   "color": "Earth",
+   "tier": 1,
+   "effect": "Damage",
+   "power": 17.0,
+   "merge_threshold": 4,
+   "weapon": "hammer"
+  },
+  {
+   "id": "holy_spear",
+   "name_key": "skill.holy_spear",
+   "color": "Light",
+   "tier": 1,
+   "effect": "Damage",
+   "power": 15.0,
+   "merge_threshold": 4,
+   "weapon": "spear"
+  },
+  {
+   "id": "dark_axe",
+   "name_key": "skill.dark_axe",
+   "color": "Dark",
+   "tier": 1,
+   "effect": "Damage",
+   "power": 17.0,
+   "merge_threshold": 4,
+   "weapon": "axe"
+  },
+  {
+   "id": "wood_staff",
+   "name_key": "skill.wood_staff",
+   "color": "Wood",
+   "tier": 1,
+   "effect": "Damage",
+   "power": 14.0,
+   "merge_threshold": 4,
+   "weapon": "staff"
+  },
+  {
+   "id": "wind_whip",
+   "name_key": "skill.wind_whip",
+   "color": "Wind",
+   "tier": 1,
+   "effect": "Control",
+   "power": 14.0,
+   "merge_threshold": 4,
+   "weapon": "whip"
+  },
+  {
+   "id": "body_art",
+   "name_key": "skill.body_art",
+   "color": "Body",
+   "tier": 1,
+   "effect": "Damage",
+   "power": 12.0,
+   "merge_threshold": 4,
+   "weapon": "fist"
+  }
+ ],
+ "weapons": [
+  {
+   "id": "sword",
+   "name_key": "weapon.sword",
+   "kind": "sword",
+   "model": "models/weapons/sword_black_crystal.glb"
+  },
+  {
+   "id": "bow",
+   "name_key": "weapon.bow",
+   "kind": "bow",
+   "model": "models/weapons/bow_hunter.glb"
+  },
+  {
+   "id": "staff",
+   "name_key": "weapon.staff",
+   "kind": "staff",
+   "model": "models/weapons/staff_nature_heal.glb"
+  },
+  {
+   "id": "hammer",
+   "name_key": "weapon.hammer",
+   "kind": "hammer",
+   "model": "models/weapons/warhammer_forge.glb"
+  },
+  {
+   "id": "fist",
+   "name_key": "weapon.fist",
+   "kind": "fist",
+   "model": "models/weapons/fist.glb"
+  },
+  {
+   "id": "whip",
+   "name_key": "weapon.whip",
+   "kind": "whip",
+   "model": "models/weapons/whip.glb"
+  },
+  {
+   "id": "spear",
+   "name_key": "weapon.spear",
+   "kind": "spear",
+   "model": "models/weapons/spear.glb"
+  },
+  {
+   "id": "axe",
+   "name_key": "weapon.axe",
+   "kind": "axe",
+   "model": "models/weapons/axe.glb"
+  },
+  {
+   "id": "shield",
+   "name_key": "weapon.shield",
+   "kind": "shield",
+   "model": "models/weapons/shield.glb"
+  },
+  {
+   "id": "dagger",
+   "name_key": "weapon.dagger",
+   "kind": "dagger",
+   "model": "models/weapons/dagger.glb"
+  }
+ ],
+ "buildings": [
+  {
+   "id": "guild_hall",
+   "name_key": "building.guild_hall",
+   "model": "models/buildings_art/bld_01_guild_hall.glb"
+  },
+  {
+   "id": "tavern",
+   "name_key": "building.tavern",
+   "model": "models/buildings_art/bld_02_tavern.glb"
+  },
+  {
+   "id": "hotspring",
+   "name_key": "building.hotspring",
+   "model": "models/buildings_art/bld_03_hotspring_ryokan.glb"
+  },
+  {
+   "id": "smithy",
+   "name_key": "building.smithy",
+   "model": "models/buildings_art/bld_06_smithy_workshop.glb"
+  },
+  {
+   "id": "shop",
+   "name_key": "building.shop",
+   "model": "models/buildings_art/bld_15_warehouse_market.glb"
+  }
+ ],
+ "skill_recipes": [
+  {
+   "a": "cooking",
+   "b": "heal",
+   "result": "medicinal_food"
+  },
+  {
+   "a": "fireball",
+   "b": "appraisal",
+   "result": "weakness_sight"
+  },
+  {
+   "a": "temperature_control",
+   "b": "water_jet",
+   "result": "steam_burst"
+  },
+  {
+   "a": "flame_shield",
+   "b": "stone_wall",
+   "result": "magma_fist"
+  },
+  {
+   "a": "vine_bind",
+   "b": "rain_blessing",
+   "result": "growth_blessing"
+  },
+  {
+   "a": "herb_gathering",
+   "b": "heal",
+   "result": "forest_healing"
+  },
+  {
+   "a": "ice_shard",
+   "b": "shadow_step",
+   "result": "moonlight_veil"
+  },
+  {
+   "a": "stone_wall",
+   "b": "holy_shield",
+   "result": "barrier_of_dawn"
+  },
+  {
+   "a": "mining_sense",
+   "b": "appraisal",
+   "result": "gem_appraisal"
+  },
+  {
+   "a": "light_arrow",
+   "b": "shadow_bolt",
+   "result": "eclipse"
+  },
+  {
+   "a": "campfire_blessing",
+   "b": "cooking",
+   "result": "miracle_feast"
+  },
+  {
+   "a": "wind_blade",
+   "b": "flame_arrow",
+   "result": "explosion_spark"
+  },
+  {
+   "a": "breeze_blessing",
+   "b": "herb_gathering",
+   "result": "pollen_cyclone"
+  }
+ ]
 }

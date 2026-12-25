@@ -26,10 +26,12 @@ impl GameState {
             Quest::new("daily_calm_slime", QuestKind::Daily, 1),
             Quest::new("main_ch1_unregistered", QuestKind::Main, 3)],
         // One starter skill per element, in OrbColor::ALL order:
-        // fire, wood, water, earth, light, dark.
+        // fire, wood, water, earth, light, dark, wind.
         skills: vec![Skill::new("fireball"), Skill::new("cooking"),
             Skill::new("water_jet"), Skill::new("stone_wall"),
-            Skill::new("heal"), Skill::new("appraisal")],
+            Skill::new("heal"), Skill::new("appraisal"),
+            Skill::new("wind_step"),
+            Skill::new("body_art")], // basic skill: any-color exp
         evolution: EvolutionTree { discovered: vec![], recipes: SKILL_RECIPES.iter()
             .map(|(a, b, r)| Recipe { a: a.to_string(), b: b.to_string(),
                 result: r.to_string() }).collect() },
@@ -94,8 +96,15 @@ impl GameState {
     pub fn tick_battle(&mut self, dt: f32) {
         if let Some(b) = &mut self.battle { b.tick(dt);
             if b.finished && b.won {
-                for (i, exp) in b.skill_exp.iter().enumerate() {
-                    if let Some(s) = self.skills.get_mut(i) { s.gain(*exp); } }
+                // Element skills gain their color's exp; body art gains
+                // from every clear of any of the seven colors.
+                let (exp_by_color, body_exp) = (b.skill_exp, b.body_exp);
+                for s in &mut self.skills {
+                    match s.id.as_str() {
+                        "body_art" => s.gain(body_exp),
+                        id => if let Some(c) = crate::skill_catalog::skill_def(id)
+                            .and_then(|d| d.element) {
+                            s.gain(exp_by_color[c as usize]); } } }
                 let (reward, src, boss) = (b.reward_exp, b.source_level, b.boss);
                 self.gain_exp(reward, src);
                 if self.battle_from_dungeon {

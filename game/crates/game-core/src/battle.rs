@@ -1,6 +1,6 @@
 //! Horizontal lane defense x untimed orb matching (Phase 1).
 //! Enemies advance right-to-left; weapon sets basic attack; orb clears
-//! feed six rune channels (fire/wood/water/earth/light/dark); ReleaseMode Instant/Magazine per channel.
+//! feed seven rune channels (fire/wood/water/earth/light/dark/wind); ReleaseMode Instant/Magazine per channel.
 use crate::{orb::{Board, OrbColor}, rng::Rng, rune::{ReleaseMode, RuneChannel},
     skill_catalog::{skill_def, usable_with}};
 use serde::{Deserialize, Serialize};
@@ -12,7 +12,10 @@ pub struct Enemy { pub id: String, pub x: f32, pub hp: f32, pub speed: f32, pub 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Battle { pub board: Board, pub channels: Vec<RuneChannel>,
     pub enemies: Vec<Enemy>, pub weapon: WeaponKind, pub base_hp: f32,
-    pub skill_exp: [u32; OrbColor::COUNT], pub finished: bool, pub won: bool,
+    pub skill_exp: [u32; OrbColor::COUNT],
+    /// Body-art proficiency exp: any orb clear of any color feeds it.
+    #[serde(default)] pub body_exp: u32,
+    pub finished: bool, pub won: bool,
     pub reward_exp: u32, pub source_level: u32, pub boss: bool }
 impl Battle {
     pub fn chapter1(rng: &mut Rng) -> Self { Self::encounter(rng, 5, 40.0, 3, 60, false) }
@@ -25,6 +28,7 @@ impl Battle {
             id: format!("{}{i}", if boss { "boss" } else { "slime" }),
             x: 10.0 + i as f32 * 3.0, hp, speed: 0.5, calmed: false }).collect(),
         weapon: WeaponKind::Sword, base_hp: 100.0, skill_exp: [0; OrbColor::COUNT],
+        body_exp: 0,
         finished: false, won: false, reward_exp, source_level, boss } }
     /// Equip a basic weapon: sets basic-attack baseline and usable martial skills.
     pub fn equip_weapon(&mut self, weapon: WeaponKind) { self.weapon = weapon; }
@@ -41,9 +45,12 @@ impl Battle {
     /// Player swapped orbs: resolve clears, feed channels, fire skills.
     pub fn resolve_board(&mut self, rng: &mut Rng) -> u32 {
         let r = self.board.resolve(rng); let mut fires = 0;
+        let mut cleared = 0;
         for (i, color) in OrbColor::ALL.iter().enumerate() {
-            let n = r.counts[*color as usize];
+            let n = r.counts[*color as usize]; cleared += n;
             self.skill_exp[i] += n; fires += self.channels[i].feed(n); }
+        // Body art is basic: any connected clear, any color, grants exp.
+        self.body_exp += cleared;
         for _ in 0..fires { self.skill_hit(25.0); } fires }
     pub fn release_stored(&mut self) -> u32 { let mut total = 0;
         for i in 0..self.channels.len() { let c = self.channels[i].release();
@@ -73,9 +80,9 @@ impl Battle {
         assert!(b.resolve_board(&mut rng) >= 1);
         for _ in 0..3000 { b.tick(0.1); if b.finished { break; } }
         assert!(b.won); }
-    #[test] fn six_channels() { let mut rng = Rng::new(3);
+    #[test] fn seven_channels() { let mut rng = Rng::new(3);
         let mut b = Battle::chapter1(&mut rng);
-        assert_eq!(b.channels.len(), 6); assert_eq!(b.skill_exp.len(), 6);
+        assert_eq!(b.channels.len(), 7); assert_eq!(b.skill_exp.len(), 7);
         assert_eq!((b.board.width, b.board.height, b.board.cells.len()), (6, 5, 30));
         // Earth (yellow) and Dark (black) clears feed their own channels.
         for x in 0..3 { b.board.cells[x] = OrbColor::Earth;
@@ -83,6 +90,17 @@ impl Battle {
         b.resolve_board(&mut rng);
         assert!(b.skill_exp[OrbColor::Earth as usize] >= 3);
         assert!(b.skill_exp[OrbColor::Dark as usize] >= 3); }
+    #[test] fn body_art_exp_any_color_including_wind() {
+        let mut rng = Rng::new(3); let mut b = Battle::chapter1(&mut rng);
+        // Dark-only clear feeds body art; wind clear feeds wind channel
+        // and body art too (any of the seven colors counts).
+        for x in 0..3 { b.board.cells[x] = OrbColor::Dark; }
+        b.resolve_board(&mut rng);
+        assert!(b.body_exp >= 3);
+        for x in 0..3 { b.board.cells[x] = OrbColor::Wind; }
+        b.resolve_board(&mut rng);
+        assert!(b.skill_exp[OrbColor::Wind as usize] >= 3);
+        assert!(b.body_exp >= 6); }
     #[test] fn magazine_toggle() { let mut rng = Rng::new(3);
         let mut b = Battle::chapter1(&mut rng);
         b.set_mode(ReleaseMode::Magazine { max_charges: 3 });
@@ -90,9 +108,9 @@ impl Battle {
     #[test] fn equipped_weapon_gates_martial_skills() { let mut rng = Rng::new(3);
         let mut b = Battle::chapter1(&mut rng); // sword equipped
         assert!(b.can_use_skill("flame_sword") && b.can_use_skill("cooking"));
-        assert!(!b.can_use_skill("flame_arrow")); // bow martial skill
-        assert_eq!(b.martial_skill_power("flame_arrow"), None);
+        assert!(!b.can_use_skill("water_bow")); // water bow martial skill
+        assert_eq!(b.martial_skill_power("water_bow"), None);
         assert!(b.martial_skill_power("flame_sword").unwrap() > 16.0);
         b.equip_weapon(WeaponKind::Whip);
-        assert!(b.can_use_skill("flame_whip") && !b.can_use_skill("flame_sword"));
+        assert!(b.can_use_skill("wind_whip") && !b.can_use_skill("flame_sword"));
         assert_eq!(b.weapon.stats(), WeaponKind::Whip.stats()); } }

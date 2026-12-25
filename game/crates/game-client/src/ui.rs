@@ -38,14 +38,15 @@ pub fn setup_ui(mut commands: Commands, assets: Res<AssetServer>,
 }
 
 fn orb_color(c: OrbColor) -> Color {
-    // Six elements: fire red, wood green, water blue, earth yellow,
-    // light white, dark black.
+    // Seven elements: fire red, wood green, water blue, earth yellow,
+    // light white, dark black, wind cyan/teal.
     match c { OrbColor::Fire => Color::srgb(0.92, 0.16, 0.12),
         OrbColor::Wood => Color::srgb(0.16, 0.72, 0.24),
         OrbColor::Water => Color::srgb(0.12, 0.38, 0.95),
         OrbColor::Earth => Color::srgb(0.96, 0.80, 0.10),
         OrbColor::Light => Color::srgb(1.0, 1.0, 1.0),
-        OrbColor::Dark => Color::srgb(0.05, 0.05, 0.08) }
+        OrbColor::Dark => Color::srgb(0.05, 0.05, 0.08),
+        OrbColor::Wind => Color::srgb(0.10, 0.85, 0.80) }
 }
 
 pub fn sync_ui(game: Res<Game>, assets: Res<AssetServer>,

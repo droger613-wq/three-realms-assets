@@ -1,21 +1,23 @@
 //! Untimed orb-matching board: 6x5 (30 cells), match-3+ clearing.
-//! Six elements: Fire=red, Wood=green, Water=blue, Earth=yellow,
-//! Light=white, Dark=black. Dead boards (no swap can match) reshuffle.
+//! Seven elements: Fire=red, Wood=green, Water=blue, Earth=yellow,
+//! Light=white, Dark=black, Wind=cyan/teal (distinct from wood green).
+//! Dead boards (no swap can match) reshuffle.
 use crate::rng::Rng;
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Serialize, Deserialize)]
-pub enum OrbColor { Fire, Wood, Water, Earth, Light, Dark }
+pub enum OrbColor { Fire, Wood, Water, Earth, Light, Dark, Wind }
 
 impl OrbColor {
-    pub const COUNT: usize = 6;
+    pub const COUNT: usize = 7;
     pub const ALL: [OrbColor; Self::COUNT] = [Self::Fire, Self::Wood,
-        Self::Water, Self::Earth, Self::Light, Self::Dark];
+        Self::Water, Self::Earth, Self::Light, Self::Dark, Self::Wind];
     /// i18n key for the element name (display text lives in language files).
     pub fn name_key(&self) -> &'static str {
         match self { Self::Fire => "element.fire", Self::Wood => "element.wood",
             Self::Water => "element.water", Self::Earth => "element.earth",
-            Self::Light => "element.light", Self::Dark => "element.dark" }
+            Self::Light => "element.light", Self::Dark => "element.dark",
+            Self::Wind => "element.wind" }
     }
     fn random(rng: &mut Rng) -> Self { Self::ALL[rng.below(Self::COUNT as u64) as usize] }
 }
@@ -131,15 +133,15 @@ mod tests {
         assert!(r.counts[OrbColor::Fire as usize] >= 3);
         assert_eq!(b.cells.len(), 24);
     }
-    #[test] fn six_elements() {
-        assert_eq!(OrbColor::ALL.len(), 6);
+    #[test] fn seven_elements() {
+        assert_eq!(OrbColor::ALL.len(), 7);
         let keys: Vec<_> = OrbColor::ALL.iter().map(|c| c.name_key()).collect();
         assert_eq!(keys, ["element.fire", "element.wood", "element.water",
-            "element.earth", "element.light", "element.dark"]);
+            "element.earth", "element.light", "element.dark", "element.wind"]);
         let mut b = Board::new(6, 4, &mut Rng::new(11));
         for (i, c) in OrbColor::ALL.iter().enumerate() { b.cells[i] = *c; }
-        let r = b.resolve(&mut Rng::new(11)); // counts array covers all six
-        assert_eq!(r.counts.len(), 6);
+        let r = b.resolve(&mut Rng::new(11)); // counts array covers all seven
+        assert_eq!(r.counts.len(), 7);
     }
     #[test] fn new_board_playable() {
         for seed in 0..50 {
@@ -152,7 +154,7 @@ mod tests {
         // Latin pattern: no matches and no swap can create one.
         let mut b = Board::new(6, 5, &mut Rng::new(1));
         for y in 0..5 { for x in 0..6 {
-            b.cells[y * 6 + x] = OrbColor::ALL[(x + 2 * y) % 6]; } }
+            b.cells[y * 6 + x] = OrbColor::ALL[(x + 2 * y) % 7]; } }
         assert!(b.find_matches().is_empty() && !b.has_possible_move());
         b.reshuffle(&mut Rng::new(5));
         assert!(b.has_possible_move());
@@ -161,7 +163,7 @@ mod tests {
     #[test] fn resolve_reshuffles_dead_board() {
         let mut b = Board::new(6, 5, &mut Rng::new(1));
         for y in 0..5 { for x in 0..6 {
-            b.cells[y * 6 + x] = OrbColor::ALL[(x + 2 * y) % 6]; } }
+            b.cells[y * 6 + x] = OrbColor::ALL[(x + 2 * y) % 7]; } }
         let r = b.resolve(&mut Rng::new(9));
         assert!(r.cleared.is_empty());
         assert!(b.has_possible_move(), "dead board must auto-reshuffle");
@@ -169,7 +171,7 @@ mod tests {
     #[test] fn try_swap_rules() {
         let mut b = Board::new(6, 5, &mut Rng::new(1));
         for y in 0..5 { for x in 0..6 {
-            b.cells[y * 6 + x] = OrbColor::ALL[(x + 2 * y) % 6]; } }
+            b.cells[y * 6 + x] = OrbColor::ALL[(x + 2 * y) % 7]; } }
         b.plant_move();
         assert!(b.try_swap(2, 0, 2, 1));
         assert!(!b.find_matches().is_empty());
