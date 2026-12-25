@@ -19,6 +19,23 @@ else
   echo "wasm-opt not found; skipping size optimization"
 fi
 cp web/index.html web/manifest.webmanifest web/icon.svg web/sw.js "$DIST/"
+# Cache-busting build id: commit short SHA in CI (GITHUB_SHA) or local git.
+if [ -n "${GITHUB_SHA:-}" ]; then
+  BUILD_COMMIT="$(printf '%s' "$GITHUB_SHA" | cut -c1-7)"
+elif BUILD_COMMIT="$(git -C .. rev-parse --short=7 HEAD 2>/dev/null)"; then
+  :
+elif BUILD_COMMIT="$(git rev-parse --short=7 HEAD 2>/dev/null)"; then
+  :
+else
+  BUILD_COMMIT="dev-$(date +%Y%m%d%H%M%S)"
+fi
+BUILD_COMMIT="$(printf '%s' "$BUILD_COMMIT" | tr -cd 'A-Za-z0-9._-')"
+echo "build commit: $BUILD_COMMIT"
+# Inject into resource URLs (?v=<commit>), SW cache name and version badge.
+for f in "$DIST/index.html" "$DIST/sw.js" "$DIST/manifest.webmanifest"; do
+  sed -i.bak "s/__BUILD_COMMIT__/$BUILD_COMMIT/g" "$f" && rm -f "$f.bak"
+done
+printf '{"commit":"%s"}\n' "$BUILD_COMMIT" > "$DIST/version.json"
 # Only assets the trial scene actually loads (keeps download small).
 SRC=crates/game-client/assets
 # CI checkout has no binary assets under client; models live in repo root.

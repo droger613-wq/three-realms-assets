@@ -2,11 +2,11 @@
   "name": "轉生戰記：三界天秤",
   "short_name": "三界天秤",
   "lang": "zh-Hant",
-  "start_url": "./index.html",
+  "start_url": "./index.html?v=__BUILD_COMMIT__",
   "scope": "./",
   "display": "fullscreen",
   "orientation": "any",
   "background_color": "#87b5d9",
   "theme_color": "#1b2a4a",
-  "icons": [{ "src": "./icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+  "icons": [{ "src": "./icon.svg?v=__BUILD_COMMIT__", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
 }

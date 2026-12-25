@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>轉生戰記：三界天秤（試玩版）</title>
-<link rel="manifest" href="./manifest.webmanifest">
-<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<link rel="manifest" href="./manifest.webmanifest?v=__BUILD_COMMIT__">
+<link rel="icon" href="./icon.svg?v=__BUILD_COMMIT__" type="image/svg+xml">
 <meta name="theme-color" content="#1b2a4a">
 <style>
   html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#87b5d9;
@@ -15,6 +15,7 @@
     align-items:center;justify-content:center;color:#fff;background:linear-gradient(#2b4a73,#87b5d9);
     text-align:center;padding:24px;z-index:10}
   #loading .title{font-size:28px;font-weight:700}
+  #version{position:fixed;left:8px;bottom:6px;z-index:20;color:#fff;background:rgba(0,0,0,.45);padding:2px 8px;border-radius:8px;font-size:12px;pointer-events:none}
   #loading .hint{font-size:15px;opacity:.9;max-width:560px;line-height:1.7}
 </style>
 </head>
@@ -27,9 +28,10 @@
   手機直式與電腦橫式皆可，點右上「技能樹」按鈕也能開面板。</div>
 </div>
 <canvas id="game-canvas"></canvas>
+<div id="version">版本 __BUILD_COMMIT__</div>
 <script type="module">
-  import init from './pkg/game_client.js';
-  init().then(() => {
+  import init from './pkg/game_client.js?v=__BUILD_COMMIT__';
+  init('./pkg/game_client_bg.wasm?v=__BUILD_COMMIT__').then(() => {
     document.getElementById('loading').remove();
     document.getElementById('game-canvas').focus();
   }).catch(err => {
@@ -37,7 +39,7 @@
       '載入失敗：需要支援 WebGL2 的瀏覽器（iPad 需 iPadOS 15+）。' + err;
   });
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('./sw.js').catch(() => {});
+    navigator.serviceWorker.register('./sw.js?v=__BUILD_COMMIT__').catch(() => {});
   }
 </script>
 </body>
