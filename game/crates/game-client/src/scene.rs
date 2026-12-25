@@ -25,7 +25,7 @@ fn model(commands: &mut Commands, assets: &AssetServer, path: &str, pos: Vec3, s
 pub fn setup(mut commands: Commands, mut meshes: ResMut<Assets<Mesh>>,
     mut mats: ResMut<Assets<StandardMaterial>>, assets: Res<AssetServer>, game: Res<Game>) {
     commands.spawn((Camera3d::default(),
-        Transform::from_xyz(14.0, 14.0, 14.0).looking_at(Vec3::ZERO, Vec3::Y)));
+        Transform::from_xyz(19.0, 19.0, 19.0).looking_at(Vec3::ZERO, Vec3::Y)));
     commands.spawn((DirectionalLight::default(),
         Transform::from_rotation(Quat::from_euler(EulerRot::XYZ, -0.9, 0.6, 0.0))));
     block(&mut commands, &mut meshes, &mut mats, Vec3::new(28.0, 0.2, 28.0),
@@ -86,7 +86,10 @@ pub fn setup(mut commands: Commands, mut meshes: ResMut<Assets<Mesh>>,
         Vec3::new(0.0, 0.6, 0.0), Color::srgb(0.95, 0.85, 0.3));
     commands.entity(e).insert(PlayerMarker);
     commands.spawn((Text::new(""), Node { position_type: PositionType::Absolute,
-        left: Val::Px(12.0), top: Val::Px(12.0), ..default() },
+        left: Val::Px(12.0), top: Val::Px(12.0), max_width: Val::Percent(92.0),
+        padding: UiRect::all(Val::Px(8.0)), ..default() },
+        BackgroundColor(Color::srgba(0.05, 0.08, 0.15, 0.72)),
+        TextColor(Color::WHITE),
         TextFont { font: bevy::text::FontSource::Handle(
             assets.load("fonts/noto-sans-tc-subset.ttf")),
             font_size: FontSize::Px(20.0), ..default() }, HudText));

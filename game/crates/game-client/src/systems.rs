@@ -11,6 +11,7 @@ use game_core::{rune::ReleaseMode, save::SaveData};
 #[derive(Resource)] pub struct UiLocale(pub Locale);
 
 pub fn gameplay(keys: Res<ButtonInput<KeyCode>>, mouse: Res<ButtonInput<MouseButton>>,
+    touches: Res<Touches>,
     windows: Query<&Window>, time: Res<Time>, mut game: ResMut<Game>,
     mut target: ResMut<MoveTarget>, skill_ui: Res<SkillUi>) {
     let dt = time.delta_secs().min(0.05);
@@ -21,8 +22,13 @@ pub fn gameplay(keys: Res<ButtonInput<KeyCode>>, mouse: Res<ButtonInput<MouseBut
     if keys.pressed(KeyCode::KeyS) || keys.pressed(KeyCode::ArrowDown) { dz += 1.0; }
     if dx != 0.0 || dz != 0.0 { target.0 = None; game.0.village.move_player(dx, dz, dt); }
     // Click/tap-to-move: approximate isometric unprojection to ground plane.
-    if mouse.just_pressed(MouseButton::Left) && !skill_ui.open {
-        if let Ok(w) = windows.single() { if let Some(c) = w.cursor_position() {
+    // Mouse click and touch tap share tap-to-move (mobile browsers do
+    // not synthesize MouseButton events for Bevy/winit touches).
+    let tap = if mouse.just_pressed(MouseButton::Left) {
+        windows.single().ok().and_then(|w| w.cursor_position())
+    } else { touches.iter_just_pressed().next().map(|t| t.position()) };
+    if let Some(c) = tap { if !skill_ui.open {
+        if let Ok(w) = windows.single() {
             let nx = c.x / w.width() - 0.5; let ny = c.y / w.height() - 0.5;
             target.0 = Some(Vec3::new((nx + ny) * 22.0, 0.0, (ny - nx) * 22.0)); } } }
     if let Some(t) = target.0 {
