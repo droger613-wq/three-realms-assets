@@ -21,5 +21,20 @@
   "building.smithy": "鍛造工坊",
   "building.shop": "雜貨店",
   "ui.quest_board": "任務板",
-  "ui.release": "釋放技能"
+  "ui.release": "釋放技能",
+  "npc.lika": "莉卡",
+  "npc.baru": "巴魯",
+  "npc.villager": "村民",
+  "item.herb": "藥草",
+  "item.wood": "木材",
+  "item.ore": "礦石",
+  "item.meat": "肉",
+  "ui.gold": "金幣",
+  "ui.battle": "守線戰鬥 敵人",
+  "ui.controls": "WASD/點擊移動 E互動 G公會主線 R轉珠 Space釋放 M切換模式 F商店 Enter對話 F5存檔 F9讀檔",
+  "dialogue.intro.lika1": "你就是被公會丟到邊境的新人？先在米魯村活下來吧。",
+  "dialogue.intro.baru1": "俺是巴魯，鍛造的事找俺。村子雖小，溫泉可是真的。",
+  "dialogue.intro.lika2": "想出村隨時可以，想練強再走也行，沒人催你。",
+  "dialogue.hotspring.baru1": "打退黑晶史萊姆了，泡個溫泉慶祝一下！",
+  "dialogue.hotspring.lika1": "……只准泡腳。還有，謝謝你守住村子。"
 }

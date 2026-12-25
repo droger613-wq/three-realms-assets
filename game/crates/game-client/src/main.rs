@@ -1,11 +1,15 @@
-//! Phase 0 client: locked isometric camera, one glb character,
-//! responsive portrait/landscape layout, i18n loaded at startup.
+//! Phase 1 client: Miru Village vertical slice.
+//! Locked isometric camera, portrait/landscape layout, touch+mouse+keys.
 mod ads;
 mod i18n;
 mod input;
 mod layout;
+mod scene;
+mod systems;
+mod ui;
 
 use bevy::prelude::*;
+use game_core::state::GameState;
 use layout::{Layout, Orientation};
 
 #[derive(Resource)]
@@ -23,29 +27,16 @@ fn main() {
     App::new()
         .add_plugins(DefaultPlugins.set(WindowPlugin {
             primary_window: Some(Window {
-                title: locale.t("game.title").to_string(),
-                ..default()
-            }),
-            ..default()
-        }))
+                title: locale.t("game.title").to_string(), ..default() }),
+            ..default() }))
         .insert_resource(UiLayout(Layout::from_window(1280.0, 720.0)))
-        .add_systems(Startup, setup)
-        .add_systems(Update, track_resize)
+        .insert_resource(scene::Game(GameState::new_game(7)))
+        .insert_resource(scene::MoveTarget::default())
+        .insert_resource(systems::UiLocale(locale))
+        .add_systems(Startup, (scene::setup, ui::setup_ui))
+        .add_systems(Update, (track_resize, systems::gameplay,
+            systems::sync_player, systems::hud, ui::sync_ui))
         .run();
-}
-
-fn setup(mut commands: Commands, asset_server: Res<AssetServer>) {
-    // Locked isometric camera: fixed angle, no free rotation in gameplay.
-    commands.spawn((
-        Camera3d::default(),
-        Transform::from_xyz(8.0, 8.0, 8.0).looking_at(Vec3::ZERO, Vec3::Y),
-    ));
-    commands.spawn((
-        DirectionalLight::default(),
-        Transform::from_rotation(Quat::from_euler(EulerRot::XYZ, -0.9, 0.6, 0.0)),
-    ));
-    // Baru (Wave 1 glb copied into assets/models for Phase 0).
-    commands.spawn(WorldAssetRoot(asset_server.load("models/baru.glb#Scene0")));
 }
 
 fn track_resize(windows: Query<&Window>, mut layout: ResMut<UiLayout>) {
@@ -55,8 +46,7 @@ fn track_resize(windows: Query<&Window>, mut layout: ResMut<UiLayout>) {
             layout.0 = next;
             println!("layout -> {:?}", match next.orientation {
                 Orientation::Portrait => "portrait: orb board bottom",
-                Orientation::Landscape => "landscape: orb board side",
-            });
+                Orientation::Landscape => "landscape: orb board side" });
         }
     }
 }

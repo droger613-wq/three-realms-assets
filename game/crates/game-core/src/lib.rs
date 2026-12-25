@@ -1,9 +1,16 @@
 //! Pure simulation logic. No rendering, no Bevy, no IO.
 //! Dependency rule: game-client -> game-content -> game-core (one way).
+pub mod battle;
+pub mod dialogue;
 pub mod evolution;
+pub mod gather;
+pub mod inventory;
 pub mod orb;
 pub mod quest;
 pub mod rng;
 pub mod rune;
 pub mod save;
+pub mod shop;
 pub mod skill;
+pub mod state;
+pub mod world;

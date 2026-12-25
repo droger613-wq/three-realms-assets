@@ -1,8 +1,8 @@
 //! Versioned save data. Bump SAVE_VERSION and migrate on load.
-use crate::{quest::Quest, rng::Rng, skill::Skill};
+use crate::{quest::Quest, rng::Rng, skill::Skill, state::GameState};
 use serde::{Deserialize, Serialize};
 
-pub const SAVE_VERSION: u32 = 1;
+pub const SAVE_VERSION: u32 = 2;
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct SaveData {
@@ -13,11 +13,13 @@ pub struct SaveData {
     pub quests: Vec<Quest>,
     pub rng: Rng,
     pub locale: String,
+    #[serde(default)] pub state: Option<GameState>,
 }
 impl SaveData {
     pub fn new(player_name: &str, seed: u64) -> Self {
         Self { version: SAVE_VERSION, player_name: player_name.into(), level: 1,
-            skills: vec![], quests: vec![], rng: Rng::new(seed), locale: "zh-TW".into() }
+            skills: vec![], quests: vec![], rng: Rng::new(seed), locale: "zh-TW".into(),
+            state: Some(GameState::new_game(seed)) }
     }
     pub fn to_json(&self) -> String { serde_json::to_string(self).expect("save serialize") }
     pub fn from_json(s: &str) -> Result<Self, String> {

@@ -29,3 +29,14 @@ cargo test            # core + content + client 單元測試
 cargo run -p game-client   # 開視窗，載入巴魯 glb（assets/models/baru.glb）
 ```
 WASM/PWA、H5 Games Ads 為後續階段；AdProvider 目前為 mock，離線自動停用廣告。
+
+## Phase 1 vertical slice (local, not pushed yet)
+Miru Village exploration (locked isometric, WASD/arrows + click/tap move),
+auto gather/mowing with flying drops, first shop (orders/pricing/production),
+lane-defense x untimed orb battle (6x4, ReleaseMode toggle, 4 skills, exp),
+two-skill merge/evolution, guild board (daily + chapter 1 main quest),
+Lika/Baru dialogue + hot-spring event, save/load (F5/F9, save v2).
+Keys: E interact, G accept main quest, R resolve board, Space release,
+M toggle mode, F shop, Enter dialogue.
+Placeholders: building/NPC colored blocks (Wave models swap in), Baru glb,
+no orb-board UI grid yet (logic in core), no audio, portrait art not in client.
