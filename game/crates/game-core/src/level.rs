@@ -4,10 +4,11 @@
 use crate::{rng::Rng, skill_catalog::SKILL_CATALOG};
 use serde::{Deserialize, Serialize};
 
-/// Skills offered on level-up: 113-skill catalog (15 per element x7 + 8 martial arts, already owned),
-/// ids only; names via i18n `skill.<id>`. Owned skills are filtered out.
+/// Skills offered on level-up: weak tier-0 life skills and low-tier
+/// (<=2) element skills only. Strong tier 3+ skills come from weak
+/// combinations / tree unlocks, never from level-up offers.
 pub fn learnable() -> impl Iterator<Item = &'static str> {
-    SKILL_CATALOG.iter().map(|s| s.id) }
+    SKILL_CATALOG.iter().filter(|s| s.tier <= 2 && s.weapon.is_none()).map(|s| s.id) }
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Stats { pub max_hp: f32, pub attack: f32, pub defense: f32, pub speed: f32 }

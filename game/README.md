@@ -49,24 +49,28 @@ no orb-board UI grid yet (logic in core), no audio, portrait art not in client.
 
 Skill/orb colors are seven elements: fire=red, wood=green, water=blue,
 earth=yellow, light=white, dark=black, wind=cyan/teal (`OrbColor::ALL`,
-one RuneChannel and one starter skill per element). A 6x5 (30-cell)
+one RuneChannel per element; NO strong starter skill). A 6x5 (30-cell)
 board with seven colors can be dead
 (no adjacent swap makes a match), so core detects dead boards
 (`has_possible_move`) and auto-reshuffles on resolve; new boards always
 start match-free with a possible move.
 
 Skill catalog (`game-core::skill_catalog`, mirrored in game-content
-`content.json`): 113 skills = 15 per orb element (x7 = 105) plus 8 basic
-martial arts. Martial arts (sword/bow/hammer/whip/spear/axe/staff/body)
+`content.json`): 133 skills = 20 weak tier-0 life skills (packing,
+weight feel, lukewarm touch, hermit life, jobless...) + 15 per orb
+element (x7 = 105) plus 8 basic martial arts. Starters are three
+1-of-3 weak-skill choices; strong skills come from combining weak
+skills (weak+weak, weak+element) or element-tree unlocks whose root
+is a weak skill. Level-up offers only weak / tier<=2 skills. Martial arts (sword/bow/hammer/whip/spear/axe/staff/body)
 have NO element and are all owned from the start: any orb clear of any
 color feeds one shared martial exp pool, and the player chooses which
 weapon art to spend it on (`GameState::upgrade_martial`). Equipped weapon
 still gates martial use (matching +20% power, wrong weapon unusable,
-plain skills always usable). 13 cross-element merge recipes; level-up
-1-of-3 draws from catalog minus owned. Skill trees: 15 trees in
+plain skills always usable). 37 merge recipes (13 cross-element + 24 weak combos); level-up
+1-of-3 draws weak/low-tier skills minus owned. Skill trees: 15 trees in
 `game-core::skill_tree` -- 8 weapon trees (root + 3 branches + mastery,
-spend martial pool) and 7 element trees (15 skills, prerequisite
-unlock at Lv2+); mirrored in content.json `skill_trees`, node names
+spend martial pool) and 7 element trees (weak root + 15 skills, prerequisite
+skill at Lv2+); mirrored in content.json `skill_trees`, node names
 i18n `tree.<id>`.
 
 ## Dungeon + leveling

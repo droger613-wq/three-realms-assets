@@ -68,9 +68,10 @@ static BODY_NODES: &[TreeNode] = &[
  n("body_mastery",None,Some("body_combo"),80),
 ];
 static FIRE_NODES: &[TreeNode] = &[
- n("fireball",Some("fireball"),None,0),
- n("temperature_control",Some("temperature_control"),None,0),
- n("ember_spark",Some("ember_spark"),None,0),
+ n("lukewarm_touch",Some("lukewarm_touch"),None,0),
+ n("fireball",Some("fireball"),Some("lukewarm_touch"),0),
+ n("temperature_control",Some("temperature_control"),Some("lukewarm_touch"),0),
+ n("ember_spark",Some("ember_spark"),Some("lukewarm_touch"),0),
  n("flame_arrow",Some("flame_arrow"),Some("fireball"),0),
  n("forge_heat",Some("forge_heat"),Some("temperature_control"),0),
  n("burn_ward",Some("burn_ward"),Some("ember_spark"),0),
@@ -85,9 +86,10 @@ static FIRE_NODES: &[TreeNode] = &[
  n("inferno_wave",Some("inferno_wave"),Some("meteor_shower"),0),
 ];
 static WOOD_NODES: &[TreeNode] = &[
- n("cooking",Some("cooking"),None,0),
- n("scent_mask",Some("scent_mask"),None,0),
- n("herb_gathering",Some("herb_gathering"),None,0),
+ n("tiny_gardening",Some("tiny_gardening"),None,0),
+ n("cooking",Some("cooking"),Some("tiny_gardening"),0),
+ n("scent_mask",Some("scent_mask"),Some("tiny_gardening"),0),
+ n("herb_gathering",Some("herb_gathering"),Some("tiny_gardening"),0),
  n("vine_bind",Some("vine_bind"),Some("cooking"),0),
  n("seed_shot",Some("seed_shot"),Some("scent_mask"),0),
  n("thorn_armor",Some("thorn_armor"),Some("herb_gathering"),0),
@@ -102,9 +104,10 @@ static WOOD_NODES: &[TreeNode] = &[
  n("world_tree_prayer",Some("world_tree_prayer"),Some("forest_healing"),0),
 ];
 static WATER_NODES: &[TreeNode] = &[
- n("water_jet",Some("water_jet"),None,0),
- n("healing_spring",Some("healing_spring"),None,0),
- n("ice_shard",Some("ice_shard"),None,0),
+ n("laundry",Some("laundry"),None,0),
+ n("water_jet",Some("water_jet"),Some("laundry"),0),
+ n("healing_spring",Some("healing_spring"),Some("laundry"),0),
+ n("ice_shard",Some("ice_shard"),Some("laundry"),0),
  n("rain_blessing",Some("rain_blessing"),Some("water_jet"),0),
  n("mist_veil",Some("mist_veil"),Some("healing_spring"),0),
  n("purification",Some("purification"),Some("ice_shard"),0),
@@ -119,9 +122,10 @@ static WATER_NODES: &[TreeNode] = &[
  n("ocean_prayer",Some("ocean_prayer"),Some("hot_spring_therapy"),0),
 ];
 static EARTH_NODES: &[TreeNode] = &[
- n("stone_wall",Some("stone_wall"),None,0),
- n("material_analysis",Some("material_analysis"),None,0),
- n("rock_throw",Some("rock_throw"),None,0),
+ n("weight_feel",Some("weight_feel"),None,0),
+ n("stone_wall",Some("stone_wall"),Some("weight_feel"),0),
+ n("material_analysis",Some("material_analysis"),Some("weight_feel"),0),
+ n("rock_throw",Some("rock_throw"),Some("weight_feel"),0),
  n("mining_sense",Some("mining_sense"),Some("stone_wall"),0),
  n("earth_shield",Some("earth_shield"),Some("material_analysis"),0),
  n("clay_golem",Some("clay_golem"),Some("rock_throw"),0),
@@ -136,9 +140,10 @@ static EARTH_NODES: &[TreeNode] = &[
  n("terraforming",Some("terraforming"),Some("gem_appraisal"),0),
 ];
 static LIGHT_NODES: &[TreeNode] = &[
- n("heal",Some("heal"),None,0),
- n("calm_aura",Some("calm_aura"),None,0),
- n("light_arrow",Some("light_arrow"),None,0),
+ n("healthy_habit",Some("healthy_habit"),None,0),
+ n("heal",Some("heal"),Some("healthy_habit"),0),
+ n("calm_aura",Some("calm_aura"),Some("healthy_habit"),0),
+ n("light_arrow",Some("light_arrow"),Some("healthy_habit"),0),
  n("blessing",Some("blessing"),Some("heal"),0),
  n("holy_shield",Some("holy_shield"),Some("calm_aura"),0),
  n("sunbeam",Some("sunbeam"),Some("light_arrow"),0),
@@ -153,9 +158,10 @@ static LIGHT_NODES: &[TreeNode] = &[
  n("balance_scale",Some("balance_scale"),Some("miracle_feast"),0),
 ];
 static DARK_NODES: &[TreeNode] = &[
- n("appraisal",Some("appraisal"),None,0),
- n("night_vision",Some("night_vision"),None,0),
- n("shadow_step",Some("shadow_step"),None,0),
+ n("night_owl",Some("night_owl"),None,0),
+ n("appraisal",Some("appraisal"),Some("night_owl"),0),
+ n("night_vision",Some("night_vision"),Some("night_owl"),0),
+ n("shadow_step",Some("shadow_step"),Some("night_owl"),0),
  n("shadow_bolt",Some("shadow_bolt"),Some("appraisal"),0),
  n("curse_weaken",Some("curse_weaken"),Some("night_vision"),0),
  n("sleep_mist",Some("sleep_mist"),Some("shadow_step"),0),
@@ -170,9 +176,10 @@ static DARK_NODES: &[TreeNode] = &[
  n("eclipse",Some("eclipse"),Some("naming_blessing"),0),
 ];
 static WIND_NODES: &[TreeNode] = &[
- n("wind_step",Some("wind_step"),None,0),
- n("breeze_blessing",Some("breeze_blessing"),None,0),
- n("wind_blade",Some("wind_blade"),None,0),
+ n("step_assist",Some("step_assist"),None,0),
+ n("wind_step",Some("wind_step"),Some("step_assist"),0),
+ n("breeze_blessing",Some("breeze_blessing"),Some("step_assist"),0),
+ n("wind_blade",Some("wind_blade"),Some("step_assist"),0),
  n("updraft",Some("updraft"),Some("wind_step"),0),
  n("tailwind",Some("tailwind"),Some("breeze_blessing"),0),
  n("wind_barrier",Some("wind_barrier"),Some("wind_blade"),0),
@@ -213,6 +220,7 @@ pub fn find_node(id:&str)->Option<(&'static SkillTree,&'static TreeNode)>{
   assert_eq!(SKILL_TREES.iter().filter(|t|t.kind==TreeKind::Element).count(),7);
   for t in SKILL_TREES { for node in t.nodes {
    if let Some(p)=node.prereq { assert!(t.nodes.iter().any(|x|x.id==p),"{}->{p}",node.id); } } }
-  // Martial trees: root + 3 branches + mastery; element: 15 skills.
-  for t in SKILL_TREES { assert_eq!(t.nodes.len(), if t.kind==TreeKind::Martial {5} else {15}); }
-  assert!(find_node("sword_combo").is_some() && find_node("fireball").is_some()); } }
+  // Martial: root + 3 branches + mastery; element: weak root + 15 skills.
+  for t in SKILL_TREES { assert_eq!(t.nodes.len(), if t.kind==TreeKind::Martial {5} else {16}); }
+  assert!(find_node("sword_combo").is_some() && find_node("fireball").is_some());
+  assert_eq!(find_node("fireball").unwrap().1.prereq, Some("lukewarm_touch")); } }

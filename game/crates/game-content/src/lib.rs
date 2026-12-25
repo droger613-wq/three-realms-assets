@@ -39,13 +39,14 @@ mod tests {
     #[test] fn content_loads() {
         let c = Content::embedded();
         assert!(c.races.len() >= 4);
-        assert_eq!(c.skills.len(), 113);
+        assert_eq!(c.skills.len(), 133);
+        assert_eq!(c.skills.iter().filter(|s| s.tier == 0).count(), 20);
         for color in ["Fire", "Wood", "Water", "Earth", "Light", "Dark", "Wind"] {
             let n = c.skills.iter().filter(|s| s.color == color).count();
             assert!((15..=20).contains(&n), "{color} has {n}"); assert_eq!(n, 15); }
         assert!(c.skills.iter().all(|s| s.name_key == format!("skill.{}", s.id)
-            && (1..=5).contains(&s.tier) && s.power > 0.0 && s.merge_threshold == 4));
-        assert!(c.skill_recipes.len() >= 13);
+            && s.tier <= 5 && s.power > 0.0 && s.merge_threshold >= 2));
+        assert!(c.skill_recipes.len() >= 37);
         assert_eq!(c.skill_trees.len(), 15);
         assert_eq!(c.skill_trees.iter().filter(|t| t.kind=="Martial").count(), 8);
         assert_eq!(c.skill_trees.iter().filter(|t| t.kind=="Element").count(), 7);

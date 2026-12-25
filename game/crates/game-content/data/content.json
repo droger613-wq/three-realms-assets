@@ -134,7 +134,7 @@
    "tier": 2,
    "effect": "Damage",
    "power": 26.4,
-   "merge_threshold": 4,
+   "merge_threshold": 5,
    "weapon": null
   },
   {
@@ -144,7 +144,7 @@
    "tier": 2,
    "effect": "Buff",
    "power": 26.0,
-   "merge_threshold": 4,
+   "merge_threshold": 5,
    "weapon": null
   },
   {
@@ -154,7 +154,7 @@
    "tier": 2,
    "effect": "Shield",
    "power": 30.0,
-   "merge_threshold": 4,
+   "merge_threshold": 5,
    "weapon": null
   },
   {
@@ -164,7 +164,7 @@
    "tier": 3,
    "effect": "Damage",
    "power": 40.8,
-   "merge_threshold": 4,
+   "merge_threshold": 6,
    "weapon": null
   },
   {
@@ -174,7 +174,7 @@
    "tier": 3,
    "effect": "Shield",
    "power": 38.0,
-   "merge_threshold": 4,
+   "merge_threshold": 6,
    "weapon": null
   },
   {
@@ -184,7 +184,7 @@
    "tier": 3,
    "effect": "Heal",
    "power": 42.0,
-   "merge_threshold": 4,
+   "merge_threshold": 6,
    "weapon": null
   },
   {
@@ -194,7 +194,7 @@
    "tier": 4,
    "effect": "Damage",
    "power": 55.2,
-   "merge_threshold": 4,
+   "merge_threshold": 7,
    "weapon": null
   },
   {
@@ -204,7 +204,7 @@
    "tier": 4,
    "effect": "Control",
    "power": 50.0,
-   "merge_threshold": 4,
+   "merge_threshold": 7,
    "weapon": null
   },
   {
@@ -214,7 +214,7 @@
    "tier": 4,
    "effect": "Damage",
    "power": 64.8,
-   "merge_threshold": 4,
+   "merge_threshold": 7,
    "weapon": null
   },
   {
@@ -224,7 +224,7 @@
    "tier": 5,
    "effect": "Heal",
    "power": 58.0,
-   "merge_threshold": 4,
+   "merge_threshold": 8,
    "weapon": null
   },
   {
@@ -234,7 +234,7 @@
    "tier": 5,
    "effect": "Damage",
    "power": 74.4,
-   "merge_threshold": 4,
+   "merge_threshold": 8,
    "weapon": null
   },
   {
@@ -244,7 +244,7 @@
    "tier": 5,
    "effect": "Damage",
    "power": 79.2,
-   "merge_threshold": 4,
+   "merge_threshold": 8,
    "weapon": null
   },
   {
@@ -274,7 +274,7 @@
    "tier": 2,
    "effect": "Control",
    "power": 22.0,
-   "merge_threshold": 4,
+   "merge_threshold": 5,
    "weapon": null
   },
   {
@@ -284,7 +284,7 @@
    "tier": 2,
    "effect": "Damage",
    "power": 31.2,
-   "merge_threshold": 4,
+   "merge_threshold": 5,
    "weapon": null
   },
   {
@@ -294,7 +294,7 @@
    "tier": 2,
    "effect": "Shield",
    "power": 30.0,
-   "merge_threshold": 4,
+   "merge_threshold": 5,
    "weapon": null
   },
   {
@@ -304,7 +304,7 @@
    "tier": 3,
    "effect": "Control",
    "power": 34.0,
-   "merge_threshold": 4,
+   "merge_threshold": 6,
    "weapon": null
   },
   {
@@ -314,7 +314,7 @@
    "tier": 3,
    "effect": "Control",
    "power": 38.0,
-   "merge_threshold": 4,
+   "merge_threshold": 6,
    "weapon": null
   },
   {
@@ -324,7 +324,7 @@
    "tier": 3,
    "effect": "Damage",
    "power": 50.4,
-   "merge_threshold": 4,
+   "merge_threshold": 6,
    "weapon": null
   },
   {
@@ -334,7 +334,7 @@
    "tier": 4,
    "effect": "Shield",
    "power": 46.0,
-   "merge_threshold": 4,
+   "merge_threshold": 7,
    "weapon": null
   },
   {
@@ -344,7 +344,7 @@
    "tier": 4,
    "effect": "Buff",
    "power": 50.0,
-   "merge_threshold": 4,
+   "merge_threshold": 7,
    "weapon": null
   },
   {
@@ -354,7 +354,7 @@
    "tier": 4,
    "effect": "Heal",
    "power": 54.0,
-   "merge_threshold": 4,
+   "merge_threshold": 7,
    "weapon": null
   },
   {
@@ -364,7 +364,7 @@
    "tier": 5,
    "effect": "Heal",
    "power": 58.0,
-   "merge_threshold": 4,
+   "merge_threshold": 8,
    "weapon": null
   },
   {
@@ -374,7 +374,7 @@
    "tier": 5,
    "effect": "Shield",
    "power": 62.0,
-   "merge_threshold": 4,
+   "merge_threshold": 8,
    "weapon": null
   },
   {
@@ -384,7 +384,7 @@
    "tier": 5,
    "effect": "Heal",
    "power": 66.0,
-   "merge_threshold": 4,
+   "merge_threshold": 8,
    "weapon": null
   },
   {
@@ -414,7 +414,7 @@
    "tier": 2,
    "effect": "Buff",
    "power": 22.0,
-   "merge_threshold": 4,
+   "merge_threshold": 5,
    "weapon": null
   },
   {
@@ -424,7 +424,7 @@
    "tier": 2,
    "effect": "Buff",
    "power": 26.0,
-   "merge_threshold": 4,
+   "merge_threshold": 5,
    "weapon": null
   },
   {
@@ -434,7 +434,7 @@
    "tier": 2,
    "effect": "Heal",
    "power": 30.0,
-   "merge_threshold": 4,
+   "merge_threshold": 5,
    "weapon": null
   },
   {
@@ -444,7 +444,7 @@
    "tier": 3,
    "effect": "Buff",
    "power": 34.0,
-   "merge_threshold": 4,
+   "merge_threshold": 6,
    "weapon": null
   },
   {
@@ -454,7 +454,7 @@
    "tier": 3,
    "effect": "Control",
    "power": 38.0,
-   "merge_threshold": 4,
+   "merge_threshold": 6,
    "weapon": null
   },
   {
@@ -464,7 +464,7 @@
    "tier": 3,
    "effect": "Shield",
    "power": 42.0,
-   "merge_threshold": 4,
+   "merge_threshold": 6,
    "weapon": null
   },
   {
@@ -474,7 +474,7 @@
    "tier": 4,
    "effect": "Damage",
    "power": 55.2,
-   "merge_threshold": 4,
+   "merge_threshold": 7,
    "weapon": null
   },
   {
@@ -484,7 +484,7 @@
    "tier": 4,
    "effect": "Damage",
    "power": 60.0,
-   "merge_threshold": 4,
+   "merge_threshold": 7,
    "weapon": null
   },
   {
@@ -494,7 +494,7 @@
    "tier": 4,
    "effect": "Heal",
    "power": 54.0,
-   "merge_threshold": 4,
+   "merge_threshold": 7,
    "weapon": null
   },
   {
@@ -504,7 +504,7 @@
    "tier": 5,
    "effect": "Damage",
    "power": 69.6,
-   "merge_threshold": 4,
+   "merge_threshold": 8,
    "weapon": null
   },
   {
@@ -514,7 +514,7 @@
    "tier": 5,
    "effect": "Control",
    "power": 62.0,
-   "merge_threshold": 4,
+   "merge_threshold": 8,
    "weapon": null
   },
   {
@@ -524,7 +524,7 @@
    "tier": 5,
    "effect": "Heal",
    "power": 66.0,
-   "merge_threshold": 4,
+   "merge_threshold": 8,
    "weapon": null
   },
   {
@@ -554,7 +554,7 @@
    "tier": 2,
    "effect": "Buff",
    "power": 22.0,
-   "merge_threshold": 4,
+   "merge_threshold": 5,
    "weapon": null
   },
   {
@@ -564,7 +564,7 @@
    "tier": 2,
    "effect": "Shield",
    "power": 26.0,
-   "merge_threshold": 4,
+   "merge_threshold": 5,
    "weapon": null
   },
   {
@@ -574,7 +574,7 @@
    "tier": 2,
    "effect": "Shield",
    "power": 30.0,
-   "merge_threshold": 4,
+   "merge_threshold": 5,
    "weapon": null
   },
   {
@@ -584,7 +584,7 @@
    "tier": 3,
    "effect": "Buff",
    "power": 34.0,
-   "merge_threshold": 4,
+   "merge_threshold": 6,
    "weapon": null
   },
   {
@@ -594,7 +594,7 @@
    "tier": 3,
    "effect": "Control",
    "power": 38.0,
-   "merge_threshold": 4,
+   "merge_threshold": 6,
    "weapon": null
   },
   {
@@ -604,7 +604,7 @@
    "tier": 3,
    "effect": "Damage",
    "power": 50.4,
-   "merge_threshold": 4,
+   "merge_threshold": 6,
    "weapon": null
   },
   {
@@ -614,7 +614,7 @@
    "tier": 4,
    "effect": "Buff",
    "power": 46.0,
-   "merge_threshold": 4,
+   "merge_threshold": 7,
    "weapon": null
   },
   {
@@ -624,7 +624,7 @@
    "tier": 4,
    "effect": "Control",
    "power": 50.0,
-   "merge_threshold": 4,
+   "merge_threshold": 7,
    "weapon": null
   },
   {
@@ -634,7 +634,7 @@
    "tier": 4,
    "effect": "Buff",
    "power": 54.0,
-   "merge_threshold": 4,
+   "merge_threshold": 7,
    "weapon": null
   },
   {
@@ -644,7 +644,7 @@
    "tier": 5,
    "effect": "Damage",
    "power": 69.6,
-   "merge_threshold": 4,
+   "merge_threshold": 8,
    "weapon": null
   },
   {
@@ -654,7 +654,7 @@
    "tier": 5,
    "effect": "Shield",
    "power": 62.0,
-   "merge_threshold": 4,
+   "merge_threshold": 8,
    "weapon": null
   },
   {
@@ -664,7 +664,7 @@
    "tier": 5,
    "effect": "Control",
    "power": 66.0,
-   "merge_threshold": 4,
+   "merge_threshold": 8,
    "weapon": null
   },
   {
@@ -694,7 +694,7 @@
    "tier": 2,
    "effect": "Buff",
    "power": 22.0,
-   "merge_threshold": 4,
+   "merge_threshold": 5,
    "weapon": null
   },
   {
@@ -704,7 +704,7 @@
    "tier": 2,
    "effect": "Shield",
    "power": 26.0,
-   "merge_threshold": 4,
+   "merge_threshold": 5,
    "weapon": null
   },
   {
@@ -714,7 +714,7 @@
    "tier": 2,
    "effect": "Damage",
    "power": 36.0,
-   "merge_threshold": 4,
+   "merge_threshold": 5,
    "weapon": null
   },
   {
@@ -724,7 +724,7 @@
    "tier": 3,
    "effect": "Buff",
    "power": 34.0,
-   "merge_threshold": 4,
+   "merge_threshold": 6,
    "weapon": null
   },
   {
@@ -734,7 +734,7 @@
    "tier": 3,
    "effect": "Buff",
    "power": 38.0,
-   "merge_threshold": 4,
+   "merge_threshold": 6,
    "weapon": null
   },
   {
@@ -744,7 +744,7 @@
    "tier": 3,
    "effect": "Heal",
    "power": 42.0,
-   "merge_threshold": 4,
+   "merge_threshold": 6,
    "weapon": null
   },
   {
@@ -754,7 +754,7 @@
    "tier": 4,
    "effect": "Buff",
    "power": 46.0,
-   "merge_threshold": 4,
+   "merge_threshold": 7,
    "weapon": null
   },
   {
@@ -764,7 +764,7 @@
    "tier": 4,
    "effect": "Shield",
    "power": 50.0,
-   "merge_threshold": 4,
+   "merge_threshold": 7,
    "weapon": null
   },
   {
@@ -774,7 +774,7 @@
    "tier": 4,
    "effect": "Heal",
    "power": 54.0,
-   "merge_threshold": 4,
+   "merge_threshold": 7,
    "weapon": null
   },
   {
@@ -784,7 +784,7 @@
    "tier": 5,
    "effect": "Heal",
    "power": 58.0,
-   "merge_threshold": 4,
+   "merge_threshold": 8,
    "weapon": null
   },
   {
@@ -794,7 +794,7 @@
    "tier": 5,
    "effect": "Heal",
    "power": 62.0,
-   "merge_threshold": 4,
+   "merge_threshold": 8,
    "weapon": null
   },
   {
@@ -804,7 +804,7 @@
    "tier": 5,
    "effect": "Damage",
    "power": 79.2,
-   "merge_threshold": 4,
+   "merge_threshold": 8,
    "weapon": null
   },
   {
@@ -834,7 +834,7 @@
    "tier": 2,
    "effect": "Damage",
    "power": 26.4,
-   "merge_threshold": 4,
+   "merge_threshold": 5,
    "weapon": null
   },
   {
@@ -844,7 +844,7 @@
    "tier": 2,
    "effect": "Control",
    "power": 26.0,
-   "merge_threshold": 4,
+   "merge_threshold": 5,
    "weapon": null
   },
   {
@@ -854,7 +854,7 @@
    "tier": 2,
    "effect": "Control",
    "power": 30.0,
-   "merge_threshold": 4,
+   "merge_threshold": 5,
    "weapon": null
   },
   {
@@ -864,7 +864,7 @@
    "tier": 3,
    "effect": "Buff",
    "power": 34.0,
-   "merge_threshold": 4,
+   "merge_threshold": 6,
    "weapon": null
   },
   {
@@ -874,7 +874,7 @@
    "tier": 3,
    "effect": "Control",
    "power": 38.0,
-   "merge_threshold": 4,
+   "merge_threshold": 6,
    "weapon": null
   },
   {
@@ -884,7 +884,7 @@
    "tier": 3,
    "effect": "Control",
    "power": 42.0,
-   "merge_threshold": 4,
+   "merge_threshold": 6,
    "weapon": null
   },
   {
@@ -894,7 +894,7 @@
    "tier": 4,
    "effect": "Damage",
    "power": 55.2,
-   "merge_threshold": 4,
+   "merge_threshold": 7,
    "weapon": null
   },
   {
@@ -904,7 +904,7 @@
    "tier": 4,
    "effect": "Damage",
    "power": 60.0,
-   "merge_threshold": 4,
+   "merge_threshold": 7,
    "weapon": null
   },
   {
@@ -914,7 +914,7 @@
    "tier": 4,
    "effect": "Buff",
    "power": 54.0,
-   "merge_threshold": 4,
+   "merge_threshold": 7,
    "weapon": null
   },
   {
@@ -924,7 +924,7 @@
    "tier": 5,
    "effect": "Shield",
    "power": 58.0,
-   "merge_threshold": 4,
+   "merge_threshold": 8,
    "weapon": null
   },
   {
@@ -934,7 +934,7 @@
    "tier": 5,
    "effect": "Damage",
    "power": 74.4,
-   "merge_threshold": 4,
+   "merge_threshold": 8,
    "weapon": null
   },
   {
@@ -944,7 +944,7 @@
    "tier": 5,
    "effect": "Damage",
    "power": 79.2,
-   "merge_threshold": 4,
+   "merge_threshold": 8,
    "weapon": null
   },
   {
@@ -974,7 +974,7 @@
    "tier": 2,
    "effect": "Buff",
    "power": 22.0,
-   "merge_threshold": 4,
+   "merge_threshold": 5,
    "weapon": null
   },
   {
@@ -984,7 +984,7 @@
    "tier": 2,
    "effect": "Buff",
    "power": 26.0,
-   "merge_threshold": 4,
+   "merge_threshold": 5,
    "weapon": null
   },
   {
@@ -994,7 +994,7 @@
    "tier": 2,
    "effect": "Shield",
    "power": 30.0,
-   "merge_threshold": 4,
+   "merge_threshold": 5,
    "weapon": null
   },
   {
@@ -1004,7 +1004,7 @@
    "tier": 3,
    "effect": "Control",
    "power": 34.0,
-   "merge_threshold": 4,
+   "merge_threshold": 6,
    "weapon": null
   },
   {
@@ -1014,7 +1014,7 @@
    "tier": 3,
    "effect": "Buff",
    "power": 38.0,
-   "merge_threshold": 4,
+   "merge_threshold": 6,
    "weapon": null
   },
   {
@@ -1024,7 +1024,7 @@
    "tier": 3,
    "effect": "Heal",
    "power": 42.0,
-   "merge_threshold": 4,
+   "merge_threshold": 6,
    "weapon": null
   },
   {
@@ -1034,7 +1034,7 @@
    "tier": 4,
    "effect": "Damage",
    "power": 55.2,
-   "merge_threshold": 4,
+   "merge_threshold": 7,
    "weapon": null
   },
   {
@@ -1044,7 +1044,7 @@
    "tier": 4,
    "effect": "Buff",
    "power": 50.0,
-   "merge_threshold": 4,
+   "merge_threshold": 7,
    "weapon": null
   },
   {
@@ -1054,7 +1054,7 @@
    "tier": 4,
    "effect": "Buff",
    "power": 46.0,
-   "merge_threshold": 4,
+   "merge_threshold": 7,
    "weapon": null
   },
   {
@@ -1064,7 +1064,7 @@
    "tier": 5,
    "effect": "Control",
    "power": 62.0,
-   "merge_threshold": 4,
+   "merge_threshold": 8,
    "weapon": null
   },
   {
@@ -1074,7 +1074,7 @@
    "tier": 5,
    "effect": "Heal",
    "power": 62.0,
-   "merge_threshold": 4,
+   "merge_threshold": 8,
    "weapon": null
   },
   {
@@ -1084,7 +1084,7 @@
    "tier": 5,
    "effect": "Damage",
    "power": 74.4,
-   "merge_threshold": 4,
+   "merge_threshold": 8,
    "weapon": null
   },
   {
@@ -1166,6 +1166,206 @@
    "power": 12.0,
    "merge_threshold": 4,
    "weapon": "fist"
+  },
+  {
+   "id": "lukewarm_touch",
+   "name_key": "skill.lukewarm_touch",
+   "color": "None",
+   "tier": 0,
+   "effect": "Buff",
+   "power": 2.0,
+   "merge_threshold": 2,
+   "weapon": null
+  },
+  {
+   "id": "packing_knot",
+   "name_key": "skill.packing_knot",
+   "color": "None",
+   "tier": 0,
+   "effect": "Buff",
+   "power": 1.0,
+   "merge_threshold": 2,
+   "weapon": null
+  },
+  {
+   "id": "weight_feel",
+   "name_key": "skill.weight_feel",
+   "color": "None",
+   "tier": 0,
+   "effect": "Buff",
+   "power": 1.0,
+   "merge_threshold": 2,
+   "weapon": null
+  },
+  {
+   "id": "step_assist",
+   "name_key": "skill.step_assist",
+   "color": "None",
+   "tier": 0,
+   "effect": "Buff",
+   "power": 2.0,
+   "merge_threshold": 2,
+   "weapon": null
+  },
+  {
+   "id": "morning_stretch",
+   "name_key": "skill.morning_stretch",
+   "color": "None",
+   "tier": 0,
+   "effect": "Heal",
+   "power": 2.0,
+   "merge_threshold": 2,
+   "weapon": null
+  },
+  {
+   "id": "healthy_habit",
+   "name_key": "skill.healthy_habit",
+   "color": "None",
+   "tier": 0,
+   "effect": "Heal",
+   "power": 2.0,
+   "merge_threshold": 2,
+   "weapon": null
+  },
+  {
+   "id": "keen_senses",
+   "name_key": "skill.keen_senses",
+   "color": "None",
+   "tier": 0,
+   "effect": "Buff",
+   "power": 3.0,
+   "merge_threshold": 2,
+   "weapon": null
+  },
+  {
+   "id": "report_contact",
+   "name_key": "skill.report_contact",
+   "color": "None",
+   "tier": 0,
+   "effect": "Buff",
+   "power": 1.0,
+   "merge_threshold": 2,
+   "weapon": null
+  },
+  {
+   "id": "clumsy_hands",
+   "name_key": "skill.clumsy_hands",
+   "color": "None",
+   "tier": 0,
+   "effect": "Buff",
+   "power": 1.0,
+   "merge_threshold": 2,
+   "weapon": null
+  },
+  {
+   "id": "puppet_play",
+   "name_key": "skill.puppet_play",
+   "color": "None",
+   "tier": 0,
+   "effect": "Control",
+   "power": 2.0,
+   "merge_threshold": 2,
+   "weapon": null
+  },
+  {
+   "id": "hermit_life",
+   "name_key": "skill.hermit_life",
+   "color": "None",
+   "tier": 0,
+   "effect": "Heal",
+   "power": 3.0,
+   "merge_threshold": 2,
+   "weapon": null
+  },
+  {
+   "id": "jobless",
+   "name_key": "skill.jobless",
+   "color": "None",
+   "tier": 0,
+   "effect": "Buff",
+   "power": 1.0,
+   "merge_threshold": 2,
+   "weapon": null
+  },
+  {
+   "id": "tidy_room",
+   "name_key": "skill.tidy_room",
+   "color": "None",
+   "tier": 0,
+   "effect": "Buff",
+   "power": 1.0,
+   "merge_threshold": 2,
+   "weapon": null
+  },
+  {
+   "id": "small_talk",
+   "name_key": "skill.small_talk",
+   "color": "None",
+   "tier": 0,
+   "effect": "Buff",
+   "power": 2.0,
+   "merge_threshold": 2,
+   "weapon": null
+  },
+  {
+   "id": "direction_sense",
+   "name_key": "skill.direction_sense",
+   "color": "None",
+   "tier": 0,
+   "effect": "Buff",
+   "power": 2.0,
+   "merge_threshold": 2,
+   "weapon": null
+  },
+  {
+   "id": "night_owl",
+   "name_key": "skill.night_owl",
+   "color": "None",
+   "tier": 0,
+   "effect": "Buff",
+   "power": 2.0,
+   "merge_threshold": 2,
+   "weapon": null
+  },
+  {
+   "id": "snack_craft",
+   "name_key": "skill.snack_craft",
+   "color": "None",
+   "tier": 0,
+   "effect": "Heal",
+   "power": 3.0,
+   "merge_threshold": 2,
+   "weapon": null
+  },
+  {
+   "id": "laundry",
+   "name_key": "skill.laundry",
+   "color": "None",
+   "tier": 0,
+   "effect": "Buff",
+   "power": 1.0,
+   "merge_threshold": 2,
+   "weapon": null
+  },
+  {
+   "id": "tiny_gardening",
+   "name_key": "skill.tiny_gardening",
+   "color": "None",
+   "tier": 0,
+   "effect": "Heal",
+   "power": 2.0,
+   "merge_threshold": 2,
+   "weapon": null
+  },
+  {
+   "id": "fishing_patience",
+   "name_key": "skill.fishing_patience",
+   "color": "None",
+   "tier": 0,
+   "effect": "Buff",
+   "power": 2.0,
+   "merge_threshold": 2,
+   "weapon": null
   }
  ],
  "weapons": [
@@ -1322,6 +1522,126 @@
    "a": "breeze_blessing",
    "b": "herb_gathering",
    "result": "pollen_cyclone"
+  },
+  {
+   "a": "lukewarm_touch",
+   "b": "weight_feel",
+   "result": "forge_heat"
+  },
+  {
+   "a": "packing_knot",
+   "b": "tidy_room",
+   "result": "foundation_building"
+  },
+  {
+   "a": "keen_senses",
+   "b": "direction_sense",
+   "result": "truth_sight"
+  },
+  {
+   "a": "morning_stretch",
+   "b": "healthy_habit",
+   "result": "calm_aura"
+  },
+  {
+   "a": "step_assist",
+   "b": "direction_sense",
+   "result": "wind_step"
+  },
+  {
+   "a": "puppet_play",
+   "b": "clumsy_hands",
+   "result": "clay_golem"
+  },
+  {
+   "a": "small_talk",
+   "b": "report_contact",
+   "result": "monster_taming"
+  },
+  {
+   "a": "snack_craft",
+   "b": "tiny_gardening",
+   "result": "cooking"
+  },
+  {
+   "a": "laundry",
+   "b": "lukewarm_touch",
+   "result": "purification"
+  },
+  {
+   "a": "fishing_patience",
+   "b": "keen_senses",
+   "result": "fishing_luck"
+  },
+  {
+   "a": "night_owl",
+   "b": "keen_senses",
+   "result": "night_vision"
+  },
+  {
+   "a": "hermit_life",
+   "b": "jobless",
+   "result": "naming_blessing"
+  },
+  {
+   "a": "lukewarm_touch",
+   "b": "fireball",
+   "result": "explosion_spark"
+  },
+  {
+   "a": "packing_knot",
+   "b": "vine_bind",
+   "result": "thorn_armor"
+  },
+  {
+   "a": "weight_feel",
+   "b": "rock_throw",
+   "result": "crystal_spike"
+  },
+  {
+   "a": "keen_senses",
+   "b": "appraisal",
+   "result": "weakness_sight"
+  },
+  {
+   "a": "step_assist",
+   "b": "wind_step",
+   "result": "flight"
+  },
+  {
+   "a": "morning_stretch",
+   "b": "heal",
+   "result": "forest_healing"
+  },
+  {
+   "a": "puppet_play",
+   "b": "clay_golem",
+   "result": "tree_guardian"
+  },
+  {
+   "a": "hermit_life",
+   "b": "calm_aura",
+   "result": "barrier_of_dawn"
+  },
+  {
+   "a": "jobless",
+   "b": "appraisal",
+   "result": "gem_appraisal"
+  },
+  {
+   "a": "direction_sense",
+   "b": "tailwind",
+   "result": "wind_message"
+  },
+  {
+   "a": "snack_craft",
+   "b": "cooking",
+   "result": "miracle_feast"
+  },
+  {
+   "a": "night_owl",
+   "b": "shadow_step",
+   "result": "stealth"
   }
  ],
  "skill_trees": [
@@ -1618,21 +1938,27 @@
    "kind": "Element",
    "nodes": [
     {
+     "id": "lukewarm_touch",
+     "skill_id": "lukewarm_touch",
+     "prereq": null,
+     "cost": 0
+    },
+    {
      "id": "fireball",
      "skill_id": "fireball",
-     "prereq": null,
+     "prereq": "lukewarm_touch",
      "cost": 0
     },
     {
      "id": "temperature_control",
      "skill_id": "temperature_control",
-     "prereq": null,
+     "prereq": "lukewarm_touch",
      "cost": 0
     },
     {
      "id": "ember_spark",
      "skill_id": "ember_spark",
-     "prereq": null,
+     "prereq": "lukewarm_touch",
      "cost": 0
     },
     {
@@ -1714,21 +2040,27 @@
    "kind": "Element",
    "nodes": [
     {
+     "id": "tiny_gardening",
+     "skill_id": "tiny_gardening",
+     "prereq": null,
+     "cost": 0
+    },
+    {
      "id": "cooking",
      "skill_id": "cooking",
-     "prereq": null,
+     "prereq": "tiny_gardening",
      "cost": 0
     },
     {
      "id": "scent_mask",
      "skill_id": "scent_mask",
-     "prereq": null,
+     "prereq": "tiny_gardening",
      "cost": 0
     },
     {
      "id": "herb_gathering",
      "skill_id": "herb_gathering",
-     "prereq": null,
+     "prereq": "tiny_gardening",
      "cost": 0
     },
     {
@@ -1810,21 +2142,27 @@
    "kind": "Element",
    "nodes": [
     {
+     "id": "laundry",
+     "skill_id": "laundry",
+     "prereq": null,
+     "cost": 0
+    },
+    {
      "id": "water_jet",
      "skill_id": "water_jet",
-     "prereq": null,
+     "prereq": "laundry",
      "cost": 0
     },
     {
      "id": "healing_spring",
      "skill_id": "healing_spring",
-     "prereq": null,
+     "prereq": "laundry",
      "cost": 0
     },
     {
      "id": "ice_shard",
      "skill_id": "ice_shard",
-     "prereq": null,
+     "prereq": "laundry",
      "cost": 0
     },
     {
@@ -1906,21 +2244,27 @@
    "kind": "Element",
    "nodes": [
     {
+     "id": "weight_feel",
+     "skill_id": "weight_feel",
+     "prereq": null,
+     "cost": 0
+    },
+    {
      "id": "stone_wall",
      "skill_id": "stone_wall",
-     "prereq": null,
+     "prereq": "weight_feel",
      "cost": 0
     },
     {
      "id": "material_analysis",
      "skill_id": "material_analysis",
-     "prereq": null,
+     "prereq": "weight_feel",
      "cost": 0
     },
     {
      "id": "rock_throw",
      "skill_id": "rock_throw",
-     "prereq": null,
+     "prereq": "weight_feel",
      "cost": 0
     },
     {
@@ -2002,21 +2346,27 @@
    "kind": "Element",
    "nodes": [
     {
+     "id": "healthy_habit",
+     "skill_id": "healthy_habit",
+     "prereq": null,
+     "cost": 0
+    },
+    {
      "id": "heal",
      "skill_id": "heal",
-     "prereq": null,
+     "prereq": "healthy_habit",
      "cost": 0
     },
     {
      "id": "calm_aura",
      "skill_id": "calm_aura",
-     "prereq": null,
+     "prereq": "healthy_habit",
      "cost": 0
     },
     {
      "id": "light_arrow",
      "skill_id": "light_arrow",
-     "prereq": null,
+     "prereq": "healthy_habit",
      "cost": 0
     },
     {
@@ -2098,21 +2448,27 @@
    "kind": "Element",
    "nodes": [
     {
+     "id": "night_owl",
+     "skill_id": "night_owl",
+     "prereq": null,
+     "cost": 0
+    },
+    {
      "id": "appraisal",
      "skill_id": "appraisal",
-     "prereq": null,
+     "prereq": "night_owl",
      "cost": 0
     },
     {
      "id": "night_vision",
      "skill_id": "night_vision",
-     "prereq": null,
+     "prereq": "night_owl",
      "cost": 0
     },
     {
      "id": "shadow_step",
      "skill_id": "shadow_step",
-     "prereq": null,
+     "prereq": "night_owl",
      "cost": 0
     },
     {
@@ -2194,21 +2550,27 @@
    "kind": "Element",
    "nodes": [
     {
+     "id": "step_assist",
+     "skill_id": "step_assist",
+     "prereq": null,
+     "cost": 0
+    },
+    {
      "id": "wind_step",
      "skill_id": "wind_step",
-     "prereq": null,
+     "prereq": "step_assist",
      "cost": 0
     },
     {
      "id": "breeze_blessing",
      "skill_id": "breeze_blessing",
-     "prereq": null,
+     "prereq": "step_assist",
      "cost": 0
     },
     {
      "id": "wind_blade",
      "skill_id": "wind_blade",
-     "prereq": null,
+     "prereq": "step_assist",
      "cost": 0
     },
     {

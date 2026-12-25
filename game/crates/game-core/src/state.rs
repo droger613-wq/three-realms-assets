@@ -20,22 +20,34 @@ pub struct GameState {
     pub battle_from_dungeon: bool, pub departed: bool, pub rng: Rng,
 }
 impl GameState {
-    pub fn new_game(seed: u64) -> Self { Self {
+    pub fn new_game(seed: u64) -> Self {
+        // Starter: three 1-of-3 offers, all weak tier-0 life skills.
+        // No strong element skill is given at start.
+        let mut rng = Rng::new(seed);
+        let weak: Vec<&str> = crate::skill_catalog::weak_skills().map(|s| s.id).collect();
+        let mut picked: Vec<&str> = vec![];
+        let mut offers: Vec<[String; 3]> = vec![];
+        for _ in 0..3 { let mut offer: Vec<String> = vec![];
+            while offer.len() < 3 {
+                let id = weak[rng.below(weak.len() as u64) as usize];
+                if !picked.contains(&id) && !offer.iter().any(|o| o == id) {
+                    offer.push(id.to_string()); } }
+            picked.extend(offer.iter().map(|o| weak.iter().find(|w| **w == o).unwrap()).copied());
+            offers.push([offer[0].clone(), offer[1].clone(), offer[2].clone()]); }
+        let mut progression = Progression::default();
+        progression.pending_choices = offers;
+        Self {
         village: Village::miru(), gather: GatherField::starter(),
         inventory: Inventory { gold: 100, ..Default::default() },
-        shop: Shop::default(), progression: Progression::default(),
+        shop: Shop::default(), progression,
         dungeon: None, battle_from_dungeon: false, departed: false, martial_exp: 0, unlocked_nodes: vec![],
-        rng: Rng::new(seed),
+        rng,
         quests: vec![Quest::new("daily_gather_herb", QuestKind::Daily, 1),
             Quest::new("daily_calm_slime", QuestKind::Daily, 1),
             Quest::new("main_ch1_unregistered", QuestKind::Main, 3)],
-        // One starter skill per element, in OrbColor::ALL order:
-        // fire, wood, water, earth, light, dark, wind.
-        skills: vec![Skill::new("fireball"), Skill::new("cooking"),
-            Skill::new("water_jet"), Skill::new("stone_wall"),
-            Skill::new("heal"), Skill::new("appraisal"),
-            Skill::new("wind_step"),
-            // All 8 basic martial arts owned from start (no element).
+        // No element skill at start: only the 8 basic martial arts,
+        // plus three weak life skills chosen from pending offers.
+        skills: vec![
             Skill::new("sword_art"), Skill::new("bow_art"),
             Skill::new("hammer_art"), Skill::new("whip_art"),
             Skill::new("spear_art"), Skill::new("axe_art"),
@@ -147,9 +159,11 @@ impl GameState {
         if self.unlocked_nodes.iter().any(|n| n == node_id) { return false; }
         let Some((tree, node)) = crate::skill_tree::find_node(node_id) else { return false };
         if let Some(pre) = node.prereq {
-            let pre_ok = self.unlocked_nodes.iter().any(|n| n == pre)
-                || self.skills.iter().any(|s| s.id == pre
-                    && (tree.kind == crate::skill_tree::TreeKind::Martial || s.level >= 2));
+            let pre_ok = if tree.kind == crate::skill_tree::TreeKind::Martial {
+                self.unlocked_nodes.iter().any(|n| n == pre)
+                    || self.skills.iter().any(|s| s.id == pre)
+            } else { // element: prerequisite skill itself at Lv2+
+                self.skills.iter().any(|s| s.id == pre && s.level >= 2) };
             if !pre_ok { return false; } }
         if self.martial_exp < node.cost { return false; }
         self.martial_exp -= node.cost;
@@ -158,10 +172,12 @@ impl GameState {
             if !self.skills.iter().any(|s| s.id == skill) {
                 self.skills.push(Skill::new(skill)); } }
         true }
-    /// Merge two Lv4+ skills into evolved skill (minimal evolution tree).
+    /// Merge two skills at their catalog merge threshold (weak Lv2+,
+    /// element by tier) into the evolved skill.
     pub fn merge_skills(&mut self, a: &str, b: &str) -> Option<String> {
         let ready = [a, b].iter().all(|id| self.skills.iter()
-            .find(|s| s.id == *id).map(|s| s.can_merge()).unwrap_or(false));
+            .find(|s| s.id == *id).map(|s| s.level >= crate::skill_catalog::skill_def(id)
+                .map_or(4, |d| d.merge_threshold)).unwrap_or(false));
         if !ready { return None; }
         let result = self.evolution.merge(a, b)?;
         if !self.skills.iter().any(|s| s.id == result) {
@@ -176,10 +192,22 @@ impl GameState {
         for _ in 0..3000 { g.tick_battle(0.1); if g.battle.is_none() { break; } }
         assert!(g.flags.contains(&"ch1_cleared".to_string()));
         assert_eq!(g.dialogue.as_ref().unwrap().id, "hotspring"); }
+    #[test] fn starter_weak_three_choice() { let mut g = GameState::new_game(7);
+        // No strong element skill owned; three weak offers queued.
+        assert!(g.skills.iter().all(|s| crate::skill_catalog::skill_def(&s.id)
+            .map_or(false, |d| d.weapon.is_some())));
+        assert_eq!(g.progression.pending_choices.len(), 3);
+        for offer in &g.progression.pending_choices {
+            for id in offer { assert!(crate::skill_catalog::is_weak(id), "{id}"); } }
+        for _ in 0..3 { assert!(g.choose_level_skill(0).is_some()); }
+        assert_eq!(g.skills.iter().filter(|s| crate::skill_catalog::is_weak(&s.id)).count(), 3); }
     #[test] fn merge_needs_level() { let mut g = GameState::new_game(7);
-        assert!(g.merge_skills("cooking", "heal").is_none());
-        for s in &mut g.skills { s.gain(500); }
-        assert_eq!(g.merge_skills("cooking", "heal").as_deref(), Some("medicinal_food")); }
+        g.skills.push(Skill::new("lukewarm_touch"));
+        g.skills.push(Skill::new("weight_feel"));
+        assert!(g.merge_skills("lukewarm_touch", "weight_feel").is_none());
+        for s in &mut g.skills { s.gain(50); } // weak threshold Lv2
+        assert_eq!(g.merge_skills("lukewarm_touch", "weight_feel").as_deref(),
+            Some("forge_heat")); }
     #[test] fn dungeon_flow_and_retreat() { let mut g = GameState::new_game(7);
         g.enter_dungeon(1); assert!(g.dungeon.is_some());
         let ev = g.dungeon_advance().unwrap();
@@ -214,7 +242,11 @@ impl GameState {
         assert!(!g.unlock_tree_node("sword_combo")); // already unlocked
         assert!(g.unlock_tree_node("sword_mastery")); // prereq combo met
         assert!(!g.unlock_tree_node("bow_mastery")); // prereq rapid missing
-        // Element tree: root owned, next tier needs prereq Lv2.
+        // Element tree: weak root first, then tier skills at prereq Lv2.
+        assert!(!g.unlock_tree_node("fireball")); // weak root not owned
+        g.skills.push(Skill::new("lukewarm_touch"));
+        g.skills.iter_mut().find(|s| s.id=="lukewarm_touch").unwrap().gain(50);
+        assert!(g.unlock_tree_node("fireball"));
         assert!(!g.unlock_tree_node("flame_arrow"));
         g.skills.iter_mut().find(|s| s.id=="fireball").unwrap().gain(50);
         assert!(g.unlock_tree_node("flame_arrow"));
