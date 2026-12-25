@@ -340,6 +340,22 @@ def add_cone(name, r1, r2, depth, verts, loc, rot=(0, 0, 0), scale=(1, 1, 1), sw
     return o
 
 
+def add_torus(name, major_r, minor_r, loc, rot=(0, 0, 0), scale=(1, 1, 1), maj_seg=18, min_seg=8, mat=None, flat=False):
+    bpy.ops.mesh.primitive_torus_add(
+        major_radius=major_r, minor_radius=minor_r,
+        major_segments=maj_seg, minor_segments=min_seg,
+        location=loc, rotation=rot,
+    )
+    o = bpy.context.active_object
+    o.name = name
+    o.scale = scale
+    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+    ru.set_flat_shading(o, flat)
+    if mat:
+        o.data.materials.append(mat)
+    return o
+
+
 def add_solid_part(obj, color, roughness=0.72, metallic=0.0, emission_strength=0.0):
     m = ru.make_solid_material(f"{obj.name}_Mat", color, roughness=roughness, metallic=metallic, emission_strength=emission_strength)
     obj.data.materials.clear()
@@ -401,18 +417,25 @@ def build_lineup_scene(char_specs, hide_map=None):
     all_meshes = []
     for path, label, x_pos, act_prefix, hide_prefixes in char_specs:
         before = set(bpy.data.objects)
+        before_acts = set(bpy.data.actions)
         bpy.ops.import_scene.gltf(filepath=str(path))
         objs = [o for o in bpy.data.objects if o not in before]
+        new_acts = [a for a in bpy.data.actions if a not in before_acts]
         arm = next((o for o in objs if o.type == 'ARMATURE'), None)
         if arm:
             arm.location.x = x_pos
-            if arm.animation_data:
-                act = next((a for a in bpy.data.actions if a.name.startswith(act_prefix) and a not in used_actions), None)
-                if act is None:
-                    act = next((a for a in bpy.data.actions if a.name.startswith("Idle_Rig")), None)
-                if act:
-                    arm.animation_data.action = act
-                    used_actions.add(act)
+            if arm.animation_data is None:
+                arm.animation_data_create()
+            act = next((a for a in new_acts if a.name.startswith(act_prefix)), None)
+            if act is None:
+                act = next((a for a in new_acts if a.name.startswith("Idle_Rig")), None)
+            if act is None and arm.animation_data.action in new_acts:
+                act = arm.animation_data.action
+            if act is None and new_acts:
+                act = new_acts[0]
+            if act:
+                arm.animation_data.action = act
+                used_actions.add(act)
         for hp in hide_prefixes:
             for o in objs:
                 if o.name.startswith(hp):
@@ -428,8 +451,10 @@ def build_lineup_scene(char_specs, hide_map=None):
 def prune_unused_actions(keep_actions):
     """Keep lineup .blend compact by removing duplicate unreferenced actions (individual .glb keeps all 76!)."""
     for act in list(bpy.data.actions):
-        if act not in keep_actions and act.users == 0:
-            bpy.data.actions.remove(act)
+        if act not in keep_actions:
+            act.use_fake_user = False
+            if act.users == 0:
+                bpy.data.actions.remove(act)
 
 
 def render_lineup_and_save_blend(char_specs, out_blend, out_preview, title_text, subtitle_text):

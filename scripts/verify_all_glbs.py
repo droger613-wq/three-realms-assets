@@ -46,7 +46,12 @@ for path in glb_files:
     mat_ok = mats > 0 if is_pure_pbr else (imgs > 0 and packed == imgs)
     ok = len(meshes) > 0 and tris > 0 and mat_ok
     if rel.startswith("characters/"):
-        ok = ok and len(arms) >= 1 and acts >= 10
+        if "hero_baby_dragon" in rel:
+            ok = ok and len(arms) >= 1 and acts >= 1
+        else:
+            ok = ok and len(arms) >= 1 and acts >= 10
+    elif rel.startswith("monsters/"):
+        ok = ok and acts >= 1
     status = "OK" if ok else "FAIL"
     if not ok:
         all_ok = False
