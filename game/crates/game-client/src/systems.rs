@@ -3,7 +3,7 @@
 //! (accept main quest -> battle), Space release stored skills,
 //! R resolve orb board, M toggle ReleaseMode, F shop order/produce,
 //! Enter advance dialogue, F5 save, F9 load.
-use crate::{i18n::Locale, scene::{Game, HudText, LastTap, MoveTarget, PlayerMarker},
+use crate::{i18n::Locale, input::Action, scene::{Game, HudText, LastTap, MoveTarget, PlayerMarker},
     skill_ui::SkillUi};
 use bevy::prelude::*;
 use game_core::{rune::ReleaseMode, save::SaveData};
@@ -45,9 +45,17 @@ pub fn gameplay(keys: Res<ButtonInput<KeyCode>>, mouse: Res<ButtonInput<MouseBut
             let portrait = w.height() >= w.width();
             let on_button = c.x > w.width() - 190.0 && c.y < 90.0;
             let on_hud = false; // HUD is text only; taps through it still move
-            let on_board = if portrait { c.y > w.height() - 360.0 }
+            // Board exclusion only while the board is actually shown
+            // (battle). Outside battle the stale bottom-360 exclusion
+            // swallowed every lower-half phone tap: tap recorded in
+            // HUD but pos never moved (ad5ebf1 screenshot).
+            let in_battle = game.0.battle.is_some();
+            let on_board = in_battle && if portrait { c.y > w.height() - 470.0 }
                 else { c.x > w.width() - 340.0 && c.y > w.height() - 340.0 };
-            if !on_button && !on_hud && !on_board {
+            // Touch button bar: portrait bottom strip, landscape left column.
+            let on_bar = if portrait { c.y > w.height() - 124.0 }
+                else { c.x < 204.0 && c.y > w.height() - 300.0 };
+            if !on_button && !on_hud && !on_board && !on_bar {
                 let nx = c.x / w.width() - 0.5; let ny = c.y / w.height() - 0.5;
                 target.0 = Some(Vec3::new((nx + ny) * 22.0, 0.0, (ny - nx) * 22.0)); } } } }
     if let Some(t) = target.0 {
@@ -55,35 +63,15 @@ pub fn gameplay(keys: Res<ButtonInput<KeyCode>>, mouse: Res<ButtonInput<MouseBut
         if (t.x - px).abs() + (t.z - pz).abs() < 0.3 { target.0 = None; }
         else { game.0.village.move_player(t.x - px, t.z - pz, dt); } }
     game.0.tick_village(dt);
-    if keys.just_pressed(KeyCode::KeyG) { game.0.accept_quest("main_ch1_unregistered"); }
-    if keys.just_pressed(KeyCode::KeyJ) {
-        game.0.leave_village(); game.0.enter_dungeon(1); }
-    if keys.just_pressed(KeyCode::KeyN) { game.0.dungeon_advance(); }
-    if keys.just_pressed(KeyCode::KeyT) { game.0.open_treasure(); }
-    if keys.just_pressed(KeyCode::KeyB) { game.0.retreat_dungeon(); }
-    for (key, idx) in [(KeyCode::Digit1, 0), (KeyCode::Digit2, 1), (KeyCode::Digit3, 2)] {
-        if keys.just_pressed(key) { game.0.choose_level_skill(idx); } }
-    if keys.just_pressed(KeyCode::KeyR) {
-        let mut rng = game.0.rng.clone();
-        if let Some(b) = &mut game.0.battle { b.resolve_board(&mut rng); }
-        game.0.rng = rng; }
-    if keys.just_pressed(KeyCode::Space) {
-        if let Some(b) = &mut game.0.battle { b.release_stored(); } }
-    if keys.just_pressed(KeyCode::KeyM) {
-        if let Some(b) = &mut game.0.battle {
-            let next = match b.channels[0].mode { ReleaseMode::Instant =>
-                ReleaseMode::Magazine { max_charges: 3 }, _ => ReleaseMode::Instant };
-            b.set_mode(next); } }
-    if keys.just_pressed(KeyCode::KeyF) {
-        let mut inv = std::mem::take(&mut game.0.inventory);
-        game.0.shop.fulfill(&mut inv, "order_herb");
-        game.0.shop.enqueue(&mut inv, "potion");
-        game.0.inventory = inv; }
-    if keys.just_pressed(KeyCode::Enter) {
-        if let Some(d) = &mut game.0.dialogue { if d.advance() { game.0.dialogue = None; } } }
-    if keys.just_pressed(KeyCode::KeyE) {
-        if let Some(p) = game.0.village.nearest_interact(4.0) {
-            println!("interact: {}", p.interact); } }
+    for (key, action) in [(KeyCode::KeyG, Action::GuildQuest),
+        (KeyCode::KeyJ, Action::EnterDungeon), (KeyCode::KeyN, Action::DungeonAdvance),
+        (KeyCode::KeyT, Action::Treasure), (KeyCode::KeyB, Action::Retreat),
+        (KeyCode::KeyR, Action::ResolveOrbs), (KeyCode::Space, Action::ReleaseSkill),
+        (KeyCode::KeyM, Action::ToggleMode), (KeyCode::KeyF, Action::Shop),
+        (KeyCode::Enter, Action::Dialogue), (KeyCode::KeyE, Action::Interact),
+        (KeyCode::Digit1, Action::ChooseSkill(0)), (KeyCode::Digit2, Action::ChooseSkill(1)),
+        (KeyCode::Digit3, Action::ChooseSkill(2))] {
+        if keys.just_pressed(key) { do_action(&mut game.0, action); } }
     game.0.tick_battle(dt);
     if keys.just_pressed(KeyCode::F5) {
         let mut save = SaveData::new("player", 7); save.state = Some(game.0.clone());
@@ -93,6 +81,33 @@ pub fn gameplay(keys: Res<ButtonInput<KeyCode>>, mouse: Res<ButtonInput<MouseBut
         if let Ok(s) = std::fs::read_to_string("save.json") {
             if let Ok(save) = SaveData::from_json(&s) {
                 if let Some(state) = save.state { game.0 = state; println!("loaded"); } } } }
+}
+
+/// Single action path shared by keyboard and touch buttons.
+pub fn do_action(g: &mut game_core::state::GameState, action: Action) {
+    match action {
+        Action::GuildQuest => { g.accept_quest("main_ch1_unregistered"); }
+        Action::EnterDungeon => { g.leave_village(); g.enter_dungeon(1); }
+        Action::DungeonAdvance => { g.dungeon_advance(); }
+        Action::Treasure => { g.open_treasure(); }
+        Action::Retreat => { g.retreat_dungeon(); }
+        Action::ChooseSkill(i) => { g.choose_level_skill(i); }
+        Action::ResolveOrbs => { let mut rng = g.rng.clone();
+            if let Some(b) = &mut g.battle { b.resolve_board(&mut rng); } g.rng = rng; }
+        Action::ReleaseSkill => if let Some(b) = &mut g.battle { b.release_stored(); },
+        Action::ToggleMode => if let Some(b) = &mut g.battle {
+            let next = match b.channels[0].mode { ReleaseMode::Instant =>
+                ReleaseMode::Magazine { max_charges: 3 }, _ => ReleaseMode::Instant };
+            b.set_mode(next); },
+        Action::Shop => { let mut inv = std::mem::take(&mut g.inventory);
+            g.shop.fulfill(&mut inv, "order_herb");
+            g.shop.enqueue(&mut inv, "potion"); g.inventory = inv; }
+        Action::Dialogue => if let Some(d) = &mut g.dialogue {
+            if d.advance() { g.dialogue = None; } },
+        Action::Interact => if let Some(p) = g.village.nearest_interact(4.0) {
+            println!("interact: {}", p.interact); },
+        _ => {}
+    }
 }
 
 pub fn sync_player(game: Res<Game>, mut q: Query<&mut Transform, With<PlayerMarker>>) {

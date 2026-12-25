@@ -2,8 +2,8 @@
 //! Toggle with K or the top-right button; every control is a Bevy UI
 //! Button so mouse and touch share one path. Panel rebuilds only when
 //! its signature (open, tree, exp, skills, nodes) changes.
-use crate::{scene::Game, systems::UiLocale};
-use bevy::{prelude::*, ui::Pressed, ui_widgets::Button};
+use crate::{input::tap_released, scene::Game, systems::UiLocale};
+use bevy::{prelude::*, ui::{ComputedNode, UiGlobalTransform}, ui_widgets::Button};
 use game_core::{orb::OrbColor, skill_catalog::WEAPON_ARTS,
     skill_tree::{TreeKind, SKILL_TREES}, state::NodeStatus};
 
@@ -198,8 +198,7 @@ fn element_id(e: OrbColor) -> &'static str { match e {
     OrbColor::Wind => "wind" } }
 
 pub fn skill_ui_input(keys: Res<ButtonInput<KeyCode>>,
-    locale: Res<UiLocale>, mut game: ResMut<Game>, mut ui: ResMut<SkillUi>,
-    mut buttons: Query<&UiAction, Added<Pressed>>) {
+    mut ui: ResMut<SkillUi>) {
     if keys.just_pressed(KeyCode::KeyK) { ui.open = !ui.open; }
     if keys.just_pressed(KeyCode::Escape) { ui.open = false; }
     if ui.open {
@@ -207,8 +206,20 @@ pub fn skill_ui_input(keys: Res<ButtonInput<KeyCode>>,
             ui.tree_idx = (ui.tree_idx + SKILL_TREES.len() - 1) % SKILL_TREES.len(); }
         if keys.just_pressed(KeyCode::Period) {
             ui.tree_idx = (ui.tree_idx + 1) % SKILL_TREES.len(); } }
+}
+
+/// Button activation via own tap hit test (see touch_ui::touch_input).
+pub fn skill_button_input(locale: Res<UiLocale>,
+    mut game: ResMut<Game>, mut ui: ResMut<SkillUi>,
+    touches: Res<Touches>, mouse: Res<ButtonInput<MouseButton>>,
+    windows: Query<&Window>,
+    buttons: Query<(&UiAction, &ComputedNode, &UiGlobalTransform)>) {
+    let Some(tap) = tap_released(&touches, &mouse, &windows) else { return };
+    let scale = windows.single().map(|w| w.scale_factor()).unwrap_or(1.0);
+    let point = tap * scale;
     let loc = &locale.0;
-    for action in &mut buttons {
+    if let Some((action, _, _)) = buttons.iter()
+        .find(|(_, node, transform)| node.contains_point(**transform, point)) {
         ui.message = match action {
             UiAction::Toggle => { ui.open = !ui.open; String::new() }
             UiAction::Tree(i) => { ui.tree_idx = *i; String::new() }

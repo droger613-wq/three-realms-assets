@@ -28,11 +28,11 @@ pub fn setup_ui(mut commands: Commands, assets: Res<AssetServer>,
     // Dialogue portrait, bottom-left; hidden until dialogue starts.
     commands.spawn((ImageNode::new(assets.load("portraits/portrait_baru_tiger.jpg")),
         Node { position_type: PositionType::Absolute, left: Val::Px(16.0),
-            bottom: Val::Px(16.0), width: Val::Px(140.0), height: Val::Px(140.0),
+            bottom: Val::Px(132.0), width: Val::Px(140.0), height: Val::Px(140.0),
             ..default() }, Visibility::Hidden, PortraitImg));
     // Orb board 6x5 grid, bottom-right (landscape side / portrait bottom area).
     commands.spawn((Node { position_type: PositionType::Absolute, right: Val::Px(16.0),
-        bottom: Val::Px(16.0), display: Display::Grid,
+        bottom: Val::Px(if win_h >= win_w { 84.0 } else { 16.0 }), display: Display::Grid,
         grid_template_columns: vec![GridTrack::px(cell); 6],
         grid_template_rows: vec![GridTrack::px(cell); 5],
         row_gap: Val::Px(4.0), column_gap: Val::Px(4.0), ..default() }, Visibility::Hidden, OrbGrid))
@@ -64,7 +64,7 @@ pub fn sync_ui(game: Res<Game>, preview: Res<OrbPreview>, assets: Res<AssetServe
     mut cells: Query<(&OrbCell, &mut BackgroundColor)>,
     mut grid: Query<&mut Visibility, (With<OrbGrid>, Without<PortraitImg>)>) {
     if let Ok((mut vis, mut img)) = portrait.single_mut() {
-        match game.0.dialogue.as_ref().and_then(|d| d.current()) {
+        match game.0.battle.is_none().then(|| game.0.dialogue.as_ref()).flatten().and_then(|d| d.current()) {
             Some(line) => { *vis = Visibility::Visible;
                 img.image = assets.load(match line.portrait.as_str() {
                     "baru" => "portraits/portrait_baru_tiger.jpg",

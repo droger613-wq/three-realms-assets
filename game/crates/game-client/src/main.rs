@@ -7,6 +7,7 @@ mod layout;
 mod scene;
 mod skill_ui;
 mod systems;
+mod touch_ui;
 mod ui;
 
 use bevy::prelude::*;
@@ -43,10 +44,11 @@ fn main() {
         .insert_resource(systems::UiLocale(locale))
         .insert_resource(skill_ui::SkillUi::default())
         .insert_resource(ui::OrbPreview::default())
-        .add_systems(Startup, (scene::setup, ui::setup_ui, skill_ui::setup_skill_ui))
+        .add_systems(Startup, (scene::setup, ui::setup_ui, skill_ui::setup_skill_ui, touch_ui::setup_touch_ui))
         .add_systems(Update, (track_resize, skill_ui::skill_ui_input,
             systems::gameplay, systems::sync_player, systems::hud,
-            ui::sync_ui, skill_ui::skill_ui_system))
+            ui::sync_ui, skill_ui::skill_ui_system, touch_ui::touch_ui_system, touch_ui::touch_input,
+            skill_ui::skill_button_input))
         .run();
 }
 
