@@ -1,14 +1,11 @@
 //! Horizontal lane defense x untimed orb matching (Phase 1).
 //! Enemies advance right-to-left; weapon sets basic attack; orb clears
 //! feed six rune channels (fire/wood/water/earth/light/dark); ReleaseMode Instant/Magazine per channel.
-use crate::{orb::{Board, OrbColor}, rng::Rng, rune::{ReleaseMode, RuneChannel}};
+use crate::{orb::{Board, OrbColor}, rng::Rng, rune::{ReleaseMode, RuneChannel},
+    skill_catalog::{skill_def, usable_with}};
 use serde::{Deserialize, Serialize};
 
-#[derive(Clone, Copy, PartialEq, Eq, Debug, Serialize, Deserialize)]
-pub enum WeaponKind { Sword, Bow, SpearShield, Staff }
-impl WeaponKind { pub fn stats(&self) -> (f32, f32, f32) { // dps, range, knockback
-    match self { Self::Sword => (14.0, 3.0, 0.4), Self::Bow => (10.0, 9.0, 0.1),
-        Self::SpearShield => (8.0, 4.0, 1.2), Self::Staff => (12.0, 7.0, 0.8) } } }
+pub use crate::weapon::WeaponKind;
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Enemy { pub id: String, pub x: f32, pub hp: f32, pub speed: f32, pub calmed: bool }
@@ -29,6 +26,16 @@ impl Battle {
             x: 10.0 + i as f32 * 3.0, hp, speed: 0.5, calmed: false }).collect(),
         weapon: WeaponKind::Sword, base_hp: 100.0, skill_exp: [0; OrbColor::COUNT],
         finished: false, won: false, reward_exp, source_level, boss } }
+    /// Equip a basic weapon: sets basic-attack baseline and usable martial skills.
+    pub fn equip_weapon(&mut self, weapon: WeaponKind) { self.weapon = weapon; }
+    pub fn can_use_skill(&self, skill_id: &str) -> bool {
+        skill_def(skill_id).map_or(false, |d| usable_with(d, self.weapon)) }
+    /// Skill power with equipped weapon: martial match boosts 20%,
+    /// wrong weapon cannot use it (None), plain skills unchanged.
+    pub fn martial_skill_power(&self, skill_id: &str) -> Option<f32> {
+        let d = skill_def(skill_id)?;
+        if !usable_with(d, self.weapon) { return None; }
+        Some(if d.weapon.is_some() { d.power * 1.2 } else { d.power }) }
     pub fn set_mode(&mut self, mode: ReleaseMode) {
         for c in &mut self.channels { c.mode = mode; } }
     /// Player swapped orbs: resolve clears, feed channels, fire skills.
@@ -79,4 +86,13 @@ impl Battle {
     #[test] fn magazine_toggle() { let mut rng = Rng::new(3);
         let mut b = Battle::chapter1(&mut rng);
         b.set_mode(ReleaseMode::Magazine { max_charges: 3 });
-        assert!(matches!(b.channels[0].mode, ReleaseMode::Magazine { .. })); } }
+        assert!(matches!(b.channels[0].mode, ReleaseMode::Magazine { .. })); }
+    #[test] fn equipped_weapon_gates_martial_skills() { let mut rng = Rng::new(3);
+        let mut b = Battle::chapter1(&mut rng); // sword equipped
+        assert!(b.can_use_skill("flame_sword") && b.can_use_skill("cooking"));
+        assert!(!b.can_use_skill("flame_arrow")); // bow martial skill
+        assert_eq!(b.martial_skill_power("flame_arrow"), None);
+        assert!(b.martial_skill_power("flame_sword").unwrap() > 16.0);
+        b.equip_weapon(WeaponKind::Whip);
+        assert!(b.can_use_skill("flame_whip") && !b.can_use_skill("flame_sword"));
+        assert_eq!(b.weapon.stats(), WeaponKind::Whip.stats()); } }

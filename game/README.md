@@ -55,9 +55,14 @@ one starter skill per element). A 6x5 (30-cell) board with six colors can be dea
 start match-free with a possible move.
 
 Skill catalog (`game-core::skill_catalog`, mirrored in game-content
-`content.json`): 90 skills, 15 per element, each with tier 1-5, effect
+`content.json`): 120 skills, 20 per element, each with tier 1-5, effect
 (damage/heal/shield/control/buff), power, and merge proficiency threshold
-(Lv4); names via i18n `skill.<id>` (zh-TW filled). 11 cross-element merge
+(Lv4); names via i18n `skill.<id>` (zh-TW filled). Basic martial skills:
+every element covers all 10 basic weapons (sword/fist/bow/staff/whip/
+spear/axe/hammer/shield/dagger, `game-core::weapon`) at least once via the
+skill `weapon` field; the equipped weapon sets the basic-attack baseline
+(dps/range/knockback) and gates martial skills (matching weapon +20% power,
+wrong weapon unusable, plain skills always usable). 11 cross-element merge
 recipes (each element in at least two, e.g. cooking + heal = medicinal
 food); level-up 1-of-3 draws from the whole catalog minus owned skills.
 

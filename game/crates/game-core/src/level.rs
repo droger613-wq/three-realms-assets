@@ -4,7 +4,7 @@
 use crate::{rng::Rng, skill_catalog::SKILL_CATALOG};
 use serde::{Deserialize, Serialize};
 
-/// Skills offered on level-up: whole 90-skill catalog (15 per element),
+/// Skills offered on level-up: whole 120-skill catalog (20 per element),
 /// ids only; names via i18n `skill.<id>`. Owned skills are filtered out.
 pub fn learnable() -> impl Iterator<Item = &'static str> {
     SKILL_CATALOG.iter().map(|s| s.id) }
