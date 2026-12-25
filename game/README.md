@@ -40,3 +40,7 @@ Keys: E interact, G accept main quest, R resolve board, Space release,
 M toggle mode, F shop, Enter dialogue.
 Placeholders: building/NPC colored blocks (Wave models swap in), Baru glb,
 no orb-board UI grid yet (logic in core), no audio, portrait art not in client.
+
+## Wave 4 buildings
+
+16 art-matched buildings (`models/buildings_art/bld_01..16`) regenerated locally via headless Blender scripts `build_art_buildings_set1/2.py`; village places (guild/shop/tavern/smithy/hotspring/shrine/farm/apothecary/restaurant/bamboo) all load real glb, no building block fallback.

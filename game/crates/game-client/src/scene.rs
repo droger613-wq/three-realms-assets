@@ -1,6 +1,6 @@
-//! Miru Village scene with real Wave models (repo assets) and block
-//! fallbacks where Wave2/3 binaries are not synced locally yet.
-//! Model paths align with repo materials area: models/{characters,props,monsters}.
+//! Miru Village scene with real Wave models (repo assets).
+//! Wave 4 art-matched buildings (models/buildings_art/bld_01..16) replace
+//! all building block fallbacks; paths align with repo materials area.
 use bevy::prelude::*;
 use game_core::{gather::NodeKind, state::GameState};
 
@@ -30,21 +30,15 @@ pub fn setup(mut commands: Commands, mut meshes: ResMut<Assets<Mesh>>,
         Transform::from_rotation(Quat::from_euler(EulerRot::XYZ, -0.9, 0.6, 0.0))));
     block(&mut commands, &mut meshes, &mut mats, Vec3::new(28.0, 0.2, 28.0),
         Vec3::new(0.0, -0.1, 0.0), Color::srgb(0.45, 0.72, 0.38));
-    // Buildings: real model where synced (hotspring), fallback block + lantern prop else.
-    // Wave2/3 building glb paths are recorded in core Place.model for later swap-in.
-    let colors = [Color::srgb(0.3, 0.45, 0.85), Color::srgb(0.9, 0.6, 0.25),
-        Color::srgb(0.75, 0.4, 0.3), Color::srgb(0.55, 0.4, 0.3), Color::srgb(0.4, 0.75, 0.8)];
-    for (i, p) in game.0.village.places.iter().enumerate() {
+    // Buildings: Wave 4 art-matched glb for every place (core Place.model),
+    // no block fallback. Hotspring keeps pool + bucket props beside ryokan.
+    for p in &game.0.village.places {
+        model(&mut commands, &assets, &p.model, Vec3::new(p.x, 0.0, p.z), 1.0);
         if p.id == "hotspring" {
             model(&mut commands, &assets, "models/props/hotspring_pool.glb",
-                Vec3::new(p.x, 0.0, p.z), 1.0);
+                Vec3::new(p.x + 3.0, 0.0, p.z + 1.0), 1.0);
             model(&mut commands, &assets, "models/props/bath_bucket_towel.glb",
-                Vec3::new(p.x + 2.0, 0.0, p.z + 1.0), 1.0);
-        } else {
-            block(&mut commands, &mut meshes, &mut mats, Vec3::new(3.0, 2.4, 3.0),
-                Vec3::new(p.x, 1.2, p.z), colors[i % colors.len()]);
-            block(&mut commands, &mut meshes, &mut mats, Vec3::new(3.6, 0.5, 3.6),
-                Vec3::new(p.x, 2.65, p.z), Color::srgb(0.65, 0.3, 0.25));
+                Vec3::new(p.x + 4.5, 0.0, p.z + 2.0), 1.0);
         }
         model(&mut commands, &assets, "models/props/wooden_lantern.glb",
             Vec3::new(p.x + 2.2, 0.0, p.z + 2.2), 1.0);

@@ -88,27 +88,27 @@
     {
       "id": "guild_hall",
       "name_key": "building.guild_hall",
-      "model": "models/scenes/scene_guild_hall_board.glb"
+      "model": "models/buildings_art/bld_01_guild_hall.glb"
     },
     {
       "id": "tavern",
       "name_key": "building.tavern",
-      "model": "models/scenes/scene_tavern_inn.glb"
+      "model": "models/buildings_art/bld_02_tavern.glb"
     },
     {
       "id": "hotspring",
       "name_key": "building.hotspring",
-      "model": "models/scenes/scene_hotspring_ryokan.glb"
+      "model": "models/buildings_art/bld_03_hotspring_ryokan.glb"
     },
     {
       "id": "smithy",
       "name_key": "building.smithy",
-      "model": "models/buildings/smithy_workshop.glb"
+      "model": "models/buildings_art/bld_06_smithy_workshop.glb"
     },
     {
       "id": "shop",
       "name_key": "building.shop",
-      "model": "models/buildings/general_shop_house.glb"
+      "model": "models/buildings_art/bld_15_warehouse_market.glb"
     }
   ]
 }
