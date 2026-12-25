@@ -2,7 +2,7 @@
 //! Enemies advance right-to-left; weapon sets basic attack; orb clears
 //! feed seven rune channels (fire/wood/water/earth/light/dark/wind); ReleaseMode Instant/Magazine per channel.
 use crate::{orb::{Board, OrbColor}, rng::Rng, rune::{ReleaseMode, RuneChannel},
-    skill_catalog::{skill_def, usable_with}};
+    skill_catalog::{skill_def, usable_with}, skill_tree::BranchBonus};
 use serde::{Deserialize, Serialize};
 
 pub use crate::weapon::WeaponKind;
@@ -16,6 +16,8 @@ pub struct Battle { pub board: Board, pub channels: Vec<RuneChannel>,
     /// Shared martial exp pool: any orb clear of any color feeds it;
     /// player later chooses which weapon art to spend it on.
     #[serde(default, alias = "body_exp")] pub martial_exp: u32,
+    /// Skill-tree branch bonuses snapshot at battle start.
+    #[serde(default)] pub bonuses: BranchBonus,
     pub finished: bool, pub won: bool,
     pub reward_exp: u32, pub source_level: u32, pub boss: bool }
 impl Battle {
@@ -29,7 +31,7 @@ impl Battle {
             id: format!("{}{i}", if boss { "boss" } else { "slime" }),
             x: 10.0 + i as f32 * 3.0, hp, speed: 0.5, calmed: false }).collect(),
         weapon: WeaponKind::Sword, base_hp: 100.0, skill_exp: [0; OrbColor::COUNT],
-        martial_exp: 0,
+        martial_exp: 0, bonuses: BranchBonus::default(),
         finished: false, won: false, reward_exp, source_level, boss } }
     /// Equip a basic weapon: sets basic-attack baseline and usable martial skills.
     pub fn equip_weapon(&mut self, weapon: WeaponKind) { self.weapon = weapon; }
@@ -60,15 +62,20 @@ impl Battle {
     fn skill_hit(&mut self, dmg: f32) {
         if let Some(e) = self.enemies.iter_mut().filter(|e| e.hp > 0.0)
             .min_by(|a, b| a.x.partial_cmp(&b.x).unwrap()) {
-            e.hp -= dmg; e.x += 0.8; if e.hp <= 0.0 { e.calmed = true; } } }
+            e.hp -= dmg * self.bonuses.skill_damage_mult;
+            e.x += 0.8 + self.bonuses.knockback_add;
+            if e.hp <= 0.0 { e.calmed = true; } } }
     pub fn tick(&mut self, dt: f32) {
         if self.finished { return; }
         let (dps, range, kb) = self.weapon.stats();
+        let dps = dps * self.bonuses.basic_dps_mult;
+        let kb = kb + self.bonuses.knockback_add;
         if let Some(e) = self.enemies.iter_mut().filter(|e| e.hp > 0.0 && e.x <= range)
             .min_by(|a, b| a.x.partial_cmp(&b.x).unwrap()) {
             e.hp -= dps * dt; e.x += kb * dt; if e.hp <= 0.0 { e.calmed = true; } }
-        for e in &mut self.enemies { if e.hp > 0.0 { e.x -= e.speed * dt;
-            if e.x <= 0.0 { self.base_hp -= 10.0 * dt; e.x = 0.0; } } }
+        for e in &mut self.enemies { if e.hp > 0.0 {
+            e.x -= e.speed * self.bonuses.enemy_speed_mult * dt;
+            if e.x <= 0.0 { self.base_hp -= 10.0 * self.bonuses.base_damage_mult * dt; e.x = 0.0; } } }
         if self.enemies.iter().all(|e| e.hp <= 0.0) { self.finished = true; self.won = true; }
         if self.base_hp <= 0.0 { self.finished = true; } }
 }
@@ -105,6 +112,20 @@ impl Battle {
         let mut b = Battle::chapter1(&mut rng);
         b.set_mode(ReleaseMode::Magazine { max_charges: 3 });
         assert!(matches!(b.channels[0].mode, ReleaseMode::Magazine { .. })); }
+    #[test] fn branch_bonus_applies_in_battle() {
+        let mut rng = Rng::new(3);
+        let mut plain = Battle::chapter1(&mut rng);
+        let mut boosted = Battle::chapter1(&mut rng);
+        boosted.bonuses = crate::skill_tree::branch_bonus(
+            &["sword_combo".into(), "sword_mastery".into()]);
+        for b in [&mut plain, &mut boosted] {
+            b.enemies[0].x = 2.0; b.enemies[0].hp = 1000.0;
+            for x in 0..5 { b.board.cells[x] = OrbColor::Fire; }
+            b.resolve_board(&mut rng); b.tick(1.0); }
+        assert!(boosted.enemies[0].hp < plain.enemies[0].hp,
+            "branch nodes must increase battle damage");
+        assert!(boosted.enemies[0].x > plain.enemies[0].x,
+            "mastery knockback pushes enemies back"); }
     #[test] fn equipped_weapon_gates_martial_skills() { let mut rng = Rng::new(3);
         let mut b = Battle::chapter1(&mut rng); // sword equipped
         assert!(b.can_use_skill("sword_art") && b.can_use_skill("cooking"));

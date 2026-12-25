@@ -1,0 +1,44 @@
+# Copy this file to .github/workflows/pages.yml in the repo root
+# (GitHub App cannot write workflow files), then enable
+# Settings -> Pages -> Source: GitHub Actions.
+# Builds the WASM trial and deploys web/dist to GitHub Pages.
+# NOTE: assets (glb/jpg/font) must exist in the repo under
+# game/crates/game-client/assets for the CI build; binary assets are
+# not pushed by the snapshot tool, so commit them once via git.
+name: Deploy WASM trial to Pages
+on:
+  push:
+    branches: [main]
+    paths: ['game/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - name: Install wasm-bindgen-cli (match Cargo.lock)
+        run: cargo install wasm-bindgen-cli --version 0.2.131 --locked
+      - name: Install binaryen (wasm-opt)
+        run: sudo apt-get update && sudo apt-get install -y binaryen
+      - name: Build trial
+        working-directory: game
+        run: bash web/build_wasm.sh
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: game/web/dist
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

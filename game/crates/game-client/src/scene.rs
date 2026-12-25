@@ -87,5 +87,7 @@ pub fn setup(mut commands: Commands, mut meshes: ResMut<Assets<Mesh>>,
     commands.entity(e).insert(PlayerMarker);
     commands.spawn((Text::new(""), Node { position_type: PositionType::Absolute,
         left: Val::Px(12.0), top: Val::Px(12.0), ..default() },
-        TextFont { font_size: FontSize::Px(20.0), ..default() }, HudText));
+        TextFont { font: bevy::text::FontSource::Handle(
+            assets.load("fonts/noto-sans-tc-subset.ttf")),
+            font_size: FontSize::Px(20.0), ..default() }, HudText));
 }

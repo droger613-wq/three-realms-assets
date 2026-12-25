@@ -85,3 +85,30 @@ never reaches zero, leaving/returning to the village is always free.
 
 ## 初始技能與進化（2026-12-25 定案）
 七屬性固定初始：火溫度調節、水儲水、木捆包、土捏陶、風疾風步行、光五感敏銳、暗操偶。各沿進化鏈升級成強魔法，初始能力保留不取代。武術只有體操起步，Lv3 進化體術，體術 Lv3 選一種武器專精（選後鎖定、不可重選），體術與武器各一種。
+
+## Skill UI + branch effects (2026-12-25)
+K or the top-right button opens the skill panel (mouse/touch, portrait
+near-full-width, landscape centered, scrollable): element evolution
+offers (initial -> next, ready/level requirement), martial path
+(gymnastics -> body art -> choose ONE weapon specialization, locked),
+martial exp upgrades, and all 15 skill trees with node states
+(unlocked/available/locked, cost, level); ,/. switch trees, Esc closes.
+Martial branch/mastery nodes now feed battle math via
+`skill_tree::branch_bonus` (skill damage, basic dps, knockback, enemy
+speed, base damage), snapshotted at battle start and refreshed on
+unlock. HUD/panel use a subset Noto Sans CJK TC font
+(assets/fonts, OFL) so zh-TW renders in WASM.
+
+## WASM trial build
+```bash
+rustup target add wasm32-unknown-unknown
+cargo install wasm-bindgen-cli --version 0.2.131 # match Cargo.lock
+bash web/build_wasm.sh        # -> web/dist (WebGL2, PWA shell + sw.js)
+python3 -m http.server --directory web/dist 8000
+```
+WebGL2 is the baseline (no WebGPU feature); canvas fits parent, so
+portrait phone / landscape desktop layouts both apply. Service worker
+runtime-caches wasm/js/assets for offline PWA play after first load.
+Only scene-loaded assets are copied into dist. Save/load (F5/F9) is
+native-filesystem only for now; web saves are a follow-up
+(localStorage/IndexedDB).

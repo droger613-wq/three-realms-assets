@@ -229,3 +229,84 @@ pub fn find_node(id:&str)->Option<(&'static SkillTree,&'static TreeNode)>{
    ("tree_light","keen_senses"),("tree_dark","puppet_play")] {
    assert_eq!(tree(tid).unwrap().nodes[0].id,root); }
   assert_eq!(find_node("fireball").unwrap().1.prereq, Some("temperature_control")); } }
+
+/// Combat bonuses granted by unlocked branch/mastery nodes. Element
+/// nodes grant skills (their power is the bonus); martial branch nodes
+/// have no skill of their own, so they feed these multipliers instead.
+/// Multipliers start at 1.0; knockback is additive.
+#[derive(Clone, Copy, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct BranchBonus {
+    pub skill_damage_mult: f32, pub basic_dps_mult: f32,
+    pub knockback_add: f32, pub enemy_speed_mult: f32,
+    pub base_damage_mult: f32,
+}
+impl Default for BranchBonus {
+    fn default() -> Self { Self { skill_damage_mult: 1.0, basic_dps_mult: 1.0,
+        knockback_add: 0.0, enemy_speed_mult: 1.0, base_damage_mult: 1.0 } }
+}
+/// (skill_dmg, basic_dps, knockback, enemy_speed, base_dmg) per node.
+/// Branch = +15-20% in its lane; mastery = +25% skill & basic.
+fn node_bonus(id: &str) -> Option<(f32, f32, f32, f32, f32)> {
+    Some(match id {
+        // Sword: combo chains, armor break, sword wave.
+        "sword_combo" => (1.15, 1.0, 0.0, 1.0, 1.0),
+        "sword_armor_break" => (1.0, 1.20, 0.0, 1.0, 1.0),
+        "sword_sword_wave" => (1.10, 1.0, 0.6, 1.0, 1.0),
+        // Bow: rapid fire, piercing, arrow rain.
+        "bow_rapid" => (1.0, 1.20, 0.0, 1.0, 1.0),
+        "bow_pierce" => (1.20, 1.0, 0.0, 1.0, 1.0),
+        "bow_arrow_rain" => (1.15, 1.0, 0.3, 1.0, 1.0),
+        // Hammer: quake knockback, shield break, spin.
+        "hammer_quake" => (1.0, 1.0, 0.8, 1.0, 1.0),
+        "hammer_shield_break" => (1.0, 1.20, 0.0, 1.0, 1.0),
+        "hammer_spin" => (1.15, 1.0, 0.3, 1.0, 1.0),
+        // Whip: bind slows, disarm weakens base damage, dance.
+        "whip_bind" => (1.0, 1.0, 0.0, 0.85, 1.0),
+        "whip_disarm" => (1.0, 1.0, 0.0, 1.0, 0.80),
+        "whip_dance" => (1.15, 1.0, 0.2, 1.0, 1.0),
+        // Spear: thrust, launch, phalanx defense.
+        "spear_thrust" => (1.0, 1.20, 0.0, 1.0, 1.0),
+        "spear_launch" => (1.0, 1.0, 0.9, 1.0, 1.0),
+        "spear_phalanx" => (1.0, 1.0, 0.0, 1.0, 0.80),
+        // Axe: cleave, spin, execute.
+        "axe_cleave" => (1.20, 1.0, 0.0, 1.0, 1.0),
+        "axe_spin" => (1.15, 1.0, 0.3, 1.0, 1.0),
+        "axe_execute" => (1.0, 1.25, 0.0, 1.0, 1.0),
+        // Staff: strike, ward defense, dance.
+        "staff_strike" => (1.0, 1.20, 0.0, 1.0, 1.0),
+        "staff_ward" => (1.0, 1.0, 0.0, 1.0, 0.80),
+        "staff_dance" => (1.15, 1.0, 0.2, 1.0, 1.0),
+        // Body: combo fists, dodge, qi.
+        "body_combo" => (1.0, 1.15, 0.0, 1.0, 1.0),
+        "body_dodge" => (1.0, 1.0, 0.0, 1.0, 0.85),
+        "body_qi" => (1.15, 1.0, 0.0, 1.0, 1.0),
+        _ if id.ends_with("_mastery") => (1.25, 1.25, 0.2, 1.0, 1.0),
+        _ => return None,
+    })
+}
+pub fn branch_bonus(unlocked: &[String]) -> BranchBonus {
+    let mut b = BranchBonus::default();
+    for id in unlocked {
+        if let Some((s, d, k, e, base)) = node_bonus(id) {
+            b.skill_damage_mult *= s; b.basic_dps_mult *= d;
+            b.knockback_add += k; b.enemy_speed_mult *= e;
+            b.base_damage_mult *= base;
+        }
+    }
+    b
+}
+#[cfg(test)] mod bonus_tests { use super::*;
+    #[test] fn branch_bonus_stacks() {
+        assert_eq!(branch_bonus(&[]), BranchBonus::default());
+        let b = branch_bonus(&["sword_combo".into(), "sword_armor_break".into(),
+            "sword_sword_wave".into(), "sword_mastery".into(),
+            "temperature_control".into()]); // element node: no multiplier
+        assert!((b.skill_damage_mult - 1.15 * 1.10 * 1.25).abs() < 0.001);
+        assert!((b.basic_dps_mult - 1.20 * 1.25).abs() < 0.001);
+        assert!((b.knockback_add - 0.8).abs() < 0.001);
+        let w = branch_bonus(&["whip_bind".into(), "whip_disarm".into()]);
+        assert!(w.enemy_speed_mult < 1.0 && w.base_damage_mult < 1.0);
+        // Every martial branch/mastery node has a defined bonus.
+        for t in SKILL_TREES.iter().filter(|t| t.kind == TreeKind::Martial) {
+            for node in t.nodes.iter().filter(|n| n.skill_id.is_none()) {
+                assert!(node_bonus(node.id).is_some(), "{}", node.id); } } } }

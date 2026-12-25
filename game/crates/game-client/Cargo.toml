@@ -9,9 +9,18 @@ bevy = { version = "=0.20.1", default-features = false, features = [
     "std", "async_executor", "bevy_asset", "bevy_log", "bevy_state",
     "bevy_window", "bevy_winit", "bevy_render", "bevy_core_pipeline",
     "bevy_pbr", "bevy_gltf", "scene", "bevy_text", "bevy_ui",
-    "bevy_sprite", "zstd_rust", "png", "jpeg", "x11", "multi_threaded", "tonemapping_luts",
+    "bevy_sprite", "bevy_ui_widgets", "picking", "ui_picking", "zstd_rust", "png", "jpeg", "tonemapping_luts",
 ] }
 serde.workspace = true
 serde_json.workspace = true
 game-core.workspace = true
 game-content.workspace = true
+
+# Native desktop windowing/threading; web uses WebGL2 (baseline, no WebGPU).
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+bevy = { version = "=0.20.1", default-features = false,
+    features = ["x11", "multi_threaded"] }
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+bevy = { version = "=0.20.1", default-features = false,
+    features = ["web", "webgl2"] }

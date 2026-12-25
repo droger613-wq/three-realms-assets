@@ -6,6 +6,9 @@ use crate::{battle::Battle, dialogue::Dialogue, dungeon::{Dungeon, DungeonEvent}
     skill::Skill, skill_catalog::SKILL_RECIPES, world::Village};
 use serde::{Deserialize, Serialize};
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum NodeStatus { Unlocked, Available, Locked }
+
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct GameState {
     pub village: Village, pub gather: GatherField, pub inventory: Inventory,
@@ -81,8 +84,10 @@ impl GameState {
             let d = self.dungeon.as_ref().unwrap();
             let (count, hp) = if boss { (3, 160.0) } else { (4, 50.0) };
             let lvl = d.enemy_level(boss);
-            self.battle = Some(Battle::encounter(&mut self.rng, count,
-                hp + lvl as f32 * 8.0, lvl, if boss { 150 } else { 45 }, boss));
+            let mut b = Battle::encounter(&mut self.rng, count,
+                hp + lvl as f32 * 8.0, lvl, if boss { 150 } else { 45 }, boss);
+            b.bonuses = crate::skill_tree::branch_bonus(&self.unlocked_nodes);
+            self.battle = Some(b);
             self.battle_from_dungeon = true;
         }
         Some(ev) }
@@ -100,7 +105,10 @@ impl GameState {
     pub fn accept_quest(&mut self, id: &str) -> bool {
         let ok = self.quests.iter_mut().find(|q| q.id == id).map(|q| q.accept()).unwrap_or(false);
         if ok && id == "main_ch1_unregistered" { self.start_battle(); } ok }
-    pub fn start_battle(&mut self) { self.battle = Some(Battle::chapter1(&mut self.rng)); }
+    pub fn start_battle(&mut self) {
+        let mut b = Battle::chapter1(&mut self.rng);
+        b.bonuses = crate::skill_tree::branch_bonus(&self.unlocked_nodes);
+        self.battle = Some(b); }
     pub fn tick_battle(&mut self, dt: f32) {
         if let Some(b) = &mut self.battle { b.tick(dt);
             if b.finished && b.won {
@@ -187,10 +195,51 @@ impl GameState {
         if self.martial_exp < node.cost { return false; }
         self.martial_exp -= node.cost;
         self.unlocked_nodes.push(node_id.to_string());
+        let bonus = crate::skill_tree::branch_bonus(&self.unlocked_nodes);
+        if let Some(b) = &mut self.battle { b.bonuses = bonus; }
         if let Some(skill) = node.skill_id {
             if !self.skills.iter().any(|s| s.id == skill) {
                 self.skills.push(Skill::new(skill)); } }
         true }
+
+    /// Next evolution step per element for UI: (element, from, to,
+    /// required level of `from`, ready). Elements at chain end omitted.
+    pub fn evolution_offers(&self) -> Vec<(crate::orb::OrbColor, &'static str, &'static str, u8, bool)> {
+        crate::orb::OrbColor::ALL.iter().filter_map(|e| {
+            let chain = crate::skill_catalog::evolution_chain(*e);
+            let stage = chain.iter().position(|id|
+                !self.skills.iter().any(|s| s.id == *id))?;
+            if stage == 0 { return None; }
+            let need = (stage as u8) * 2;
+            Some((*e, chain[stage - 1], chain[stage], need,
+                self.skill_level(chain[stage - 1]) >= need))
+        }).collect() }
+    pub fn can_evolve_martial(&self) -> bool {
+        self.skill_level("gymnastics") >= 3
+            && !self.skills.iter().any(|s| s.id == "body_art") }
+    pub fn can_choose_weapon(&self) -> bool {
+        self.chosen_weapon_art.is_none() && self.skill_level("body_art") >= 3 }
+    pub fn skill_level_of(&self, id: &str) -> u8 { self.skill_level(id) }
+    /// Node state for UI without mutating: unlocked / available /
+    /// locked (prereq, specialization, or martial exp short).
+    pub fn node_status(&self, node_id: &str) -> NodeStatus {
+        if self.unlocked_nodes.iter().any(|n| n == node_id) {
+            return NodeStatus::Unlocked; }
+        let Some((tree, node)) = crate::skill_tree::find_node(node_id)
+            else { return NodeStatus::Locked };
+        if tree.kind == crate::skill_tree::TreeKind::Martial && tree.id != "tree_body" {
+            let art = tree.id.trim_start_matches("tree_");
+            if self.chosen_weapon_art.as_deref()
+                != Some(&format!("{art}_art")) { return NodeStatus::Locked; } }
+        if let Some(pre) = node.prereq {
+            let pre_ok = if tree.kind == crate::skill_tree::TreeKind::Martial {
+                self.unlocked_nodes.iter().any(|n| n == pre)
+                    || self.skills.iter().any(|s| s.id == pre)
+            } else {
+                self.skills.iter().any(|s| s.id == pre && s.level >= 2) };
+            if !pre_ok { return NodeStatus::Locked; } }
+        if self.martial_exp < node.cost { return NodeStatus::Locked; }
+        NodeStatus::Available }
     /// Merge two skills at their catalog merge threshold (weak Lv2+,
     /// element by tier) into the evolved skill.
     pub fn merge_skills(&mut self, a: &str, b: &str) -> Option<String> {
@@ -285,6 +334,30 @@ impl GameState {
         assert!(!g.unlock_tree_node("sword_combo")); // already
         assert!(g.unlock_tree_node("sword_mastery"));
         assert!(!g.unlock_tree_node("bow_rapid")); } // other weapon locked
+    #[test] fn ui_queries_evolution_and_nodes() { let mut g = GameState::new_game(7);
+        let offers = g.evolution_offers();
+        assert_eq!(offers.len(), 7);
+        assert!(offers.iter().all(|o| !o.4 && o.3 == 2)); // Lv1 initials
+        g.skills.iter_mut().find(|s| s.id=="temperature_control").unwrap().gain(50);
+        let fire = g.evolution_offers().into_iter()
+            .find(|o| o.0 == crate::orb::OrbColor::Fire).unwrap();
+        assert_eq!((fire.1, fire.2, fire.4), ("temperature_control", "fireball", true));
+        assert_eq!(g.node_status("temperature_control"), NodeStatus::Available);
+        assert_eq!(g.node_status("fireball"), NodeStatus::Available);
+        assert_eq!(g.node_status("flame_arrow"), NodeStatus::Locked);
+        assert_eq!(g.node_status("sword_combo"), NodeStatus::Locked);
+        assert!(g.unlock_tree_node("temperature_control"));
+        assert_eq!(g.node_status("temperature_control"), NodeStatus::Unlocked);
+        assert!(!g.can_evolve_martial() && !g.can_choose_weapon());
+        // Battle snapshot carries branch bonuses.
+        g.martial_exp = 500;
+        for _ in 0..2 { assert!(g.upgrade_martial("gymnastics")); }
+        assert!(g.can_evolve_martial() && g.evolve_martial());
+        for _ in 0..2 { assert!(g.upgrade_martial("body_art")); }
+        assert!(g.can_choose_weapon() && g.choose_weapon_art("sword_art"));
+        assert!(g.unlock_tree_node("sword_combo"));
+        g.start_battle();
+        assert!(g.battle.as_ref().unwrap().bonuses.skill_damage_mult > 1.0); }
     #[test] fn save_roundtrip() { let g = GameState::new_game(7);
         let back = GameState::from_json(&g.to_json()).unwrap();
         assert_eq!(back.quests.len(), 3); assert_eq!(back.inventory.gold, 100); } }

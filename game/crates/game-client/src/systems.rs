@@ -3,7 +3,8 @@
 //! (accept main quest -> battle), Space release stored skills,
 //! R resolve orb board, M toggle ReleaseMode, F shop order/produce,
 //! Enter advance dialogue, F5 save, F9 load.
-use crate::{i18n::Locale, scene::{Game, HudText, MoveTarget, PlayerMarker}};
+use crate::{i18n::Locale, scene::{Game, HudText, MoveTarget, PlayerMarker},
+    skill_ui::SkillUi};
 use bevy::prelude::*;
 use game_core::{rune::ReleaseMode, save::SaveData};
 
@@ -11,7 +12,7 @@ use game_core::{rune::ReleaseMode, save::SaveData};
 
 pub fn gameplay(keys: Res<ButtonInput<KeyCode>>, mouse: Res<ButtonInput<MouseButton>>,
     windows: Query<&Window>, time: Res<Time>, mut game: ResMut<Game>,
-    mut target: ResMut<MoveTarget>) {
+    mut target: ResMut<MoveTarget>, skill_ui: Res<SkillUi>) {
     let dt = time.delta_secs().min(0.05);
     let (mut dx, mut dz) = (0.0, 0.0);
     if keys.pressed(KeyCode::KeyA) || keys.pressed(KeyCode::ArrowLeft) { dx -= 1.0; }
@@ -20,7 +21,7 @@ pub fn gameplay(keys: Res<ButtonInput<KeyCode>>, mouse: Res<ButtonInput<MouseBut
     if keys.pressed(KeyCode::KeyS) || keys.pressed(KeyCode::ArrowDown) { dz += 1.0; }
     if dx != 0.0 || dz != 0.0 { target.0 = None; game.0.village.move_player(dx, dz, dt); }
     // Click/tap-to-move: approximate isometric unprojection to ground plane.
-    if mouse.just_pressed(MouseButton::Left) {
+    if mouse.just_pressed(MouseButton::Left) && !skill_ui.open {
         if let Ok(w) = windows.single() { if let Some(c) = w.cursor_position() {
             let nx = c.x / w.width() - 0.5; let ny = c.y / w.height() - 0.5;
             target.0 = Some(Vec3::new((nx + ny) * 22.0, 0.0, (ny - nx) * 22.0)); } } }
@@ -61,8 +62,9 @@ pub fn gameplay(keys: Res<ButtonInput<KeyCode>>, mouse: Res<ButtonInput<MouseBut
     game.0.tick_battle(dt);
     if keys.just_pressed(KeyCode::F5) {
         let mut save = SaveData::new("player", 7); save.state = Some(game.0.clone());
-        let _ = std::fs::write("save.json", save.to_json()); println!("saved"); }
+        #[cfg(not(target_arch = "wasm32"))] { let _ = std::fs::write("save.json", save.to_json()); } println!("saved"); }
     if keys.just_pressed(KeyCode::F9) {
+        #[cfg(not(target_arch = "wasm32"))]
         if let Ok(s) = std::fs::read_to_string("save.json") {
             if let Ok(save) = SaveData::from_json(&s) {
                 if let Some(state) = save.state { game.0 = state; println!("loaded"); } } } }

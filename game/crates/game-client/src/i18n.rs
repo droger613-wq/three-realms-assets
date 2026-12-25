@@ -9,6 +9,7 @@ impl Locale {
         let table = serde_json::from_str(json).unwrap_or_default();
         Self { code: code.into(), table }
     }
+    pub fn has(&self, key: &str) -> bool { self.table.contains_key(key) }
     pub fn t<'a>(&'a self, key: &'a str) -> &'a str {
         self.table.get(key).map(|s| s.as_str()).unwrap_or(key)
     }
