@@ -13,6 +13,10 @@ pub struct GameState {
     pub evolution: EvolutionTree, pub battle: Option<Battle>,
     pub dialogue: Option<Dialogue>, pub flags: Vec<String>,
     pub progression: Progression, pub dungeon: Option<Dungeon>,
+    /// Shared martial exp pool from any-color orb clears; spend via
+    /// `upgrade_martial` on a chosen weapon art.
+    #[serde(default)] pub martial_exp: u32,
+    #[serde(default)] pub unlocked_nodes: Vec<String>,
     pub battle_from_dungeon: bool, pub departed: bool, pub rng: Rng,
 }
 impl GameState {
@@ -20,7 +24,7 @@ impl GameState {
         village: Village::miru(), gather: GatherField::starter(),
         inventory: Inventory { gold: 100, ..Default::default() },
         shop: Shop::default(), progression: Progression::default(),
-        dungeon: None, battle_from_dungeon: false, departed: false,
+        dungeon: None, battle_from_dungeon: false, departed: false, martial_exp: 0, unlocked_nodes: vec![],
         rng: Rng::new(seed),
         quests: vec![Quest::new("daily_gather_herb", QuestKind::Daily, 1),
             Quest::new("daily_calm_slime", QuestKind::Daily, 1),
@@ -31,7 +35,11 @@ impl GameState {
             Skill::new("water_jet"), Skill::new("stone_wall"),
             Skill::new("heal"), Skill::new("appraisal"),
             Skill::new("wind_step"),
-            Skill::new("body_art")], // basic skill: any-color exp
+            // All 8 basic martial arts owned from start (no element).
+            Skill::new("sword_art"), Skill::new("bow_art"),
+            Skill::new("hammer_art"), Skill::new("whip_art"),
+            Skill::new("spear_art"), Skill::new("axe_art"),
+            Skill::new("staff_art"), Skill::new("body_art")],
         evolution: EvolutionTree { discovered: vec![], recipes: SKILL_RECIPES.iter()
             .map(|(a, b, r)| Recipe { a: a.to_string(), b: b.to_string(),
                 result: r.to_string() }).collect() },
@@ -96,15 +104,14 @@ impl GameState {
     pub fn tick_battle(&mut self, dt: f32) {
         if let Some(b) = &mut self.battle { b.tick(dt);
             if b.finished && b.won {
-                // Element skills gain their color's exp; body art gains
-                // from every clear of any of the seven colors.
-                let (exp_by_color, body_exp) = (b.skill_exp, b.body_exp);
+                // Element skills gain their color's exp; martial arts
+                // share one pool fed by clears of any color.
+                let (exp_by_color, martial_exp) = (b.skill_exp, b.martial_exp);
+                self.martial_exp += martial_exp;
                 for s in &mut self.skills {
-                    match s.id.as_str() {
-                        "body_art" => s.gain(body_exp),
-                        id => if let Some(c) = crate::skill_catalog::skill_def(id)
-                            .and_then(|d| d.element) {
-                            s.gain(exp_by_color[c as usize]); } } }
+                    if let Some(c) = crate::skill_catalog::skill_def(&s.id)
+                        .and_then(|d| d.element) {
+                        s.gain(exp_by_color[c as usize]); } }
                 let (reward, src, boss) = (b.reward_exp, b.source_level, b.boss);
                 self.gain_exp(reward, src);
                 if self.battle_from_dungeon {
@@ -120,6 +127,37 @@ impl GameState {
                         self.dialogue = Some(Dialogue::hotspring_event()); }
                 }
                 self.battle = None; self.battle_from_dungeon = false; } } }
+    /// Spend shared martial exp on a chosen weapon art. Cost is the
+    /// exp needed for its next level; returns false if pool is short,
+    /// skill is not martial, or already max level.
+    pub fn upgrade_martial(&mut self, skill_id: &str) -> bool {
+        let is_martial = crate::skill_catalog::skill_def(skill_id)
+            .map_or(false, |d| d.weapon.is_some() && d.element.is_none());
+        if !is_martial { return false; }
+        let Some(s) = self.skills.iter_mut().find(|s| s.id == skill_id)
+            else { return false };
+        if s.level >= 9 { return false; }
+        let cost = crate::skill::exp_for_next(s.level) - s.exp.min(crate::skill::exp_for_next(s.level));
+        if self.martial_exp < cost { return false; }
+        self.martial_exp -= cost; s.gain(cost); true }
+    /// Unlock a skill-tree node. Martial nodes spend the shared exp
+    /// pool; element nodes require owning the prerequisite skill at
+    /// Lv2+ (roots free) and grant the node's skill.
+    pub fn unlock_tree_node(&mut self, node_id: &str) -> bool {
+        if self.unlocked_nodes.iter().any(|n| n == node_id) { return false; }
+        let Some((tree, node)) = crate::skill_tree::find_node(node_id) else { return false };
+        if let Some(pre) = node.prereq {
+            let pre_ok = self.unlocked_nodes.iter().any(|n| n == pre)
+                || self.skills.iter().any(|s| s.id == pre
+                    && (tree.kind == crate::skill_tree::TreeKind::Martial || s.level >= 2));
+            if !pre_ok { return false; } }
+        if self.martial_exp < node.cost { return false; }
+        self.martial_exp -= node.cost;
+        self.unlocked_nodes.push(node_id.to_string());
+        if let Some(skill) = node.skill_id {
+            if !self.skills.iter().any(|s| s.id == skill) {
+                self.skills.push(Skill::new(skill)); } }
+        true }
     /// Merge two Lv4+ skills into evolved skill (minimal evolution tree).
     pub fn merge_skills(&mut self, a: &str, b: &str) -> Option<String> {
         let ready = [a, b].iter().all(|id| self.skills.iter()
@@ -158,6 +196,29 @@ impl GameState {
     #[test] fn leave_village_anytime() { let mut g = GameState::new_game(7);
         g.leave_village(); assert!(g.departed);
         g.return_village(); assert!(!g.departed); }
+    #[test] fn martial_pool_choose_upgrade() { let mut g = GameState::new_game(7);
+        // All 8 martial arts owned at start, none elemental.
+        for id in ["sword_art","bow_art","hammer_art","whip_art","spear_art","axe_art","staff_art","body_art"] {
+            assert!(g.skills.iter().any(|s| s.id == id), "{id}"); }
+        assert!(!g.upgrade_martial("sword_art")); // empty pool
+        g.martial_exp = 100;
+        assert!(g.upgrade_martial("bow_art")); // player chooses bow
+        assert_eq!(g.skills.iter().find(|s| s.id=="bow_art").unwrap().level, 2);
+        assert_eq!(g.skills.iter().find(|s| s.id=="sword_art").unwrap().level, 1);
+        assert!(g.martial_exp < 100);
+        assert!(!g.upgrade_martial("fireball")); } // element skill not martial
+    #[test] fn skill_tree_unlocks() { let mut g = GameState::new_game(7);
+        assert!(!g.unlock_tree_node("sword_combo")); // pool empty
+        g.martial_exp = 200;
+        assert!(g.unlock_tree_node("sword_combo")); // branch off sword root
+        assert!(!g.unlock_tree_node("sword_combo")); // already unlocked
+        assert!(g.unlock_tree_node("sword_mastery")); // prereq combo met
+        assert!(!g.unlock_tree_node("bow_mastery")); // prereq rapid missing
+        // Element tree: root owned, next tier needs prereq Lv2.
+        assert!(!g.unlock_tree_node("flame_arrow"));
+        g.skills.iter_mut().find(|s| s.id=="fireball").unwrap().gain(50);
+        assert!(g.unlock_tree_node("flame_arrow"));
+        assert!(g.skills.iter().any(|s| s.id=="flame_arrow")); }
     #[test] fn save_roundtrip() { let g = GameState::new_game(7);
         let back = GameState::from_json(&g.to_json()).unwrap();
         assert_eq!(back.quests.len(), 3); assert_eq!(back.inventory.gold, 100); } }

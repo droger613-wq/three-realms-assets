@@ -1,9 +1,8 @@
-//! Skill catalog: 113 skills = 16 per orb element (Fire/Wood/Water/Earth/
-//! Light/Dark/Wind) + body art. Basic martial arts: exactly one
-//! representative weapon per attribute (fire sword, water bow, earth
-//! hammer, light spear, dark axe, wood staff, wind whip). Wind is the
-//! seventh orb color (cyan/teal). Body art is a basic skill (element
-//! None) gaining exp from any orb clear of any of the seven colors.
+//! Skill catalog: 113 skills = 15 per orb element x7 (105) + 8 basic
+//! martial arts. Martial arts have NO element: sword/bow/hammer/whip/
+//! spear/axe/staff/body arts are all owned from the start. Any orb
+//! clear of any color feeds one shared martial exp pool; the player
+//! chooses which weapon art to spend it on. Wind is seventh color.
 //! Names are i18n keys `skill.<id>`; display text lives in language files.
 use crate::{orb::OrbColor, weapon::WeaponKind};
 
@@ -132,15 +131,15 @@ pub const SKILL_CATALOG: &[SkillDef] = &[
     SkillDef { id: "storm_gathering", element: Some(OrbColor::Wind), tier: 5, effect: EffectKind::Control, power: 62.0, weapon: None, merge_threshold: 4 },
     SkillDef { id: "sky_prayer", element: Some(OrbColor::Wind), tier: 5, effect: EffectKind::Heal, power: 62.0, weapon: None, merge_threshold: 4 },
     SkillDef { id: "hurricane", element: Some(OrbColor::Wind), tier: 5, effect: EffectKind::Damage, power: 74.4, weapon: None, merge_threshold: 4 },
-    // Basic martial arts: one representative weapon per attribute.
-    SkillDef { id: "flame_sword", element: Some(OrbColor::Fire), tier: 1, effect: EffectKind::Damage, power: 16.0, weapon: Some(WeaponKind::Sword), merge_threshold: 4 },
-    SkillDef { id: "water_bow", element: Some(OrbColor::Water), tier: 1, effect: EffectKind::Damage, power: 14.0, weapon: Some(WeaponKind::Bow), merge_threshold: 4 },
-    SkillDef { id: "earth_hammer", element: Some(OrbColor::Earth), tier: 1, effect: EffectKind::Damage, power: 17.0, weapon: Some(WeaponKind::Hammer), merge_threshold: 4 },
-    SkillDef { id: "holy_spear", element: Some(OrbColor::Light), tier: 1, effect: EffectKind::Damage, power: 15.0, weapon: Some(WeaponKind::Spear), merge_threshold: 4 },
-    SkillDef { id: "dark_axe", element: Some(OrbColor::Dark), tier: 1, effect: EffectKind::Damage, power: 17.0, weapon: Some(WeaponKind::Axe), merge_threshold: 4 },
-    SkillDef { id: "wood_staff", element: Some(OrbColor::Wood), tier: 1, effect: EffectKind::Damage, power: 14.0, weapon: Some(WeaponKind::Staff), merge_threshold: 4 },
-    SkillDef { id: "wind_whip", element: Some(OrbColor::Wind), tier: 1, effect: EffectKind::Control, power: 14.0, weapon: Some(WeaponKind::Whip), merge_threshold: 4 },
-    // Body art: basic skill, any orb clear grants proficiency exp.
+    // Basic martial arts: no element, all owned from start, upgraded
+    // by spending the shared martial exp pool (any-color clears).
+    SkillDef { id: "sword_art", element: None, tier: 1, effect: EffectKind::Damage, power: 16.0, weapon: Some(WeaponKind::Sword), merge_threshold: 4 },
+    SkillDef { id: "bow_art", element: None, tier: 1, effect: EffectKind::Damage, power: 14.0, weapon: Some(WeaponKind::Bow), merge_threshold: 4 },
+    SkillDef { id: "hammer_art", element: None, tier: 1, effect: EffectKind::Damage, power: 17.0, weapon: Some(WeaponKind::Hammer), merge_threshold: 4 },
+    SkillDef { id: "whip_art", element: None, tier: 1, effect: EffectKind::Control, power: 14.0, weapon: Some(WeaponKind::Whip), merge_threshold: 4 },
+    SkillDef { id: "spear_art", element: None, tier: 1, effect: EffectKind::Damage, power: 15.0, weapon: Some(WeaponKind::Spear), merge_threshold: 4 },
+    SkillDef { id: "axe_art", element: None, tier: 1, effect: EffectKind::Damage, power: 17.0, weapon: Some(WeaponKind::Axe), merge_threshold: 4 },
+    SkillDef { id: "staff_art", element: None, tier: 1, effect: EffectKind::Damage, power: 14.0, weapon: Some(WeaponKind::Staff), merge_threshold: 4 },
     SkillDef { id: "body_art", element: None, tier: 1, effect: EffectKind::Damage, power: 12.0, weapon: Some(WeaponKind::Fist), merge_threshold: 4 },
 ];
 
@@ -168,13 +167,9 @@ pub fn skill_def(id: &str) -> Option<&'static SkillDef> {
 pub fn skills_of(element: OrbColor) -> impl Iterator<Item = &'static SkillDef> {
     SKILL_CATALOG.iter().filter(move |s| s.element == Some(element))
 }
-/// All basic martial skills (weapon-tagged): 7 elemental + body art.
+/// All 8 basic martial skills (weapon-tagged, element-free).
 pub fn martial_skills() -> impl Iterator<Item = &'static SkillDef> {
     SKILL_CATALOG.iter().filter(|s| s.weapon.is_some())
-}
-/// Representative martial weapon of an orb element, if any.
-pub fn martial_weapon(element: OrbColor) -> Option<WeaponKind> {
-    martial_skills().find(|s| s.element == Some(element)).and_then(|s| s.weapon)
 }
 /// Equipped weapon gates martial skills; non-weapon skills always usable.
 pub fn usable_with(skill: &SkillDef, equipped: WeaponKind) -> bool {
@@ -182,13 +177,13 @@ pub fn usable_with(skill: &SkillDef, equipped: WeaponKind) -> bool {
 }
 
 #[cfg(test)] mod tests { use super::*;
-    #[test] fn skills_sixteen_per_element_plus_body() {
+    #[test] fn skills_fifteen_per_element_plus_martial() {
         assert_eq!(SKILL_CATALOG.len(), 113);
         for e in OrbColor::ALL {
             let n = skills_of(e).count();
             assert!((15..=20).contains(&n), "{e:?} has {n}");
-            assert_eq!(n, 16); }
-        assert_eq!(SKILL_CATALOG.iter().filter(|s| s.element.is_none()).count(), 1);
+            assert_eq!(n, 15); }
+        assert_eq!(SKILL_CATALOG.iter().filter(|s| s.element.is_none()).count(), 8);
         let mut ids: Vec<_> = SKILL_CATALOG.iter().map(|s| s.id).collect();
         ids.sort(); ids.dedup(); assert_eq!(ids.len(), 113); }
     #[test] fn recipes_cross_element_each_element_twice() {
@@ -202,27 +197,12 @@ pub fn usable_with(skill: &SkillDef, equipped: WeaponKind) -> bool {
                 || skill_def(b).unwrap().element == Some(e)).count();
             assert!(n >= 2, "{e:?} in {n} recipes"); }
         assert!(SKILL_RECIPES.contains(&("cooking", "heal", "medicinal_food"))); }
-    #[test] fn martial_one_weapon_per_attribute() {
-        // Fire sword, water bow, earth hammer, light spear, dark axe, wood staff.
-        let expect = [(OrbColor::Fire, WeaponKind::Sword, "flame_sword"),
-            (OrbColor::Water, WeaponKind::Bow, "water_bow"),
-            (OrbColor::Earth, WeaponKind::Hammer, "earth_hammer"),
-            (OrbColor::Light, WeaponKind::Spear, "holy_spear"),
-            (OrbColor::Dark, WeaponKind::Axe, "dark_axe"),
-            (OrbColor::Wood, WeaponKind::Staff, "wood_staff"),
-            (OrbColor::Wind, WeaponKind::Whip, "wind_whip")];
-        for (e, w, id) in expect {
-            assert_eq!(martial_weapon(e), Some(w));
-            let d = skill_def(id).unwrap();
-            assert_eq!((d.element, d.weapon), (Some(e), Some(w))); }
-        // Exactly one martial skill per element, 8 martial total.
-        for e in OrbColor::ALL {
-            assert_eq!(martial_skills().filter(|s| s.element == Some(e)).count(), 1); }
-        assert_eq!(martial_skills().count(), 8);
-        // Body art alone has no orb element.
-        let d = skill_def("body_art").unwrap();
-        assert_eq!((d.element, d.weapon), (None, Some(WeaponKind::Fist)));
-        // Equipped weapon gates martial skills, not plain skills.
-        assert!(usable_with(skill_def("flame_sword").unwrap(), WeaponKind::Sword));
-        assert!(!usable_with(skill_def("flame_sword").unwrap(), WeaponKind::Bow));
-        assert!(usable_with(skill_def("cooking").unwrap(), WeaponKind::Bow)); } }
+    #[test] fn martial_arts_have_no_element() {
+        let ids: Vec<_> = martial_skills().map(|s| s.id).collect();
+        assert_eq!(ids, ["sword_art","bow_art","hammer_art","whip_art",
+            "spear_art","axe_art","staff_art","body_art"]);
+        assert!(martial_skills().all(|s| s.element.is_none() && s.weapon.is_some()));
+        assert!(usable_with(skill_def("sword_art").unwrap(), WeaponKind::Sword));
+        assert!(!usable_with(skill_def("sword_art").unwrap(), WeaponKind::Bow));
+        assert!(usable_with(skill_def("cooking").unwrap(), WeaponKind::Bow)); }
+}

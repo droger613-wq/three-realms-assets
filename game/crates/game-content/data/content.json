@@ -1088,9 +1088,9 @@
    "weapon": null
   },
   {
-   "id": "flame_sword",
-   "name_key": "skill.flame_sword",
-   "color": "Fire",
+   "id": "sword_art",
+   "name_key": "skill.sword_art",
+   "color": "None",
    "tier": 1,
    "effect": "Damage",
    "power": 16.0,
@@ -1098,9 +1098,9 @@
    "weapon": "sword"
   },
   {
-   "id": "water_bow",
-   "name_key": "skill.water_bow",
-   "color": "Water",
+   "id": "bow_art",
+   "name_key": "skill.bow_art",
+   "color": "None",
    "tier": 1,
    "effect": "Damage",
    "power": 14.0,
@@ -1108,9 +1108,9 @@
    "weapon": "bow"
   },
   {
-   "id": "earth_hammer",
-   "name_key": "skill.earth_hammer",
-   "color": "Earth",
+   "id": "hammer_art",
+   "name_key": "skill.hammer_art",
+   "color": "None",
    "tier": 1,
    "effect": "Damage",
    "power": 17.0,
@@ -1118,39 +1118,9 @@
    "weapon": "hammer"
   },
   {
-   "id": "holy_spear",
-   "name_key": "skill.holy_spear",
-   "color": "Light",
-   "tier": 1,
-   "effect": "Damage",
-   "power": 15.0,
-   "merge_threshold": 4,
-   "weapon": "spear"
-  },
-  {
-   "id": "dark_axe",
-   "name_key": "skill.dark_axe",
-   "color": "Dark",
-   "tier": 1,
-   "effect": "Damage",
-   "power": 17.0,
-   "merge_threshold": 4,
-   "weapon": "axe"
-  },
-  {
-   "id": "wood_staff",
-   "name_key": "skill.wood_staff",
-   "color": "Wood",
-   "tier": 1,
-   "effect": "Damage",
-   "power": 14.0,
-   "merge_threshold": 4,
-   "weapon": "staff"
-  },
-  {
-   "id": "wind_whip",
-   "name_key": "skill.wind_whip",
-   "color": "Wind",
+   "id": "whip_art",
+   "name_key": "skill.whip_art",
+   "color": "None",
    "tier": 1,
    "effect": "Control",
    "power": 14.0,
@@ -1158,9 +1128,39 @@
    "weapon": "whip"
   },
   {
+   "id": "spear_art",
+   "name_key": "skill.spear_art",
+   "color": "None",
+   "tier": 1,
+   "effect": "Damage",
+   "power": 15.0,
+   "merge_threshold": 4,
+   "weapon": "spear"
+  },
+  {
+   "id": "axe_art",
+   "name_key": "skill.axe_art",
+   "color": "None",
+   "tier": 1,
+   "effect": "Damage",
+   "power": 17.0,
+   "merge_threshold": 4,
+   "weapon": "axe"
+  },
+  {
+   "id": "staff_art",
+   "name_key": "skill.staff_art",
+   "color": "None",
+   "tier": 1,
+   "effect": "Damage",
+   "power": 14.0,
+   "merge_threshold": 4,
+   "weapon": "staff"
+  },
+  {
    "id": "body_art",
    "name_key": "skill.body_art",
-   "color": "Body",
+   "color": "None",
    "tier": 1,
    "effect": "Damage",
    "power": 12.0,
@@ -1322,6 +1322,968 @@
    "a": "breeze_blessing",
    "b": "herb_gathering",
    "result": "pollen_cyclone"
+  }
+ ],
+ "skill_trees": [
+  {
+   "id": "tree_sword",
+   "kind": "Martial",
+   "nodes": [
+    {
+     "id": "sword_art",
+     "skill_id": "sword_art",
+     "prereq": null,
+     "cost": 0
+    },
+    {
+     "id": "sword_combo",
+     "skill_id": null,
+     "prereq": "sword_art",
+     "cost": 30
+    },
+    {
+     "id": "sword_armor_break",
+     "skill_id": null,
+     "prereq": "sword_art",
+     "cost": 30
+    },
+    {
+     "id": "sword_sword_wave",
+     "skill_id": null,
+     "prereq": "sword_art",
+     "cost": 30
+    },
+    {
+     "id": "sword_mastery",
+     "skill_id": null,
+     "prereq": "sword_combo",
+     "cost": 80
+    }
+   ]
+  },
+  {
+   "id": "tree_bow",
+   "kind": "Martial",
+   "nodes": [
+    {
+     "id": "bow_art",
+     "skill_id": "bow_art",
+     "prereq": null,
+     "cost": 0
+    },
+    {
+     "id": "bow_rapid",
+     "skill_id": null,
+     "prereq": "bow_art",
+     "cost": 30
+    },
+    {
+     "id": "bow_pierce",
+     "skill_id": null,
+     "prereq": "bow_art",
+     "cost": 30
+    },
+    {
+     "id": "bow_arrow_rain",
+     "skill_id": null,
+     "prereq": "bow_art",
+     "cost": 30
+    },
+    {
+     "id": "bow_mastery",
+     "skill_id": null,
+     "prereq": "bow_rapid",
+     "cost": 80
+    }
+   ]
+  },
+  {
+   "id": "tree_hammer",
+   "kind": "Martial",
+   "nodes": [
+    {
+     "id": "hammer_art",
+     "skill_id": "hammer_art",
+     "prereq": null,
+     "cost": 0
+    },
+    {
+     "id": "hammer_quake",
+     "skill_id": null,
+     "prereq": "hammer_art",
+     "cost": 30
+    },
+    {
+     "id": "hammer_shield_break",
+     "skill_id": null,
+     "prereq": "hammer_art",
+     "cost": 30
+    },
+    {
+     "id": "hammer_spin",
+     "skill_id": null,
+     "prereq": "hammer_art",
+     "cost": 30
+    },
+    {
+     "id": "hammer_mastery",
+     "skill_id": null,
+     "prereq": "hammer_quake",
+     "cost": 80
+    }
+   ]
+  },
+  {
+   "id": "tree_whip",
+   "kind": "Martial",
+   "nodes": [
+    {
+     "id": "whip_art",
+     "skill_id": "whip_art",
+     "prereq": null,
+     "cost": 0
+    },
+    {
+     "id": "whip_bind",
+     "skill_id": null,
+     "prereq": "whip_art",
+     "cost": 30
+    },
+    {
+     "id": "whip_disarm",
+     "skill_id": null,
+     "prereq": "whip_art",
+     "cost": 30
+    },
+    {
+     "id": "whip_dance",
+     "skill_id": null,
+     "prereq": "whip_art",
+     "cost": 30
+    },
+    {
+     "id": "whip_mastery",
+     "skill_id": null,
+     "prereq": "whip_bind",
+     "cost": 80
+    }
+   ]
+  },
+  {
+   "id": "tree_spear",
+   "kind": "Martial",
+   "nodes": [
+    {
+     "id": "spear_art",
+     "skill_id": "spear_art",
+     "prereq": null,
+     "cost": 0
+    },
+    {
+     "id": "spear_thrust",
+     "skill_id": null,
+     "prereq": "spear_art",
+     "cost": 30
+    },
+    {
+     "id": "spear_launch",
+     "skill_id": null,
+     "prereq": "spear_art",
+     "cost": 30
+    },
+    {
+     "id": "spear_phalanx",
+     "skill_id": null,
+     "prereq": "spear_art",
+     "cost": 30
+    },
+    {
+     "id": "spear_mastery",
+     "skill_id": null,
+     "prereq": "spear_thrust",
+     "cost": 80
+    }
+   ]
+  },
+  {
+   "id": "tree_axe",
+   "kind": "Martial",
+   "nodes": [
+    {
+     "id": "axe_art",
+     "skill_id": "axe_art",
+     "prereq": null,
+     "cost": 0
+    },
+    {
+     "id": "axe_cleave",
+     "skill_id": null,
+     "prereq": "axe_art",
+     "cost": 30
+    },
+    {
+     "id": "axe_spin",
+     "skill_id": null,
+     "prereq": "axe_art",
+     "cost": 30
+    },
+    {
+     "id": "axe_execute",
+     "skill_id": null,
+     "prereq": "axe_art",
+     "cost": 30
+    },
+    {
+     "id": "axe_mastery",
+     "skill_id": null,
+     "prereq": "axe_cleave",
+     "cost": 80
+    }
+   ]
+  },
+  {
+   "id": "tree_staff",
+   "kind": "Martial",
+   "nodes": [
+    {
+     "id": "staff_art",
+     "skill_id": "staff_art",
+     "prereq": null,
+     "cost": 0
+    },
+    {
+     "id": "staff_strike",
+     "skill_id": null,
+     "prereq": "staff_art",
+     "cost": 30
+    },
+    {
+     "id": "staff_ward",
+     "skill_id": null,
+     "prereq": "staff_art",
+     "cost": 30
+    },
+    {
+     "id": "staff_dance",
+     "skill_id": null,
+     "prereq": "staff_art",
+     "cost": 30
+    },
+    {
+     "id": "staff_mastery",
+     "skill_id": null,
+     "prereq": "staff_strike",
+     "cost": 80
+    }
+   ]
+  },
+  {
+   "id": "tree_body",
+   "kind": "Martial",
+   "nodes": [
+    {
+     "id": "body_art",
+     "skill_id": "body_art",
+     "prereq": null,
+     "cost": 0
+    },
+    {
+     "id": "body_combo",
+     "skill_id": null,
+     "prereq": "body_art",
+     "cost": 30
+    },
+    {
+     "id": "body_dodge",
+     "skill_id": null,
+     "prereq": "body_art",
+     "cost": 30
+    },
+    {
+     "id": "body_qi",
+     "skill_id": null,
+     "prereq": "body_art",
+     "cost": 30
+    },
+    {
+     "id": "body_mastery",
+     "skill_id": null,
+     "prereq": "body_combo",
+     "cost": 80
+    }
+   ]
+  },
+  {
+   "id": "tree_fire",
+   "kind": "Element",
+   "nodes": [
+    {
+     "id": "fireball",
+     "skill_id": "fireball",
+     "prereq": null,
+     "cost": 0
+    },
+    {
+     "id": "temperature_control",
+     "skill_id": "temperature_control",
+     "prereq": null,
+     "cost": 0
+    },
+    {
+     "id": "ember_spark",
+     "skill_id": "ember_spark",
+     "prereq": null,
+     "cost": 0
+    },
+    {
+     "id": "flame_arrow",
+     "skill_id": "flame_arrow",
+     "prereq": "fireball",
+     "cost": 0
+    },
+    {
+     "id": "forge_heat",
+     "skill_id": "forge_heat",
+     "prereq": "temperature_control",
+     "cost": 0
+    },
+    {
+     "id": "burn_ward",
+     "skill_id": "burn_ward",
+     "prereq": "ember_spark",
+     "cost": 0
+    },
+    {
+     "id": "explosion_spark",
+     "skill_id": "explosion_spark",
+     "prereq": "flame_arrow",
+     "cost": 0
+    },
+    {
+     "id": "flame_shield",
+     "skill_id": "flame_shield",
+     "prereq": "forge_heat",
+     "cost": 0
+    },
+    {
+     "id": "campfire_blessing",
+     "skill_id": "campfire_blessing",
+     "prereq": "burn_ward",
+     "cost": 0
+    },
+    {
+     "id": "magma_fist",
+     "skill_id": "magma_fist",
+     "prereq": "explosion_spark",
+     "cost": 0
+    },
+    {
+     "id": "weakness_sight",
+     "skill_id": "weakness_sight",
+     "prereq": "flame_shield",
+     "cost": 0
+    },
+    {
+     "id": "meteor_shower",
+     "skill_id": "meteor_shower",
+     "prereq": "campfire_blessing",
+     "cost": 0
+    },
+    {
+     "id": "phoenix_feather",
+     "skill_id": "phoenix_feather",
+     "prereq": "magma_fist",
+     "cost": 0
+    },
+    {
+     "id": "dragon_breath",
+     "skill_id": "dragon_breath",
+     "prereq": "weakness_sight",
+     "cost": 0
+    },
+    {
+     "id": "inferno_wave",
+     "skill_id": "inferno_wave",
+     "prereq": "meteor_shower",
+     "cost": 0
+    }
+   ]
+  },
+  {
+   "id": "tree_wood",
+   "kind": "Element",
+   "nodes": [
+    {
+     "id": "cooking",
+     "skill_id": "cooking",
+     "prereq": null,
+     "cost": 0
+    },
+    {
+     "id": "scent_mask",
+     "skill_id": "scent_mask",
+     "prereq": null,
+     "cost": 0
+    },
+    {
+     "id": "herb_gathering",
+     "skill_id": "herb_gathering",
+     "prereq": null,
+     "cost": 0
+    },
+    {
+     "id": "vine_bind",
+     "skill_id": "vine_bind",
+     "prereq": "cooking",
+     "cost": 0
+    },
+    {
+     "id": "seed_shot",
+     "skill_id": "seed_shot",
+     "prereq": "scent_mask",
+     "cost": 0
+    },
+    {
+     "id": "thorn_armor",
+     "skill_id": "thorn_armor",
+     "prereq": "herb_gathering",
+     "cost": 0
+    },
+    {
+     "id": "poison_spore",
+     "skill_id": "poison_spore",
+     "prereq": "vine_bind",
+     "cost": 0
+    },
+    {
+     "id": "beast_calming",
+     "skill_id": "beast_calming",
+     "prereq": "seed_shot",
+     "cost": 0
+    },
+    {
+     "id": "bamboo_spear",
+     "skill_id": "bamboo_spear",
+     "prereq": "thorn_armor",
+     "cost": 0
+    },
+    {
+     "id": "flower_fragrance",
+     "skill_id": "flower_fragrance",
+     "prereq": "poison_spore",
+     "cost": 0
+    },
+    {
+     "id": "growth_blessing",
+     "skill_id": "growth_blessing",
+     "prereq": "beast_calming",
+     "cost": 0
+    },
+    {
+     "id": "forest_healing",
+     "skill_id": "forest_healing",
+     "prereq": "bamboo_spear",
+     "cost": 0
+    },
+    {
+     "id": "medicinal_food",
+     "skill_id": "medicinal_food",
+     "prereq": "flower_fragrance",
+     "cost": 0
+    },
+    {
+     "id": "tree_guardian",
+     "skill_id": "tree_guardian",
+     "prereq": "growth_blessing",
+     "cost": 0
+    },
+    {
+     "id": "world_tree_prayer",
+     "skill_id": "world_tree_prayer",
+     "prereq": "forest_healing",
+     "cost": 0
+    }
+   ]
+  },
+  {
+   "id": "tree_water",
+   "kind": "Element",
+   "nodes": [
+    {
+     "id": "water_jet",
+     "skill_id": "water_jet",
+     "prereq": null,
+     "cost": 0
+    },
+    {
+     "id": "healing_spring",
+     "skill_id": "healing_spring",
+     "prereq": null,
+     "cost": 0
+    },
+    {
+     "id": "ice_shard",
+     "skill_id": "ice_shard",
+     "prereq": null,
+     "cost": 0
+    },
+    {
+     "id": "rain_blessing",
+     "skill_id": "rain_blessing",
+     "prereq": "water_jet",
+     "cost": 0
+    },
+    {
+     "id": "mist_veil",
+     "skill_id": "mist_veil",
+     "prereq": "healing_spring",
+     "cost": 0
+    },
+    {
+     "id": "purification",
+     "skill_id": "purification",
+     "prereq": "ice_shard",
+     "cost": 0
+    },
+    {
+     "id": "fishing_luck",
+     "skill_id": "fishing_luck",
+     "prereq": "rain_blessing",
+     "cost": 0
+    },
+    {
+     "id": "frost_bind",
+     "skill_id": "frost_bind",
+     "prereq": "mist_veil",
+     "cost": 0
+    },
+    {
+     "id": "water_shield",
+     "skill_id": "water_shield",
+     "prereq": "purification",
+     "cost": 0
+    },
+    {
+     "id": "river_current",
+     "skill_id": "river_current",
+     "prereq": "fishing_luck",
+     "cost": 0
+    },
+    {
+     "id": "steam_burst",
+     "skill_id": "steam_burst",
+     "prereq": "frost_bind",
+     "cost": 0
+    },
+    {
+     "id": "hot_spring_therapy",
+     "skill_id": "hot_spring_therapy",
+     "prereq": "water_shield",
+     "cost": 0
+    },
+    {
+     "id": "tidal_wave",
+     "skill_id": "tidal_wave",
+     "prereq": "river_current",
+     "cost": 0
+    },
+    {
+     "id": "blizzard",
+     "skill_id": "blizzard",
+     "prereq": "steam_burst",
+     "cost": 0
+    },
+    {
+     "id": "ocean_prayer",
+     "skill_id": "ocean_prayer",
+     "prereq": "hot_spring_therapy",
+     "cost": 0
+    }
+   ]
+  },
+  {
+   "id": "tree_earth",
+   "kind": "Element",
+   "nodes": [
+    {
+     "id": "stone_wall",
+     "skill_id": "stone_wall",
+     "prereq": null,
+     "cost": 0
+    },
+    {
+     "id": "material_analysis",
+     "skill_id": "material_analysis",
+     "prereq": null,
+     "cost": 0
+    },
+    {
+     "id": "rock_throw",
+     "skill_id": "rock_throw",
+     "prereq": null,
+     "cost": 0
+    },
+    {
+     "id": "mining_sense",
+     "skill_id": "mining_sense",
+     "prereq": "stone_wall",
+     "cost": 0
+    },
+    {
+     "id": "earth_shield",
+     "skill_id": "earth_shield",
+     "prereq": "material_analysis",
+     "cost": 0
+    },
+    {
+     "id": "clay_golem",
+     "skill_id": "clay_golem",
+     "prereq": "rock_throw",
+     "cost": 0
+    },
+    {
+     "id": "harvest_blessing",
+     "skill_id": "harvest_blessing",
+     "prereq": "mining_sense",
+     "cost": 0
+    },
+    {
+     "id": "sandstorm",
+     "skill_id": "sandstorm",
+     "prereq": "earth_shield",
+     "cost": 0
+    },
+    {
+     "id": "crystal_spike",
+     "skill_id": "crystal_spike",
+     "prereq": "clay_golem",
+     "cost": 0
+    },
+    {
+     "id": "foundation_building",
+     "skill_id": "foundation_building",
+     "prereq": "harvest_blessing",
+     "cost": 0
+    },
+    {
+     "id": "gravity_press",
+     "skill_id": "gravity_press",
+     "prereq": "sandstorm",
+     "cost": 0
+    },
+    {
+     "id": "gem_appraisal",
+     "skill_id": "gem_appraisal",
+     "prereq": "crystal_spike",
+     "cost": 0
+    },
+    {
+     "id": "earthquake",
+     "skill_id": "earthquake",
+     "prereq": "foundation_building",
+     "cost": 0
+    },
+    {
+     "id": "mountain_guardian",
+     "skill_id": "mountain_guardian",
+     "prereq": "gravity_press",
+     "cost": 0
+    },
+    {
+     "id": "terraforming",
+     "skill_id": "terraforming",
+     "prereq": "gem_appraisal",
+     "cost": 0
+    }
+   ]
+  },
+  {
+   "id": "tree_light",
+   "kind": "Element",
+   "nodes": [
+    {
+     "id": "heal",
+     "skill_id": "heal",
+     "prereq": null,
+     "cost": 0
+    },
+    {
+     "id": "calm_aura",
+     "skill_id": "calm_aura",
+     "prereq": null,
+     "cost": 0
+    },
+    {
+     "id": "light_arrow",
+     "skill_id": "light_arrow",
+     "prereq": null,
+     "cost": 0
+    },
+    {
+     "id": "blessing",
+     "skill_id": "blessing",
+     "prereq": "heal",
+     "cost": 0
+    },
+    {
+     "id": "holy_shield",
+     "skill_id": "holy_shield",
+     "prereq": "calm_aura",
+     "cost": 0
+    },
+    {
+     "id": "sunbeam",
+     "skill_id": "sunbeam",
+     "prereq": "light_arrow",
+     "cost": 0
+    },
+    {
+     "id": "truth_sight",
+     "skill_id": "truth_sight",
+     "prereq": "blessing",
+     "cost": 0
+    },
+    {
+     "id": "festival_light",
+     "skill_id": "festival_light",
+     "prereq": "holy_shield",
+     "cost": 0
+    },
+    {
+     "id": "holy_purification",
+     "skill_id": "holy_purification",
+     "prereq": "sunbeam",
+     "cost": 0
+    },
+    {
+     "id": "angel_wings",
+     "skill_id": "angel_wings",
+     "prereq": "truth_sight",
+     "cost": 0
+    },
+    {
+     "id": "barrier_of_dawn",
+     "skill_id": "barrier_of_dawn",
+     "prereq": "festival_light",
+     "cost": 0
+    },
+    {
+     "id": "miracle_feast",
+     "skill_id": "miracle_feast",
+     "prereq": "holy_purification",
+     "cost": 0
+    },
+    {
+     "id": "resurrection_light",
+     "skill_id": "resurrection_light",
+     "prereq": "angel_wings",
+     "cost": 0
+    },
+    {
+     "id": "goddess_prayer",
+     "skill_id": "goddess_prayer",
+     "prereq": "barrier_of_dawn",
+     "cost": 0
+    },
+    {
+     "id": "balance_scale",
+     "skill_id": "balance_scale",
+     "prereq": "miracle_feast",
+     "cost": 0
+    }
+   ]
+  },
+  {
+   "id": "tree_dark",
+   "kind": "Element",
+   "nodes": [
+    {
+     "id": "appraisal",
+     "skill_id": "appraisal",
+     "prereq": null,
+     "cost": 0
+    },
+    {
+     "id": "night_vision",
+     "skill_id": "night_vision",
+     "prereq": null,
+     "cost": 0
+    },
+    {
+     "id": "shadow_step",
+     "skill_id": "shadow_step",
+     "prereq": null,
+     "cost": 0
+    },
+    {
+     "id": "shadow_bolt",
+     "skill_id": "shadow_bolt",
+     "prereq": "appraisal",
+     "cost": 0
+    },
+    {
+     "id": "curse_weaken",
+     "skill_id": "curse_weaken",
+     "prereq": "night_vision",
+     "cost": 0
+    },
+    {
+     "id": "sleep_mist",
+     "skill_id": "sleep_mist",
+     "prereq": "shadow_step",
+     "cost": 0
+    },
+    {
+     "id": "stealth",
+     "skill_id": "stealth",
+     "prereq": "shadow_bolt",
+     "cost": 0
+    },
+    {
+     "id": "fear_aura",
+     "skill_id": "fear_aura",
+     "prereq": "curse_weaken",
+     "cost": 0
+    },
+    {
+     "id": "monster_taming",
+     "skill_id": "monster_taming",
+     "prereq": "sleep_mist",
+     "cost": 0
+    },
+    {
+     "id": "soul_drain",
+     "skill_id": "soul_drain",
+     "prereq": "stealth",
+     "cost": 0
+    },
+    {
+     "id": "devour",
+     "skill_id": "devour",
+     "prereq": "fear_aura",
+     "cost": 0
+    },
+    {
+     "id": "naming_blessing",
+     "skill_id": "naming_blessing",
+     "prereq": "monster_taming",
+     "cost": 0
+    },
+    {
+     "id": "moonlight_veil",
+     "skill_id": "moonlight_veil",
+     "prereq": "soul_drain",
+     "cost": 0
+    },
+    {
+     "id": "void_rift",
+     "skill_id": "void_rift",
+     "prereq": "devour",
+     "cost": 0
+    },
+    {
+     "id": "eclipse",
+     "skill_id": "eclipse",
+     "prereq": "naming_blessing",
+     "cost": 0
+    }
+   ]
+  },
+  {
+   "id": "tree_wind",
+   "kind": "Element",
+   "nodes": [
+    {
+     "id": "wind_step",
+     "skill_id": "wind_step",
+     "prereq": null,
+     "cost": 0
+    },
+    {
+     "id": "breeze_blessing",
+     "skill_id": "breeze_blessing",
+     "prereq": null,
+     "cost": 0
+    },
+    {
+     "id": "wind_blade",
+     "skill_id": "wind_blade",
+     "prereq": null,
+     "cost": 0
+    },
+    {
+     "id": "updraft",
+     "skill_id": "updraft",
+     "prereq": "wind_step",
+     "cost": 0
+    },
+    {
+     "id": "tailwind",
+     "skill_id": "tailwind",
+     "prereq": "breeze_blessing",
+     "cost": 0
+    },
+    {
+     "id": "wind_barrier",
+     "skill_id": "wind_barrier",
+     "prereq": "wind_blade",
+     "cost": 0
+    },
+    {
+     "id": "pollen_cyclone",
+     "skill_id": "pollen_cyclone",
+     "prereq": "updraft",
+     "cost": 0
+    },
+    {
+     "id": "feather_fall",
+     "skill_id": "feather_fall",
+     "prereq": "tailwind",
+     "cost": 0
+    },
+    {
+     "id": "dandelion_seeds",
+     "skill_id": "dandelion_seeds",
+     "prereq": "wind_barrier",
+     "cost": 0
+    },
+    {
+     "id": "tornado",
+     "skill_id": "tornado",
+     "prereq": "pollen_cyclone",
+     "cost": 0
+    },
+    {
+     "id": "flight",
+     "skill_id": "flight",
+     "prereq": "feather_fall",
+     "cost": 0
+    },
+    {
+     "id": "wind_message",
+     "skill_id": "wind_message",
+     "prereq": "dandelion_seeds",
+     "cost": 0
+    },
+    {
+     "id": "storm_gathering",
+     "skill_id": "storm_gathering",
+     "prereq": "tornado",
+     "cost": 0
+    },
+    {
+     "id": "sky_prayer",
+     "skill_id": "sky_prayer",
+     "prereq": "flight",
+     "cost": 0
+    },
+    {
+     "id": "hurricane",
+     "skill_id": "hurricane",
+     "prereq": "wind_message",
+     "cost": 0
+    }
+   ]
   }
  ]
 }

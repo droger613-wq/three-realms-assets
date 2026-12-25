@@ -13,8 +13,9 @@ pub struct Enemy { pub id: String, pub x: f32, pub hp: f32, pub speed: f32, pub 
 pub struct Battle { pub board: Board, pub channels: Vec<RuneChannel>,
     pub enemies: Vec<Enemy>, pub weapon: WeaponKind, pub base_hp: f32,
     pub skill_exp: [u32; OrbColor::COUNT],
-    /// Body-art proficiency exp: any orb clear of any color feeds it.
-    #[serde(default)] pub body_exp: u32,
+    /// Shared martial exp pool: any orb clear of any color feeds it;
+    /// player later chooses which weapon art to spend it on.
+    #[serde(default, alias = "body_exp")] pub martial_exp: u32,
     pub finished: bool, pub won: bool,
     pub reward_exp: u32, pub source_level: u32, pub boss: bool }
 impl Battle {
@@ -28,7 +29,7 @@ impl Battle {
             id: format!("{}{i}", if boss { "boss" } else { "slime" }),
             x: 10.0 + i as f32 * 3.0, hp, speed: 0.5, calmed: false }).collect(),
         weapon: WeaponKind::Sword, base_hp: 100.0, skill_exp: [0; OrbColor::COUNT],
-        body_exp: 0,
+        martial_exp: 0,
         finished: false, won: false, reward_exp, source_level, boss } }
     /// Equip a basic weapon: sets basic-attack baseline and usable martial skills.
     pub fn equip_weapon(&mut self, weapon: WeaponKind) { self.weapon = weapon; }
@@ -50,7 +51,7 @@ impl Battle {
             let n = r.counts[*color as usize]; cleared += n;
             self.skill_exp[i] += n; fires += self.channels[i].feed(n); }
         // Body art is basic: any connected clear, any color, grants exp.
-        self.body_exp += cleared;
+        self.martial_exp += cleared;
         for _ in 0..fires { self.skill_hit(25.0); } fires }
     pub fn release_stored(&mut self) -> u32 { let mut total = 0;
         for i in 0..self.channels.len() { let c = self.channels[i].release();
@@ -90,27 +91,26 @@ impl Battle {
         b.resolve_board(&mut rng);
         assert!(b.skill_exp[OrbColor::Earth as usize] >= 3);
         assert!(b.skill_exp[OrbColor::Dark as usize] >= 3); }
-    #[test] fn body_art_exp_any_color_including_wind() {
+    #[test] fn martial_exp_any_color_including_wind() {
         let mut rng = Rng::new(3); let mut b = Battle::chapter1(&mut rng);
-        // Dark-only clear feeds body art; wind clear feeds wind channel
-        // and body art too (any of the seven colors counts).
+        // Dark-only and wind clears both feed the shared martial pool.
         for x in 0..3 { b.board.cells[x] = OrbColor::Dark; }
         b.resolve_board(&mut rng);
-        assert!(b.body_exp >= 3);
+        assert!(b.martial_exp >= 3);
         for x in 0..3 { b.board.cells[x] = OrbColor::Wind; }
         b.resolve_board(&mut rng);
         assert!(b.skill_exp[OrbColor::Wind as usize] >= 3);
-        assert!(b.body_exp >= 6); }
+        assert!(b.martial_exp >= 6); }
     #[test] fn magazine_toggle() { let mut rng = Rng::new(3);
         let mut b = Battle::chapter1(&mut rng);
         b.set_mode(ReleaseMode::Magazine { max_charges: 3 });
         assert!(matches!(b.channels[0].mode, ReleaseMode::Magazine { .. })); }
     #[test] fn equipped_weapon_gates_martial_skills() { let mut rng = Rng::new(3);
         let mut b = Battle::chapter1(&mut rng); // sword equipped
-        assert!(b.can_use_skill("flame_sword") && b.can_use_skill("cooking"));
-        assert!(!b.can_use_skill("water_bow")); // water bow martial skill
-        assert_eq!(b.martial_skill_power("water_bow"), None);
-        assert!(b.martial_skill_power("flame_sword").unwrap() > 16.0);
+        assert!(b.can_use_skill("sword_art") && b.can_use_skill("cooking"));
+        assert!(!b.can_use_skill("bow_art")); // bow art needs a bow
+        assert_eq!(b.martial_skill_power("bow_art"), None);
+        assert!(b.martial_skill_power("sword_art").unwrap() > 16.0);
         b.equip_weapon(WeaponKind::Whip);
-        assert!(b.can_use_skill("wind_whip") && !b.can_use_skill("flame_sword"));
+        assert!(b.can_use_skill("whip_art") && !b.can_use_skill("sword_art"));
         assert_eq!(b.weapon.stats(), WeaponKind::Whip.stats()); } }

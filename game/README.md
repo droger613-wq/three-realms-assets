@@ -56,17 +56,18 @@ board with seven colors can be dead
 start match-free with a possible move.
 
 Skill catalog (`game-core::skill_catalog`, mirrored in game-content
-`content.json`): 113 skills, 16 per orb element (x7) plus body art, each with tier 1-5, effect (damage/heal/shield/control/buff), power,
-and merge proficiency threshold (Lv4); names via i18n `skill.<id>`
-(zh-TW filled). Basic martial arts: exactly one representative weapon
-per attribute -- fire sword, water bow, earth hammer, light spear, dark
-axe, wood staff, wind whip. Body art is a basic skill everyone starts
-with: any orb clear of any of the seven colors grants it exp. The
-equipped weapon sets the basic-attack baseline (dps/range/knockback) and
-gates martial skills (matching weapon +20% power, wrong weapon unusable,
-plain skills always usable). 13 cross-element merge recipes (each
-element in at least two, e.g. cooking + heal = medicinal food);
-level-up 1-of-3 draws from the whole catalog minus owned skills.
+`content.json`): 113 skills = 15 per orb element (x7 = 105) plus 8 basic
+martial arts. Martial arts (sword/bow/hammer/whip/spear/axe/staff/body)
+have NO element and are all owned from the start: any orb clear of any
+color feeds one shared martial exp pool, and the player chooses which
+weapon art to spend it on (`GameState::upgrade_martial`). Equipped weapon
+still gates martial use (matching +20% power, wrong weapon unusable,
+plain skills always usable). 13 cross-element merge recipes; level-up
+1-of-3 draws from catalog minus owned. Skill trees: 15 trees in
+`game-core::skill_tree` -- 8 weapon trees (root + 3 branches + mastery,
+spend martial pool) and 7 element trees (15 skills, prerequisite
+unlock at Lv2+); mirrored in content.json `skill_trees`, node names
+i18n `tree.<id>`.
 
 ## Dungeon + leveling
 
