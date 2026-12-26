@@ -8,16 +8,18 @@ pub enum Clip {
     Idle,
     Walk,
     March,
+    Waddle,
     Slice,
     Shoot,
     Cast,
     Cheer,
 }
 impl Clip {
-    const ALL: [Self; 7] = [
+    const ALL: [Self; 8] = [
         Self::Idle,
         Self::Walk,
         Self::March,
+        Self::Waddle,
         Self::Slice,
         Self::Shoot,
         Self::Cast,
@@ -29,6 +31,7 @@ impl Clip {
             Self::Idle => "Idle",
             Self::Walk => "Running_A",
             Self::March => "Walking_D_Skeletons",
+            Self::Waddle => "Walk",
             Self::Slice => "1H_Melee_Attack_Slice_Horizontal",
             Self::Shoot => "2H_Ranged_Shoot",
             Self::Cast => "Spellcast_Shoot",

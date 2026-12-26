@@ -63,6 +63,8 @@ pub struct Loadout {
 pub struct EncounterDef {
     pub count: usize,
     pub hp: f32,
+    /// The last enemy to arrive can be a tougher leader.
+    pub leader_hp: Option<f32>,
     pub source_level: u32,
     pub reward_exp: u32,
     pub boss: bool,
@@ -72,7 +74,8 @@ impl EncounterDef {
     /// Chapter 1 teaches with four colours.
     pub const CHAPTER1: Self = Self {
         count: 5,
-        hp: 70.0,
+        hp: 60.0,
+        leader_hp: Some(110.0),
         source_level: 3,
         reward_exp: 60,
         boss: false,
@@ -83,6 +86,7 @@ impl EncounterDef {
         Self {
             count,
             hp: hp + level as f32 * 8.0,
+            leader_hp: None,
             source_level: level,
             reward_exp: if boss { 150 } else { 45 },
             boss,
@@ -155,13 +159,17 @@ impl Battle {
                 .map(|_| RuneChannel::new(CHANNEL_THRESHOLD, ReleaseMode::Instant))
                 .collect(),
             enemies: (0..def.count)
-                .map(|i| Enemy {
-                    id: format!("{name}{i}"),
-                    x: 10.0 + i as f32 * 3.0,
-                    hp: def.hp,
-                    max_hp: def.hp,
-                    speed: 0.5,
-                    calmed: false,
+                .map(|i| {
+                    let leader = def.leader_hp.filter(|_| i + 1 == def.count);
+                    let hp = leader.unwrap_or(def.hp);
+                    Enemy {
+                        id: format!("{name}{i}"),
+                        x: 10.0 + i as f32 * 3.0,
+                        hp,
+                        max_hp: hp,
+                        speed: 0.5,
+                        calmed: false,
+                    }
                 })
                 .collect(),
             weapon: player.weapon,
