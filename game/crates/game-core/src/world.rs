@@ -26,6 +26,19 @@ pub struct Village {
     pub player_z: f32,
     pub bounds: f32,
 }
+impl Npc {
+    /// `id` may end in a number to tell several of a kind apart.
+    pub fn new(id: &str, x: f32, z: f32) -> Self {
+        let kind = id.trim_end_matches(char::is_numeric);
+        Self {
+            id: id.into(),
+            name_key: format!("npc.{kind}"),
+            portrait: kind.into(),
+            x,
+            z,
+        }
+    }
+}
 /// Buildings are solid within this distance of their centre.
 const BUILDING_RADIUS: f32 = 2.4;
 /// The village well, solid as well: (x, z, radius).
@@ -130,28 +143,20 @@ impl Village {
                 ),
             ],
             npcs: vec![
-                Npc {
-                    id: "lika".into(),
-                    name_key: "npc.lika".into(),
-                    portrait: "lika".into(),
-                    x: -2.0,
-                    z: -4.0,
-                },
-                Npc {
-                    id: "baru".into(),
-                    name_key: "npc.baru".into(),
-                    portrait: "baru".into(),
-                    x: 4.9,
-                    z: 2.3,
-                },
-                Npc {
-                    id: "villager".into(),
-                    name_key: "npc.villager".into(),
-                    portrait: "villager".into(),
-                    x: 2.0,
-                    z: 3.0,
-                },
+                Npc::new("lika", -2.0, -4.0),
+                Npc::new("baru", 4.9, 2.3),
+                Npc::new("villager", 2.0, 3.0),
             ],
+        }
+    }
+    /// The clearing where the story begins: nothing but woods around it.
+    pub fn forest() -> Self {
+        Self {
+            places: vec![],
+            npcs: vec![],
+            player_x: 5.5,
+            player_z: 6.0,
+            bounds: 11.0,
         }
     }
     pub fn move_player(&mut self, dx: f32, dz: f32, dt: f32) {

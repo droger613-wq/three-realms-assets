@@ -88,7 +88,7 @@ impl UiState {
     /// Something is open that should stop the player from walking around.
     pub fn covers_world(&self, g: &GameState) -> bool {
         self.modal != Modal::None
-            || g.dialogue.is_some()
+            || g.talking()
             || g.last_outcome.is_some()
             || g.harvest_report.is_some()
             || !g.progression.pending_choices.is_empty()
@@ -169,7 +169,10 @@ fn signature(g: &GameState, ui: &UiState, w: &Window) -> String {
         let rooms: Vec<_> = d.rooms.iter().map(|r| (r.cleared, r.opened)).collect();
         (d.floor, d.current, d.boss_cleared, rooms)
     });
-    let run = g.harvest.as_ref().map(|r| (r.level, &r.offer, r.power));
+    let run = g
+        .harvest
+        .as_ref()
+        .map(|r| (r.level, &r.offer, r.power, r.errand_done()));
     let plots: Vec<_> = g
         .town
         .plots
@@ -187,11 +190,11 @@ fn signature(g: &GameState, ui: &UiState, w: &Window) -> String {
         g.in_town,
         g.town.fame,
         plots,
-        wishes,
+        (wishes, g.town.wall),
     );
     let battle = g.battle.as_ref().map(|b| (b.magazine(), b.martial_exp > 0));
     format!(
-        "{}x{} {:?} {:?} {} {} {:?} {:?} {:?} {modes:?}",
+        "{}x{} {:?} {:?} {:?} {} {:?} {:?} {:?} {modes:?}",
         w.width() as u32,
         w.height() as u32,
         (
@@ -205,7 +208,7 @@ fn signature(g: &GameState, ui: &UiState, w: &Window) -> String {
             g.rested
         ),
         g.inventory,
-        g.dialogue.as_ref().map_or(0, |d| d.index + d.id.len() * 10),
+        (g.dialogue.as_ref().map(|d| (&d.id, d.index)), &g.story),
         g.martial_exp,
         (
             skills,
@@ -281,6 +284,8 @@ pub fn build_ui(
                 modals::level_choice(root, &v);
             } else if g.dialogue.is_some() {
                 hud::dialogue(root, &v);
+            } else if g.talking() {
+                hud::question(root, &v);
             } else {
                 modals::open(root, &v);
             }
@@ -288,32 +293,10 @@ pub fn build_ui(
 }
 
 /// Name tags live outside the rebuilt root because they track the camera.
-pub fn spawn_labels(mut commands: Commands, game: Res<Game>, locale: Res<UiLocale>) {
-    let v = &game.0.village;
-    let places = v
-        .places
-        .iter()
-        .map(|p| (&p.name_key, Vec3::new(p.x, 3.9, p.z), ROOF_BLUE));
-    let npcs = v
-        .npcs
-        .iter()
-        .map(|n| (&n.name_key, Vec3::new(n.x, 2.1, n.z), LEAF));
-    for (key, at, color) in places.chain(npcs) {
-        commands
-            .spawn((
-                Node {
-                    position_type: PositionType::Absolute,
-                    padding: UiRect::axes(px(9), px(2)),
-                    border_radius: BorderRadius::all(px(10)),
-                    ..default()
-                },
-                BackgroundColor(color.with_alpha(0.92)),
-                UiTransform::from_translation(Val2::percent(-50.0, -50.0)),
-                Visibility::Hidden,
-                GlobalZIndex(1),
-                crate::scene::WorldLabel(at),
-            ))
-            .with_child(text_bundle(locale.0.t(key), 13.0, Color::WHITE));
+pub fn spawn_labels(mut commands: Commands, locale: Res<UiLocale>) {
+    for p in &game_core::world::Village::miru().places {
+        let at = Vec3::new(p.x, 3.9, p.z);
+        crate::story_view::label(&mut commands, locale.0.t(&p.name_key), at, ROOF_BLUE);
     }
 }
 

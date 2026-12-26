@@ -15,6 +15,7 @@ use crate::{
     shop::Shop,
     skill::Skill,
     skill_catalog::SKILL_RECIPES,
+    story::{Fight, Story, ERRAND, ERRAND_NEED, MAIN_QUEST},
     town::Town,
     weapon::WeaponKind,
     world::Village,
@@ -81,6 +82,8 @@ pub struct GameState {
     /// The player is looking after the settlement.
     #[serde(default)]
     pub in_town: bool,
+    #[serde(default)]
+    pub story: Story,
 }
 fn first_floor() -> u32 {
     1
@@ -101,6 +104,10 @@ pub enum Visit {
     /// Now rested (the next battle starts with a shield).
     Rested,
     NotEnoughGold,
+    /// Opens later in the story.
+    Closed,
+    /// The story went on.
+    Story,
     /// Just a view to enjoy; the client shows `visit.<interact>`.
     Scenery,
 }
@@ -114,6 +121,7 @@ pub enum Outcome {
 }
 
 impl GameState {
+    /// Free play with everything open; `new_story` starts chapter 1.
     pub fn new_game(seed: u64) -> Self {
         // Fixed starters: seven elemental initials + gymnastics.
         let rng = Rng::new(seed);
@@ -139,7 +147,7 @@ impl GameState {
             quests: vec![
                 Quest::new("daily_gather_herb", QuestKind::Daily, 1),
                 Quest::new("daily_calm_slime", QuestKind::Daily, 1),
-                Quest::new("main_ch1_unregistered", QuestKind::Main, 3),
+                Quest::new(MAIN_QUEST, QuestKind::Main, 3),
             ],
             // Seven fixed elemental initials + gymnastics (only martial).
             skills: crate::skill_catalog::INITIAL_SKILLS
@@ -159,7 +167,7 @@ impl GameState {
                     .collect(),
             },
             battle: None,
-            dialogue: Some(Dialogue::lika_baru_intro()),
+            dialogue: None,
             flags: vec![],
             rested: false,
             max_floor: 1,
@@ -169,6 +177,7 @@ impl GameState {
             areas_opened: 0,
             town: Town::default(),
             in_town: false,
+            story: Story::default(),
         }
     }
     pub fn tick_village(&mut self, dt: f32) {
@@ -176,6 +185,10 @@ impl GameState {
         // Gathering needs the player in the village.
         if self.battle.is_some() || self.dungeon.is_some() || self.harvest.is_some() || self.in_town
         {
+            return;
+        }
+        self.story_walk();
+        if self.story.in_forest() {
             return;
         }
         let (x, z) = (self.village.player_x, self.village.player_z);
@@ -203,7 +216,20 @@ impl GameState {
         }
         self.in_town = false;
         let player = self.loadout();
-        self.harvest = Some(Harvest::new(area, &player, &mut self.rng));
+        let mut run = Harvest::new(area, &player, &mut self.rng);
+        if self.story.on_errand() {
+            for _ in 0..ERRAND_NEED {
+                run.errand.extend(ERRAND.map(String::from));
+            }
+            for item in ERRAND {
+                for _ in 0..self.inventory.count(item) {
+                    if let Some(i) = run.errand.iter().position(|e| e == item) {
+                        run.errand.remove(i);
+                    }
+                }
+            }
+        }
+        self.harvest = Some(run);
         self.rested = false;
         true
     }
@@ -220,6 +246,12 @@ impl GameState {
             return;
         };
         run.finish();
+        if self.story.beast_brings_gifts() && run.report.kills > 0 && self.rng.below(100) < 40 {
+            run.report.gift = true;
+            for (item, n) in [(run.area.specialty(), 4), ("ore_copper", 1)] {
+                *run.report.items.entry(item.into()).or_default() += n;
+            }
+        }
         for (item, n) in &run.report.items {
             self.inventory.add(item, *n);
         }
@@ -244,11 +276,13 @@ impl GameState {
             run.report.opened = true;
         }
         self.harvest_report = Some(run.report);
+        self.check_errand();
     }
     /// What the last bag is worth in the shop.
     pub fn haul_value(&self) -> u32 {
         let items = self.harvest_report.iter().flat_map(|r| &r.items);
         items
+            .filter(|(i, _)| !ERRAND.contains(&i.as_str()))
             .map(|(i, n)| self.shop.prices.get(i).copied().unwrap_or(1) * n)
             .sum()
     }
@@ -260,6 +294,7 @@ impl GameState {
         report
             .items
             .iter()
+            .filter(|(i, _)| !ERRAND.contains(&i.as_str()))
             .map(|(i, n)| self.shop.sell(&mut self.inventory, i, *n))
             .sum()
     }
@@ -294,6 +329,8 @@ impl GameState {
     /// Use a village place (`Place::interact`).
     pub fn visit(&mut self, interact: &str) -> Visit {
         match interact {
+            "craft" if !self.story.smithy_open() => Visit::Closed,
+            "farm" if !self.story.town_open() => Visit::Closed,
             "quest_board" => Visit::Guild,
             "shop" => Visit::Shop,
             "craft" => Visit::Smithy,
@@ -306,7 +343,11 @@ impl GameState {
                     self.inventory.gold -= MEAL_PRICE;
                 }
                 self.rested = true;
-                Visit::Rested
+                if self.story_visit(interact) {
+                    Visit::Story
+                } else {
+                    Visit::Rested
+                }
             }
             _ => Visit::Scenery,
         }
@@ -359,6 +400,7 @@ impl GameState {
         if let Some(b) = self.battle.take() {
             self.bank_orb_exp(&b);
         }
+        self.story.fighting = false;
         self.go_home();
     }
     fn go_home(&mut self) {
@@ -373,20 +415,27 @@ impl GameState {
         self.return_village();
     }
     pub fn accept_quest(&mut self, id: &str) -> bool {
+        // The story decides when the night battle comes.
+        if id == MAIN_QUEST && self.story.active() {
+            return false;
+        }
         let ok = self
             .quests
             .iter_mut()
             .find(|q| q.id == id)
             .map(|q| q.accept())
             .unwrap_or(false);
-        if ok && id == "main_ch1_unregistered" {
+        if ok && id == MAIN_QUEST {
             self.start_battle();
         }
         ok
     }
     pub fn start_battle(&mut self) {
+        self.start_encounter(EncounterDef::CHAPTER1);
+    }
+    pub(crate) fn start_encounter(&mut self, def: EncounterDef) {
         let player = self.loadout();
-        let b = Battle::new(&mut self.rng, EncounterDef::CHAPTER1, &player);
+        let b = Battle::new(&mut self.rng, def, &player);
         self.rested = false;
         self.battle = Some(b);
     }
@@ -430,6 +479,9 @@ impl GameState {
             self.win_battle(&b, from_dungeon);
         } else {
             self.last_outcome = Some(Outcome::CarriedHome);
+            if self.story.fighting {
+                self.story_fight_lost();
+            }
             self.go_home();
         }
     }
@@ -457,8 +509,14 @@ impl GameState {
                 self.inventory.gold += 200;
                 self.set_flag("dungeon_boss_cleared");
             }
+        } else if let Some(fight) = self.story.fight() {
+            if fight == Fight::Night {
+                self.complete_quest(MAIN_QUEST);
+                self.set_flag("ch1_cleared");
+            }
+            self.story_fight_won();
         } else {
-            self.complete_quest("main_ch1_unregistered");
+            self.complete_quest(MAIN_QUEST);
             if self.set_flag("ch1_cleared") {
                 self.dialogue = Some(Dialogue::hotspring_event());
             }
@@ -544,7 +602,7 @@ impl GameState {
             .find(|s| s.id == id)
             .map_or(0, |s| s.level)
     }
-    fn grant(&mut self, id: &str) -> bool {
+    pub(crate) fn grant(&mut self, id: &str) -> bool {
         if self.skills.iter().any(|s| s.id == id) {
             return false;
         }
@@ -725,4 +783,4 @@ impl GameState {
 }
 #[cfg(test)]
 #[path = "state_tests.rs"]
-mod tests;
+pub(crate) mod tests;

@@ -125,8 +125,9 @@ pub fn shop(b: &mut ChildSpawnerCommands, v: &View) {
             title(v, &new),
             about(v, &new),
             |r| {
+                let price = v.g.weapon_price(*price);
                 let label = format!("{} {price}", v.t("ui.gold"));
-                if v.g.inventory.gold >= *price {
+                if v.g.inventory.gold >= price {
                     button(r, &label, Act::BuyWeapon(*kind), ROOF_ORANGE);
                 } else {
                     disabled(r, &label);

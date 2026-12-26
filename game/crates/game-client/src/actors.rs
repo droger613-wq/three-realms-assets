@@ -37,7 +37,7 @@ impl Clip {
                 "1H_Melee_Attack_Slice_Horizontal",
                 "1H_Melee_Attack_Chop_Rig",
             ],
-            Self::Shoot => &["2H_Ranged_Shoot"],
+            Self::Shoot => &["2H_Ranged_Shoot", "1H_Melee_Attack_Chop_Rig"],
             Self::Cast => &["Spellcast_Shoot"],
             Self::Cheer => &["Cheer", "Cheer_Squish", "1H_Melee_Attack_Chop_Rig"],
         }

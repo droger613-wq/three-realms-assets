@@ -21,6 +21,7 @@ pub mod skill;
 pub mod skill_catalog;
 pub mod skill_tree;
 pub mod state;
+pub mod story;
 pub mod town;
 pub mod weapon;
 pub mod world;

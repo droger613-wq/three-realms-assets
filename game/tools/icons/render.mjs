@@ -51,8 +51,16 @@ const jobs = [
   ...[...elements, 'copper', 'iron', 'mithril', 'orichalcum'].map(e => icon('ore_' + e, `ores/ore_${e}.glb`)),
   icon('goblin', 'catalog_d01/d01_07_goblin_war.glb', { head: .78, y: 1.22, yaw: 18, pitch: 4 }),
   icon('bat', 'catalog_d02/d02_07_bat_fiend.glb', { head: .9, y: 1.4, yaw: 18, pitch: 4 }),
-  head('hero', '../characters_art/char_25_blonde_coat_hero', { head: 1.0, y: 1.55 }), head('lika', '../characters_art/char_29_lika', { head: 1.0, y: 1.55 }),
-  head('baru', '../characters_art/char_28_baru_and_dragon', { head: 1.2, y: 1.72 }), head('villager', '../characters_art/char_30_old_jack', { head: 1.0, y: 1.55 }),
+  head('hero', '../characters_art/char_25_blonde_coat_hero', { head: 1.0, y: 1.55 }), head('lika', '../characters_art/char_29_lika', { head: 1.0, y: 1.55, pose: 'Idle_Rig' }),
+  head('baru', '../characters_art/char_28_baru_and_dragon', { head: 1.2, y: 1.72 }), head('villager', '../characters_art/char_30_old_jack', { head: 1.0, y: 1.55, pose: 'Idle_Rig' }),
+  head('chief', '../characters_art/char_04_village_chief_ram', { head: .95, y: 1.38 }), head('fio', '../characters_art/char_03_fio_fox_merchant', { head: .95, y: 1.4 }),
+  head('sephia', '../characters_art/char_09_goddess_sephia', { head: .95, y: 1.4 }), head('ryan', '../characters_art/char_10_hero_ryan', { head: 1.05, y: 1.72 }),
+  head('taxman', '../catalog_c01/c01_01_noble_m', { head: 1.0, y: 1.6, pose: 'Idle_Rig' }),
+  { ...icon('face_slime', 'monsters/slime_water.glb', { yaw: 25, pitch: 15 }), w: 256 }, { ...icon('face_unknown', 'props/black_crystal_node.glb', { pitch: 12 }), w: 256 },
+  { ...icon('face_beast', 'monsters/boss_black_crystal_beast.glb', { yaw: 30, pitch: 10 }), w: 256 },
+  icon('stone', 'props/prop_rock_cluster.glb'), { n: 'sand', rune: 'sand', w: 128 }, { n: 'charcoal', rune: 'charcoal', w: 128 },
+  ...['water', 'paw', 'scale'].map(e => ({ n: 'flag_' + e, rune: 'flag_' + e, w: 256, pitch: 0, yaw: 0 })),
+  { n: 'great_scale', rune: 'great_scale', w: 512, pitch: 8, yaw: 0 },
 ];
 const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
 const page = await browser.newPage();

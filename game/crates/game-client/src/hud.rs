@@ -3,6 +3,7 @@ use crate::{
     act::{Act, Solid, Tap},
     board::{element_icon, spawn_orbs, spawn_timer, Geometry},
     cast,
+    naming::Naming,
     theme::*,
     ui::{LiveText, Meter, Modal, View},
 };
@@ -11,6 +12,7 @@ use game_core::{
     dungeon::RoomKind,
     orb::OrbColor,
     quest::{QuestKind, QuestState},
+    story::{ERRAND, ERRAND_NEED},
 };
 
 pub fn meter(parent: &mut ChildSpawnerCommands, width: Val, height: f32, fills: &[(Meter, Color)]) {
@@ -128,7 +130,7 @@ pub fn village(root: &mut ChildSpawnerCommands, v: &View) {
         ))
         .with_children(|b| text(b, v.t("ui.menu"), 16.0, Color::WHITE));
     });
-    if v.g.dialogue.is_some() {
+    if v.g.talking() {
         return; // the talk takes the bottom of the screen
     }
     // Bottom: goal and the four places a player needs most.
@@ -141,17 +143,38 @@ pub fn village(root: &mut ChildSpawnerCommands, v: &View) {
         ..column(8.0)
     })
     .with_children(|bottom| {
-        bottom
-            .spawn((
-                Node {
-                    padding: UiRect::axes(px(14), px(5)),
-                    border_radius: BorderRadius::all(px(14)),
-                    max_width: percent(94),
-                    ..default()
-                },
-                BackgroundColor(TIMBER_DARK.with_alpha(0.85)),
-            ))
-            .with_children(|b| text(b, v.t(goal(v)), 14.0, PLASTER));
+        let story = v.g.story.goal_key();
+        if v.g.story.fight_waits() {
+            let key = story.unwrap_or_default();
+            button(bottom, &v.t(&key), Act::RetryFight, ROOF_ORANGE);
+        } else {
+            bottom
+                .spawn((
+                    Node {
+                        padding: UiRect::axes(px(14), px(5)),
+                        border_radius: BorderRadius::all(px(14)),
+                        max_width: percent(94),
+                        flex_wrap: FlexWrap::Wrap,
+                        justify_content: JustifyContent::Center,
+                        ..row(8.0)
+                    },
+                    BackgroundColor(TIMBER_DARK.with_alpha(0.85)),
+                ))
+                .with_children(|b| {
+                    let size = if story.is_some() { 16.0 } else { 14.0 };
+                    text(b, v.t(story.as_deref().unwrap_or(goal(v))), size, PLASTER);
+                    for item in ERRAND.into_iter().filter(|_| v.g.story.on_errand()) {
+                        b.spawn(row(5.0)).with_children(|b| {
+                            icon(b, v.art, item, 26.0);
+                            let have = v.g.inventory.count(item).min(ERRAND_NEED);
+                            text(b, format!("{have}/{ERRAND_NEED}"), 15.0, PLASTER);
+                        });
+                    }
+                });
+        }
+        if v.g.story.in_forest() {
+            return; // nothing but the way ahead
+        }
         bottom
             .spawn(plank(Node {
                 padding: UiRect::all(px(6)),
@@ -167,9 +190,10 @@ pub fn village(root: &mut ChildSpawnerCommands, v: &View) {
                     ("shop", "ui.nav.shop", Act::Open(Modal::Shop)),
                     ("skill", "ui.nav.skills", Act::Open(Modal::Skills)),
                 ] {
+                    let open = name != "town" || v.g.story.town_open();
                     bar.spawn(button_bundle(
                         act,
-                        PLASTER,
+                        if open { PLASTER } else { STONE },
                         Node {
                             width: px(side),
                             padding: UiRect::all(px(3)),
@@ -178,7 +202,8 @@ pub fn village(root: &mut ChildSpawnerCommands, v: &View) {
                     ))
                     .with_children(|b| {
                         icon(b, v.art, name, (side * 0.72).min(52.0));
-                        text(b, v.t(key), 15.0, INK);
+                        b.spawn(text_bundle(v.t(key), 15.0, INK))
+                            .insert(TextLayout::no_wrap());
                     });
                 }
             });
@@ -216,6 +241,7 @@ pub fn dialogue(root: &mut ChildSpawnerCommands, v: &View) {
         Tap(Act::NextLine),
     ))
     .with_children(|screen| {
+        let told = line.speaker_key.is_empty();
         screen
             .spawn(Node {
                 width: percent(100),
@@ -223,15 +249,16 @@ pub fn dialogue(root: &mut ChildSpawnerCommands, v: &View) {
                 ..column(0.0)
             })
             .with_children(|c| {
-                c.spawn((
-                    ImageNode::new(v.art.icon(&format!("face_{}", line.portrait))),
-                    Node {
-                        width: px(150),
-                        height: px(150),
-                        margin: UiRect::new(px(14), px(0), px(0), px(-6)),
-                        ..default()
-                    },
-                ));
+                match line.portrait.as_str() {
+                    // Nobody to show: what happens, or a voice without a face.
+                    "note" | "system" => {}
+                    "scale" => picture(c, v, "great_scale", 260.0),
+                    "flag" => {
+                        let flag = v.g.story.flag().unwrap_or(0) as usize;
+                        picture(c, v, EMBLEMS[flag % EMBLEMS.len()], 170.0);
+                    }
+                    who => face(c, v, who),
+                }
                 c.spawn((
                     Node {
                         border: UiRect::all(px(4)),
@@ -245,13 +272,113 @@ pub fn dialogue(root: &mut ChildSpawnerCommands, v: &View) {
                     BorderColor::all(TIMBER),
                 ))
                 .with_children(|b| {
-                    text(b, v.t(&line.speaker_key), 17.0, ROOF_ORANGE);
-                    text(b, v.t(&line.text_key), 19.0, INK);
+                    if !told {
+                        text(b, v.t(&line.speaker_key), 17.0, ROOF_ORANGE);
+                    }
+                    let ink = if told { INK_SOFT } else { INK };
+                    text(b, v.t(&line.text_key), 19.0, ink);
                     b.spawn(Node {
                         align_self: AlignSelf::FlexEnd,
                         ..default()
                     })
                     .with_children(|r| text(r, v.t("ui.tap_continue"), 13.0, INK_SOFT));
+                });
+            });
+    });
+}
+
+fn face(c: &mut ChildSpawnerCommands, v: &View, who: &str) {
+    c.spawn((
+        ImageNode::new(v.art.icon(&format!("face_{who}"))),
+        Node {
+            width: px(150),
+            height: px(150),
+            margin: UiRect::new(px(14), px(0), px(0), px(-6)),
+            ..default()
+        },
+    ));
+}
+/// Something to look at, on a dark round plate.
+fn picture(c: &mut ChildSpawnerCommands, v: &View, name: &str, size: f32) {
+    let size = size.min(v.h * 0.42);
+    c.spawn((
+        Node {
+            align_self: AlignSelf::Center,
+            padding: UiRect::all(px(size * 0.1)),
+            margin: UiRect::bottom(px(14)),
+            border_radius: BorderRadius::all(px(size)),
+            ..default()
+        },
+        BackgroundColor(Color::srgb(0.20, 0.23, 0.42)),
+    ))
+    .with_children(|p| icon(p, v.art, name, size * 0.8));
+}
+
+/// The story asks something: every answer is a button.
+pub fn question(root: &mut ChildSpawnerCommands, v: &View) {
+    let ask = v.g.question();
+    root.spawn((
+        Node {
+            position_type: PositionType::Absolute,
+            width: percent(100),
+            height: percent(100),
+            justify_content: JustifyContent::Center,
+            align_items: AlignItems::FlexEnd,
+            padding: UiRect::all(px(12)),
+            ..default()
+        },
+        BackgroundColor(Color::srgba(0.15, 0.09, 0.05, 0.25)),
+        Solid,
+    ))
+    .with_children(|screen| {
+        screen
+            .spawn(Node {
+                width: percent(100),
+                max_width: px(680),
+                ..column(0.0)
+            })
+            .with_children(|c| {
+                // Low screens need the room for the answers.
+                if v.h > 480.0 {
+                    face(c, v, "hero");
+                }
+                c.spawn(panel(Node {
+                    padding: UiRect::all(px(12)),
+                    ..column(8.0)
+                }))
+                .with_children(|b| {
+                    let wide = |color, act| {
+                        button_bundle(
+                            act,
+                            color,
+                            Node {
+                                width: percent(100),
+                                ..default()
+                            },
+                        )
+                    };
+                    let Some(ask) = ask else {
+                        text(b, v.t("ch1.name"), 18.0, INK);
+                        for (key, act, color) in [
+                            ("ch1.name.type", Act::AskName(Naming::Base), ROOF_ORANGE),
+                            ("ch1.name.random", Act::SuggestBase, ROOF_BLUE),
+                        ] {
+                            b.spawn(wide(color, act))
+                                .with_children(|l| text(l, v.t(key), 17.0, Color::WHITE));
+                        }
+                        return;
+                    };
+                    text(b, v.t(&ask.title), 18.0, INK);
+                    for (i, (key, asked)) in ask.options.iter().enumerate() {
+                        let color = if *asked { STONE } else { ROOF_BLUE };
+                        b.spawn(wide(color, Act::Answer(i as u8)))
+                            .with_children(|l| {
+                                if ask.flags {
+                                    icon(l, v.art, EMBLEMS[i], 40.0);
+                                }
+                                text(l, v.t(key), 17.0, Color::WHITE);
+                            });
+                    }
                 });
             });
     });

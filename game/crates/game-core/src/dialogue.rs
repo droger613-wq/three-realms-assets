@@ -8,6 +8,16 @@ pub struct Line {
     pub portrait: String,
     pub text_key: String,
 }
+impl Line {
+    /// Nobody speaks: this tells what happens. `picture` "note" has none.
+    pub fn tell(picture: &str, text: String) -> Self {
+        Self {
+            speaker_key: String::new(),
+            portrait: picture.into(),
+            text_key: text,
+        }
+    }
+}
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Dialogue {
     pub id: String,
@@ -26,42 +36,31 @@ impl Dialogue {
         }
         self.done
     }
-    pub fn lika_baru_intro() -> Self {
+    pub fn new(id: &str, lines: Vec<Line>) -> Self {
         Self {
-            id: "lika_baru_intro".into(),
+            id: id.into(),
+            lines,
             index: 0,
             done: false,
-            lines: vec![
-                line("npc.lika", "lika", "dialogue.intro.lika1"),
-                line("npc.baru", "baru", "dialogue.intro.baru1"),
-                line("npc.lika", "lika", "dialogue.intro.lika2"),
-            ],
         }
     }
     /// Small talk; villagers have something new to say after chapter 1.
     pub fn chat(npc: &str, after_chapter1: bool) -> Self {
         let when = if after_chapter1 { "after" } else { "before" };
-        Self {
-            id: format!("chat_{npc}"),
-            index: 0,
-            done: false,
-            lines: vec![line(
-                &format!("npc.{npc}"),
-                npc,
-                &format!("dialogue.chat.{npc}.{when}"),
-            )],
-        }
+        // One text for all slimes.
+        let npc = npc.trim_end_matches(char::is_numeric);
+        let text = format!("dialogue.chat.{npc}.{when}");
+        let said = line(&format!("npc.{npc}"), npc, &text);
+        Self::new(&format!("chat_{npc}"), vec![said])
     }
     pub fn hotspring_event() -> Self {
-        Self {
-            id: "hotspring".into(),
-            index: 0,
-            done: false,
-            lines: vec![
+        Self::new(
+            "hotspring",
+            vec![
                 line("npc.baru", "baru", "dialogue.hotspring.baru1"),
                 line("npc.lika", "lika", "dialogue.hotspring.lika1"),
             ],
-        }
+        )
     }
 }
 fn line(s: &str, p: &str, t: &str) -> Line {

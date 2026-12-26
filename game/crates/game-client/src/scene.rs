@@ -5,6 +5,7 @@ use crate::{
     cast,
     harvest_view::FIELD,
     input::Pointer,
+    story_view::{sky_color, FOREST},
     town_view::{TOWN, TOWN_DEPTH, TOWN_WIDTH},
     ui::UiState,
     Game, UiLocale,
@@ -20,7 +21,7 @@ use game_core::{
 pub const LANE_X: f32 = 300.0;
 const GRASS: Color = Color::srgb(0.545, 0.722, 0.408);
 const EARTH: Color = Color::srgb(0.820, 0.706, 0.522);
-const SKY: Color = Color::srgb(0.690, 0.835, 0.878);
+pub const SKY: Color = Color::srgb(0.690, 0.835, 0.878);
 const CAVE: Color = Color::srgb(0.255, 0.243, 0.322);
 
 #[derive(Component)]
@@ -74,6 +75,15 @@ pub fn stage(g: &GameState) -> Stage {
 }
 pub fn in_village(g: &GameState) -> bool {
     stage(g) == Stage::Village
+}
+
+/// Where the coordinates of `GameState::village` start in the world.
+pub fn origin(g: &GameState) -> Vec3 {
+    if g.story.in_forest() {
+        FOREST
+    } else {
+        Vec3::ZERO
+    }
 }
 
 /// Shared low-poly building blocks.
@@ -281,15 +291,6 @@ fn setup_village(kit: &mut Kit, trees: &TreeParts, g: &GameState) {
             kit.model("models/props/prop_wooden_fence.glb", at, 1.0, turn);
         }
     }
-    for npc in &g.village.npcs {
-        kit.commands.spawn((
-            Actor::new(kit.assets, cast::npc(&npc.id)),
-            Transform::from_xyz(npc.x, 0.0, npc.z)
-                .with_scale(Vec3::splat(0.7))
-                .with_rotation(Quat::from_rotation_y(0.7)),
-            Visibility::default(),
-        ));
-    }
     for p in &g.village.places {
         let Some((_, file)) = cast::KEEPERS.iter().find(|k| k.0 == p.id) else {
             continue;
@@ -477,6 +478,7 @@ pub fn walk(
     if (pointer.down || pointer.just_up) && !press.on_ui {
         if let Ok(ray) = camera.0.viewport_to_world(camera.1, pointer.pos) {
             let (o, d) = (ray.origin, *ray.direction);
+            let o = o - origin(g);
             let ground = o - d * (o.y / d.y);
             let near = |x: f32, z: f32, y: f32, r: f32| {
                 let c = Vec3::new(x, y, z);
@@ -555,7 +557,8 @@ pub fn sync_player(
     if !in_village(&game.0) {
         return;
     }
-    t.translation = Vec3::new(v.player_x, 0.0, v.player_z);
+    let base = origin(&game.0);
+    t.translation = base + Vec3::new(v.player_x, 0.0, v.player_z);
     let mut face = |to: Vec3| {
         let d = to - t.translation;
         if d.xz().length() > 0.05 {
@@ -564,13 +567,15 @@ pub fn sync_player(
         }
     };
     actor.base = if let Some(target) = walk.target {
-        face(target);
+        face(base + target);
         Clip::Walk
     } else {
         Clip::Idle
     };
     let near = game.0.gather.nodes.iter().find(|n| {
-        n.hp > 0.0 && Vec2::new(n.x - v.player_x, n.z - v.player_z).length() <= GATHER_REACH
+        base == Vec3::ZERO
+            && n.hp > 0.0
+            && Vec2::new(n.x - v.player_x, n.z - v.player_z).length() <= GATHER_REACH
     });
     if let (Some(n), Clip::Idle, false) = (near, actor.base, actor.busy()) {
         face(Vec3::new(n.x, 0.0, n.z));
@@ -633,9 +638,17 @@ pub fn camera_rig(
     };
     let v = &game.0.village;
     let goal = if stage == Stage::Village {
-        follow(Vec3::new(v.player_x, 0.0, v.player_z))
+        follow(origin(&game.0) + Vec3::new(v.player_x, 0.0, v.player_z))
     } else if let (Stage::Harvest, Some(run)) = (stage, &game.0.harvest) {
         follow(FIELD + Vec3::new(run.x, 0.0, run.z))
+    } else if stage == Stage::Town && game.0.talking() {
+        // Close to those who talk, above the box with their words.
+        let distance = (9.0 / (2.0 * half * aspect)).max(12.0);
+        let back = Vec3::new(0.0, 0.8, 1.0).normalize();
+        let at = TOWN + Vec3::new(0.7, 1.2, 0.0);
+        // Wide screens are low: the answers cover their lower half.
+        let lift = if aspect < 1.0 { 0.15 } else { 0.38 };
+        look(at, back, distance, Vec2::new(0.0, lift))
     } else if stage == Stage::Town {
         // Upright screens show the whole settlement; wide ones come closer and
         // are dragged up and down.
@@ -669,7 +682,11 @@ pub fn camera_rig(
     *was = Some(stage);
     t.translation = t.translation.lerp(goal.translation, blend);
     t.rotation = goal.rotation;
-    let sky = if game.0.dungeon.is_some() { CAVE } else { SKY };
+    let sky = if game.0.dungeon.is_some() {
+        CAVE
+    } else {
+        sky_color(&game.0)
+    };
     if clear.0 != sky {
         clear.0 = sky;
         fog.color = sky;
@@ -711,9 +728,10 @@ pub fn place_labels(
     mut labels: Query<(&WorldLabel, &mut Node, &mut Visibility)>,
 ) {
     let v = &game.0.village;
+    let here = origin(&game.0) + Vec3::new(v.player_x, 0.0, v.player_z);
     let show = in_village(&game.0) && !ui.covers_world(&game.0);
     for (label, mut node, mut visible) in &mut labels {
-        let near = Vec2::new(label.0.x - v.player_x, label.0.z - v.player_z).length() < 13.0;
+        let near = label.0.xz().distance(here.xz()) < 13.0;
         match camera.0.world_to_viewport(camera.1, label.0) {
             // Not underneath the player card and item counters.
             Ok(at) if show && near && at.y > 118.0 => {

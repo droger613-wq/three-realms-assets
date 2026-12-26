@@ -44,6 +44,7 @@ mod tests {
             include_str!("modes.rs"),
             include_str!("naming.rs"),
             include_str!("save.rs"),
+            include_str!("smithy.rs"),
             include_str!("town_view.rs"),
         ]
         .concat();
@@ -64,6 +65,8 @@ mod tests {
             "title.",
             "hero.",
             "shape.",
+            "smithy.",
+            "ch1.",
         ];
         let mut keys: Vec<String> = source
             .split('"')
@@ -101,6 +104,7 @@ mod tests {
         }
         keys.extend([Area::ALL.map(|a| format!("area.{}", a.id()))].concat());
         keys.extend(Kind::ALL.map(|k| format!("town.kind.{}", k.id())));
+        keys.extend(game_core::story::text_keys());
         keys
     }
 
