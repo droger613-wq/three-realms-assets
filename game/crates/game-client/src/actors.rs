@@ -7,25 +7,28 @@ use std::time::Duration;
 pub enum Clip {
     Idle,
     Walk,
+    March,
     Slice,
     Shoot,
     Cast,
     Cheer,
 }
 impl Clip {
-    const ALL: [Self; 6] = [
+    const ALL: [Self; 7] = [
         Self::Idle,
         Self::Walk,
+        Self::March,
         Self::Slice,
         Self::Shoot,
         Self::Cast,
         Self::Cheer,
     ];
-    /// Clip names inside the models; `web/slim_glb.py` keeps exactly these.
+    /// Clip names inside the models; `web/copy_models.py` keeps exactly these.
     fn name(self) -> &'static str {
         match self {
             Self::Idle => "Idle",
             Self::Walk => "Running_A",
+            Self::March => "Walking_D_Skeletons",
             Self::Slice => "1H_Melee_Attack_Slice_Horizontal",
             Self::Shoot => "2H_Ranged_Shoot",
             Self::Cast => "Spellcast_Shoot",

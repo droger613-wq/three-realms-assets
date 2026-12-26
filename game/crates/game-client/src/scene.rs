@@ -282,7 +282,7 @@ fn setup_lane(kit: &mut Kit, trees: &TreeParts) {
     let road = kit.meshes.add(Cuboid::new(60.0, 0.04, 3.2));
     for cave in [false, true] {
         let color = if cave {
-            Color::srgb(0.42, 0.40, 0.48)
+            Color::srgb(0.52, 0.49, 0.52)
         } else {
             EARTH
         };
@@ -310,13 +310,65 @@ fn setup_lane(kit: &mut Kit, trees: &TreeParts) {
         if i > 4 {
             meadow.push(trees.spawn(kit, at(x, back), 1.0 + (i % 3) as f32 * 0.15, i));
         }
-        let crystal = if i % 3 == 0 { "mana" } else { "black" };
-        cavern.push(kit.model(
-            &format!("models/props/{crystal}_crystal_node.glb"),
-            at(x, back),
-            1.4 + (i * 3 % 4) as f32 * 0.5,
-            i as f32,
-        ));
+        // Crystals grow out of the floor in front of the dungeon wall.
+        if i % 3 == 0 {
+            let crystal = if i % 2 == 0 {
+                "models/props/mana_crystal_node.glb"
+            } else {
+                "models/props/black_crystal_node.glb"
+            };
+            cavern.push(kit.model(crystal, at(x, -2.7), 1.1, i as f32));
+        }
+    }
+    let glow = Color::srgb(1.0, 0.62, 0.2);
+    let flame = (
+        kit.meshes.add(Cone::new(0.2, 0.55).mesh().resolution(6)),
+        kit.mats.add(StandardMaterial {
+            base_color: glow,
+            emissive: glow.to_linear() * 2.5,
+            ..default()
+        }),
+    );
+    // Stone hall: 4-unit wall and floor pieces.
+    for i in 0..9 {
+        let x = -10.0 + i as f32 * 4.0;
+        let wall = match i % 4 {
+            1 => "models/dungeon/wall_archedwindow_gated.glb",
+            3 => "models/dungeon/wall_cracked.glb",
+            _ => "models/dungeon/wall.glb",
+        };
+        cavern.push(kit.model(wall, at(x, -4.2), 1.0, 0.0));
+        cavern.push(kit.model("models/dungeon/pillar.glb", at(x + 2.0, -3.9), 1.0, 0.0));
+        for (row, z) in [-2.0, 2.0, 6.0, 10.0].into_iter().enumerate() {
+            let floor = if row != 1 && (i + row) % 4 == 0 {
+                "models/dungeon/floor_tile_large_rocks.glb"
+            } else {
+                "models/dungeon/floor_tile_large.glb"
+            };
+            cavern.push(kit.model(floor, at(x, z), 1.0, 0.0));
+        }
+        if i % 2 == 0 {
+            let torch = at(x, -3.7) + Vec3::Y * 2.2;
+            cavern.push(kit.model("models/dungeon/torch_mounted.glb", torch, 1.3, 0.0));
+            let at = Transform::from_translation(torch + Vec3::new(0.0, 1.0, 0.55));
+            let fire = (Mesh3d(flame.0.clone()), MeshMaterial3d(flame.1.clone()));
+            cavern.push(kit.commands.spawn((fire, at)).id());
+        }
+    }
+    for (path, x, z, scale, turn) in [
+        (
+            "models/dungeon/banner_patternA_red.glb",
+            2.0,
+            -4.0,
+            0.9,
+            0.0,
+        ),
+        ("models/dungeon/barrel_large.glb", 3.4, -2.9, 0.6, 0.0),
+        ("models/dungeon/crates_stacked.glb", 6.4, -2.8, 0.6, 0.4),
+        ("models/dungeon/chest_gold.glb", 0.4, -2.7, 0.7, 0.3),
+        ("models/dungeon/rubble_half.glb", 9.0, -3.0, 0.6, 0.0),
+    ] {
+        cavern.push(kit.model(path, at(x, z), scale, turn));
     }
     for (set, cave) in [(meadow, false), (cavern, true)] {
         for e in set {
@@ -552,7 +604,7 @@ pub fn dress_lane(
     }
     if let Some(mut m) = mats.get_mut(&ground.0) {
         m.base_color = if cave {
-            Color::srgb(0.33, 0.31, 0.40)
+            Color::srgb(0.50, 0.46, 0.45)
         } else {
             GRASS
         };

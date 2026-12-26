@@ -277,7 +277,7 @@ pub fn dungeon(root: &mut ChildSpawnerCommands, v: &View) {
                         BackgroundColor(color),
                         BorderColor::all(if current { ROOF_ORANGE } else { STONE }),
                     ))
-                    .with_children(|t| icon(t, v.art, room_icon(room.kind), 34.0));
+                    .with_children(|t| icon(t, v.art, room_icon(room.kind, d.floor), 34.0));
                 }
             });
             let note = match here.kind {
@@ -307,13 +307,13 @@ pub fn dungeon(root: &mut ChildSpawnerCommands, v: &View) {
         });
     });
 }
-fn room_icon(kind: RoomKind) -> &'static str {
+fn room_icon(kind: RoomKind, floor: u32) -> &'static str {
     match kind {
         RoomKind::Entrance => "dungeon",
-        RoomKind::Battle => "slime",
+        RoomKind::Battle if floor == 1 => "slime",
         RoomKind::Treasure => "chest",
         RoomKind::Rest => "hotspring",
-        RoomKind::Boss => "boss",
+        RoomKind::Battle | RoomKind::Boss => "skeleton",
     }
 }
 
@@ -351,7 +351,13 @@ pub fn battle(root: &mut ChildSpawnerCommands, v: &View) {
             BackgroundColor(PLASTER.with_alpha(0.94)),
         ))
         .with_children(|c| {
-            icon(c, v.art, if b.boss { "boss" } else { "slime" }, 30.0);
+            let floor = v.g.dungeon.as_ref().map_or(0, |d| d.floor);
+            let foe = match (floor, b.boss) {
+                (0, _) => "boss",
+                (1, false) => "slime",
+                _ => "skeleton",
+            };
+            icon(c, v.art, foe, 30.0);
             c.spawn((text_bundle("", 17.0, INK), LiveText::Enemies));
         });
         top.spawn(button_bundle(Act::Retreat, ROOF_BLUE, Node::default()))

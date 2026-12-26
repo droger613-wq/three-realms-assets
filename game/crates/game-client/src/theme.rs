@@ -44,6 +44,7 @@ const ICONS: &[&str] = &[
     "lantern",
     "slime",
     "boss",
+    "skeleton",
     "face_hero",
     "face_lika",
     "face_baru",

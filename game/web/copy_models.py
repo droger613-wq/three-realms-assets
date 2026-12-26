@@ -21,8 +21,8 @@ def wanted_models():
 def clip_names():
     actors = (GAME / "crates/game-client/src/actors.rs").read_text("utf-8")
     names = set(re.findall(r'Self::\w+ => "(\w+)"', actors))
-    if len(names) != 6:
-        raise SystemExit(f"expected 6 clip names in actors.rs, found {names}")
+    if len(names) != 7:
+        raise SystemExit(f"expected 7 clip names in actors.rs, found {names}")
     return names
 
 

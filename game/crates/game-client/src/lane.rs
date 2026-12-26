@@ -12,6 +12,9 @@ use game_core::{orb::OrbColor, skill_catalog::skill_def, weapon::WeaponKind};
 pub struct EnemyMarker {
     index: usize,
     size: f32,
+    /// Where the health bar floats.
+    height: f32,
+    walks: bool,
     seen_hp: f32,
     squash: f32,
 }
@@ -144,6 +147,25 @@ pub fn stage_hero(
     }
 }
 
+/// Model and scale. Black crystals attack the village; the dungeon mixes
+/// slimes with skeletons, with more kinds further down.
+fn enemy_look(floor: u32, boss: bool, index: usize) -> (&'static str, f32) {
+    const BLACK_SLIME: &str = "models/monsters/slime_black_crystal.glb";
+    const MINION: &str = "models/monsters/skeleton_minion.glb";
+    match (floor, boss, index) {
+        (0, ..) => (BLACK_SLIME, if boss { 1.9 } else { 1.25 }),
+        (_, true, 0) => ("models/monsters/skeleton_warrior.glb", 1.1),
+        (_, true, _) => (BLACK_SLIME, 1.4),
+        (1, _, i) if i % 2 == 0 => ("models/monsters/slime_water.glb", 1.25),
+        (1, ..) => (MINION, 0.75),
+        (_, _, i) => match i % 3 {
+            0 => (MINION, 0.75),
+            1 => ("models/monsters/skeleton_rogue.glb", 0.75),
+            _ => ("models/monsters/skeleton_mage.glb", 0.75),
+        },
+    }
+}
+
 /// Spawn models when a battle starts, remove them when it ends.
 pub fn sync_enemies(
     mut commands: Commands,
@@ -162,24 +184,29 @@ pub fn sync_enemies(
             commands.entity(e).despawn();
         }
         let Some(b) = &game.0.battle else { return };
-        let cave = game.0.dungeon.is_some();
         for (index, e) in b.enemies.iter().enumerate() {
-            let model = if b.boss || !cave {
-                "slime_black_crystal"
-            } else {
-                "slime_water"
-            };
-            let size = if b.boss { 1.9 } else { 1.25 };
-            commands.spawn((
-                WorldAssetRoot(assets.load(format!("models/monsters/{model}.glb#Scene0"))),
+            let floor = game.0.dungeon.as_ref().map_or(0, |d| d.floor);
+            let (model, size) = enemy_look(floor, b.boss, index);
+            let walks = model.contains("skeleton");
+            let mut foe = commands.spawn((
+                Visibility::default(),
                 Transform::from_xyz(LANE_X + e.x, 0.0, 0.0).with_scale(Vec3::ZERO),
                 EnemyMarker {
                     index,
                     size,
+                    height: size * if walks { 2.35 } else { 1.12 },
+                    walks,
                     seen_hp: e.hp,
                     squash: 0.0,
                 },
             ));
+            if walks {
+                let mut actor = Actor::new(&assets, model);
+                actor.base = Clip::March;
+                foe.insert(actor);
+            } else {
+                foe.insert(WorldAssetRoot(assets.load(format!("{model}#Scene0"))));
+            }
             commands
                 .spawn((
                     Node {
@@ -219,7 +246,7 @@ pub fn sync_enemies(
         // Skill hits pop a number; the steady basic attack would only flicker.
         if lost >= 3.0 || (e.hp <= 0.0 && m.seen_hp > 0.0) {
             m.squash = 1.0;
-            let over = at.translation + Vec3::Y * (1.2 * m.size);
+            let over = at.translation + Vec3::Y * (m.height + 0.1);
             if let Ok(p) = cam.world_to_viewport(cam_at, over) {
                 if lost >= 3.0 {
                     floating(&mut commands, format!("{lost:.0}"), p, 26.0, PLASTER, 0.8);
@@ -230,7 +257,9 @@ pub fn sync_enemies(
             m.seen_hp = e.hp;
         }
         m.squash = (m.squash - dt * 4.0).max(0.0);
-        let bounce = (t * 5.0 + m.index as f32 * 1.7).sin() * 0.07 + m.squash * 0.3;
+        // Slimes wobble along; skeletons have a walk of their own.
+        let wobble = if m.walks { 0.0 } else { 0.07 };
+        let bounce = (t * 5.0 + m.index as f32 * 1.7).sin() * wobble + m.squash * 0.3;
         let size = if e.hp > 0.0 { m.size } else { 0.0 };
         let goal = Vec3::new(1.0 + bounce, 1.0 - bounce, 1.0 + bounce) * size;
         at.scale = at.scale.lerp(goal, (dt * 9.0).min(1.0));
@@ -254,7 +283,7 @@ pub fn sync_enemy_bars(
         let Some(e) = b.enemies.get(m.index) else {
             continue;
         };
-        let over = at.translation + Vec3::Y * (1.12 * m.size);
+        let over = at.translation + Vec3::Y * m.height;
         let screen = camera.0.world_to_viewport(camera.1, over);
         for (bar, mut node, mut visible, kids) in &mut bars {
             if bar.0 != m.index {

@@ -35,3 +35,4 @@ python3 -m http.server --directory web/dist 8000
 
 ## 授權
 介面字型 Huninn（粉圓）採 SIL Open Font License 1.1，見 `crates/game-client/assets/fonts/README.md`。
+迷宮場景與骷髏來自 KayKit（Kay Lousberg，CC0），授權原文在 `models/licenses/`。
