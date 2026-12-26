@@ -519,3 +519,103 @@ def render_art_char_pack(char_specs, out_blend, out_preview, closeup_groups, tit
         scene.render.filepath = str(raw_fp)
         bpy.ops.render.render(write_still=True)
         _compose_strip(raw_fp, sub_title, [s[1] for s in sub_specs], out_png)
+
+
+def finalize_and_export_character_lite(
+    arm, out_glb, arm_scale,
+    keep_actions=("Idle_Rig", "Walking_A_Rig", "1H_Melee_Attack_Chop_Rig"),
+):
+    """Lightweight export: strip NLA tracks & keep only core Idle/Walk/Attack actions (~10x smaller & faster)."""
+    arm.scale = arm_scale
+    arm.data.pose_position = 'POSE'
+    if arm.animation_data is None:
+        arm.animation_data_create()
+    for tr in list(arm.animation_data.nla_tracks):
+        arm.animation_data.nla_tracks.remove(tr)
+    keep_set = set(keep_actions)
+    idle_act = bpy.data.actions.get("Idle_Rig")
+    arm.animation_data.action = idle_act
+    for act in list(bpy.data.actions):
+        if act.name not in keep_set:
+            act.use_fake_user = False
+            bpy.data.actions.remove(act)
+        else:
+            act.use_fake_user = True
+    bpy.context.scene.frame_set(1)
+    bpy.context.view_layer.update()
+    bpy.ops.file.pack_all()
+    out_p = Path(out_glb)
+    out_p.parent.mkdir(parents=True, exist_ok=True)
+    bpy.ops.export_scene.gltf(
+        filepath=str(out_p),
+        export_format='GLB',
+        export_yup=True,
+        export_apply=False,
+        export_skins=True,
+        export_animations=True,
+        export_animation_mode='ACTIONS',
+        export_nla_strips=False,
+        export_materials='EXPORT',
+    )
+    print(f"Exported LITE ({len(bpy.data.actions)} anims, {arm_scale}) -> {out_p}")
+
+
+def render_catalog_grid(char_entries, out_png, title, subtitle, cols=5, rows=2, tmp_prefix="cat"):
+    """Render tight individual Front 3/4 portrait tiles (excluding StudioFloor!) and compose a numbered grid."""
+    tdir = BASE_DIR / "previews" / "_tmp_thumbs"
+    tdir.mkdir(parents=True, exist_ok=True)
+    tile_paths = []
+    for glb_path, lbl in char_entries:
+        bpy.ops.wm.read_factory_settings(use_empty=True)
+        scene = bpy.context.scene
+        ru.configure_cycles_cpu(scene, width=360, height=380, samples=22, transparent=False)
+        ru.setup_cozy_world_and_lights(
+            scene, bg_color=(0.95, 0.92, 0.86, 1.0), world_strength=0.74,
+            key_energy=3.1, fill_energy=1.25, rim_energy=1.25,
+        )
+        ru.add_studio_floor(scene, z=0.0, size=14.0, color=(0.87, 0.83, 0.76, 1.0))
+        bpy.ops.import_scene.gltf(filepath=str(glb_path))
+        arms = [o for o in bpy.data.objects if o.type == 'ARMATURE']
+        if arms:
+            arm = arms[0]
+            if arm.animation_data is None:
+                arm.animation_data_create()
+            act = next((a for a in bpy.data.actions if a.name.startswith("Idle_Rig")), None)
+            if act is None and bpy.data.actions:
+                act = list(bpy.data.actions)[0]
+            if act is not None:
+                arm.animation_data.action = act
+        scene.frame_set(8)
+        bpy.context.view_layer.update()
+        meshes = [o for o in bpy.data.objects if o.type == 'MESH' and not o.hide_render and o.name != 'StudioFloor']
+        ru.setup_25d_camera(scene, meshes, azimuth_deg=15.0, elevation_deg=12.0, padding=1.18, ortho=True)
+        tp = tdir / f"{tmp_prefix}_{Path(glb_path).stem}.png"
+        scene.render.filepath = str(tp)
+        bpy.ops.render.render(write_still=True)
+        tile_paths.append((tp, lbl))
+
+    tw, th, cap_h, pad, top_h = 280, 296, 38, 12, 86
+    W = pad + cols * (tw + pad)
+    H = top_h + pad + rows * (th + cap_h + pad)
+    canvas = Image.new("RGB", (W, H), (44, 34, 28))
+    dr = ImageDraw.Draw(canvas)
+    ft = ru.load_pil_font(25, bold=True)
+    fs = ru.load_pil_font(16, bold=False)
+    fc = ru.load_pil_font(15, bold=True)
+    dr.rounded_rectangle([pad, 12, W - pad, 78], radius=12, fill=(70, 54, 44), outline=(218, 182, 118), width=2)
+    dr.text((pad + 18, 20), title, fill=(252, 238, 208), font=ft)
+    dr.text((pad + 18, 52), subtitle, fill=(224, 206, 178), font=fs)
+    for i, (fp, lbl) in enumerate(tile_paths[: cols * rows]):
+        r, c = divmod(i, cols)
+        x = pad + c * (tw + pad)
+        y = top_h + pad + r * (th + cap_h + pad)
+        dr.rounded_rectangle([x - 1, y - 1, x + tw + 1, y + th + cap_h + 1], radius=8, fill=(68, 53, 43), outline=(196, 156, 86), width=2)
+        im = Image.open(fp).convert("RGB").resize((tw, th), Image.Resampling.LANCZOS)
+        canvas.paste(im, (x, y))
+        dr.rectangle([x, y + th, x + tw, y + th + cap_h], fill=(66, 51, 41))
+        lw = dr.textlength(lbl, font=fc)
+        dr.text((x + (tw - lw) / 2, y + th + 9), lbl, fill=(252, 238, 208), font=fc)
+    Path(out_png).parent.mkdir(parents=True, exist_ok=True)
+    canvas.save(out_png)
+    print(f"Saved catalog thumbnail grid -> {out_png} ({canvas.size})")
+
