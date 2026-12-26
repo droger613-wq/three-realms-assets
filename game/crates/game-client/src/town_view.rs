@@ -283,12 +283,13 @@ pub fn stroll(
     if count < wanted {
         let index = count;
         let file = [
-            "race_human_blacksmith_male",
-            "hero_hill_herbalist",
-            "race_dwarf_smith",
-            "female_mage_healer",
-        ][index % 4];
-        let mut actor = Actor::new(&assets, &format!("models/characters/{file}.glb"));
+            "char_02_dwarf_smith",
+            "char_07_village_medic",
+            "char_27_elf_female_archer",
+            "char_21_goblin_adventurer",
+            "char_01_wolf_archer",
+        ][index % 5];
+        let mut actor = Actor::new(&assets, &format!("models/characters_art/{file}.glb"));
         actor.base = Clip::Walk;
         actor.pace = 0.55;
         let from = (index as i32 % 2, index as i32 % 5);

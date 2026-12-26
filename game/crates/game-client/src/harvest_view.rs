@@ -318,8 +318,12 @@ fn foe_look(area: Area, f: &Foe) -> (&'static str, f32, Option<Clip>) {
     let special = f.id % 5 == 0;
     match (area, f.elite) {
         (Area::Quarry, true) => {
-            let path = "models/monsters/skeleton_warrior.glb";
+            let path = "models/characters_art/char_23_skeleton_knight.glb";
             (path, 1.15, Some(Clip::March))
+        }
+        (Area::Meadow, true) => {
+            let path = "models/characters_art/char_20_king_slime.glb";
+            (path, 1.9, Some(Clip::Waddle))
         }
         (_, true) => king,
         (Area::Quarry, _) if special => {

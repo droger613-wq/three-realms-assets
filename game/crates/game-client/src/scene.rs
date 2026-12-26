@@ -246,12 +246,12 @@ fn setup_village(kit: &mut Kit, trees: &TreeParts, g: &GameState) {
     }
     for npc in &g.village.npcs {
         let file = match npc.id.as_str() {
-            "lika" => "female_lika_slim",
-            "baru" => "tiger_beastman_baru",
-            _ => "race_human_blacksmith_male",
+            "lika" => "models/characters/female_lika_slim.glb",
+            "baru" => "models/characters_art/char_28_baru_and_dragon.glb",
+            _ => "models/characters/race_human_blacksmith_male.glb",
         };
         kit.commands.spawn((
-            Actor::new(kit.assets, &format!("models/characters/{file}.glb")),
+            Actor::new(kit.assets, file),
             Transform::from_xyz(npc.x, 0.0, npc.z)
                 .with_scale(Vec3::splat(0.7))
                 .with_rotation(Quat::from_rotation_y(0.7)),

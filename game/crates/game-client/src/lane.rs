@@ -71,15 +71,24 @@ pub fn setup(
         }),
     });
     for (file, weapon, x, z) in [
-        ("female_lika_slim", "bow_hunter", -1.5, -1.5),
-        ("tiger_beastman_baru", "warhammer_forge", -1.3, 1.5),
+        // Baru's model already holds a blade.
+        (
+            "models/characters/female_lika_slim.glb",
+            Some("models/weapons/bow_hunter.glb"),
+            -1.5,
+            -1.5,
+        ),
+        (
+            "models/characters_art/char_28_baru_and_dragon.glb",
+            None,
+            -1.3,
+            1.5,
+        ),
     ] {
-        let weapon = match weapon {
-            "bow_hunter" => "models/weapons/bow_hunter.glb",
-            _ => "models/weapons/warhammer_forge.glb",
-        };
+        let mut actor = Actor::new(&assets, file);
+        actor.weapon = weapon;
         commands.spawn((
-            Actor::new(&assets, &format!("models/characters/{file}.glb")).with_weapon(weapon),
+            actor,
             Transform::from_xyz(LANE_X + x, 0.0, z)
                 .with_scale(Vec3::splat(0.8))
                 .with_rotation(Quat::from_rotation_y(std::f32::consts::FRAC_PI_2)),
@@ -183,7 +192,7 @@ fn enemy_look(floor: u32, boss: bool, index: usize) -> Look {
         (0, _, 4) => mushroom("models/monsters/mushroom_king.glb", 0.72, 3.8),
         (0, _, i) if i % 2 == 1 => mushroom("models/monsters/mushroom.glb", 0.42, 3.5),
         (0, ..) => black(1.25),
-        (_, true, 0) => skeleton("models/monsters/skeleton_warrior.glb", 1.1),
+        (_, true, 0) => skeleton("models/characters_art/char_23_skeleton_knight.glb", 1.1),
         (_, true, _) => black(1.4),
         (1, _, i) if i % 2 == 0 => slime("models/monsters/slime_water.glb", 1.25),
         (1, ..) => minion(),
