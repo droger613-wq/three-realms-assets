@@ -41,7 +41,7 @@ const jobs = [
   icon('slime', 'monsters/slime_water.glb', { yaw: 25, pitch: 15 }),
   icon('boss', 'monsters/slime_black_crystal.glb', { yaw: 25, pitch: 15 }),
   icon('skeleton', 'monsters/skeleton_minion.glb', { head: .85, y: 1.45, yaw: 18, pitch: 4 }),
-  head('hero', 'female_knight_paladin'), head('lika', 'female_lika_slim'),
+  head('hero', '../characters_art/char_25_blonde_coat_hero', { head: 1.0, y: 1.55 }), head('lika', 'female_lika_slim'),
   head('baru', '../characters_art/char_28_baru_and_dragon', { head: 1.2, y: 1.72 }), head('villager', 'race_human_blacksmith_male', { head: 1.0, y: 1.55 }),
 ];
 const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
