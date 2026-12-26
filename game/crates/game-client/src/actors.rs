@@ -39,7 +39,7 @@ impl Clip {
             ],
             Self::Shoot => &["2H_Ranged_Shoot"],
             Self::Cast => &["Spellcast_Shoot"],
-            Self::Cheer => &["Cheer", "Cheer_Squish"],
+            Self::Cheer => &["Cheer", "Cheer_Squish", "1H_Melee_Attack_Chop_Rig"],
         }
     }
 }

@@ -1,4 +1,4 @@
-//! Horizontal lane defense x untimed orb matching.
+//! Horizontal lane defense x orb matching against the clock.
 //! Enemies advance right-to-left; the weapon sets the basic attack; dragging
 //! orbs fills one rune channel per element, and a full channel casts that
 //! element's equipped skill. ReleaseMode picks cast-now or store-for-later.
@@ -19,6 +19,8 @@ pub use crate::weapon::WeaponKind;
 pub const CHANNEL_THRESHOLD: u32 = 5;
 /// Battle speed while the player holds an orb: thinking is never punished.
 pub const DRAG_TIME_SCALE: f32 = 0.1;
+/// Seconds to move an orb around, counted from its first step.
+pub const DRAG_SECONDS: f32 = 5.0;
 /// Damage every cast deals on top of its skill effect, at attack 10.
 const CAST_HIT: f32 = 12.0;
 const SPLASH_RANGE: f32 = 2.0;

@@ -1,9 +1,13 @@
-//! Orb board: hold an orb, drag it anywhere, let go to clear. No time limit;
-//! the battle slows to a crawl while an orb is held.
-use crate::{input::Pointer, theme::Art, Game};
+//! Orb board: hold an orb and drag it around; it clears when let go or when the
+//! time for the move is up. The battle slows to a crawl during the move.
+use crate::{
+    input::Pointer,
+    theme::{Art, BERRY, HONEY, LEAF},
+    Game,
+};
 use bevy::prelude::*;
 use game_core::{
-    battle::Battle,
+    battle::{Battle, DRAG_SECONDS},
     orb::{Board, OrbColor},
 };
 
@@ -72,7 +76,9 @@ enum Phase {
     Ready,
     Held {
         cell: usize,
-        moved: bool,
+        /// Seconds since the first step; None while the orb only rests in the
+        /// hand.
+        moving: Option<f32>,
     },
     Popping(f32, Vec<usize>),
     Falling(f32),
@@ -92,8 +98,12 @@ impl Default for BoardPlay {
     }
 }
 impl BoardPlay {
-    pub fn holding(&self) -> bool {
-        matches!(self.phase, Phase::Held { .. })
+    /// Seconds left for the move under way.
+    pub fn time_left(&self) -> Option<f32> {
+        match self.phase {
+            Phase::Held { moving, .. } => moving.map(|t| (DRAG_SECONDS - t).max(0.0)),
+            _ => None,
+        }
     }
     /// Cell of the orb in the player's hand.
     pub fn held(&self) -> Option<usize> {
@@ -161,14 +171,16 @@ pub fn play_board(
         Phase::Ready => {
             if pointer.just_down && geo.contains(pointer.start) {
                 let cell = geo.cell_at(pointer.start);
-                play.phase = Phase::Held { cell, moved: false };
+                play.phase = Phase::Held { cell, moving: None };
             }
         }
         Phase::Held {
             mut cell,
-            mut moved,
+            mut moving,
         } => {
-            let target = geo.cell_at(pointer.pos);
+            moving = moving.map(|t| t + time.delta_secs().min(0.25));
+            let up = moving.is_some_and(|t| t >= DRAG_SECONDS);
+            let target = if up { cell } else { geo.cell_at(pointer.pos) };
             while cell != target {
                 let next = b.board.step_towards(cell, target);
                 if next == cell {
@@ -177,14 +189,14 @@ pub fn play_board(
                 // The neighbour slides from where the held orb now is.
                 play.offset[cell] = (geo.center(next) - geo.center(cell)) / geo.cell;
                 cell = next;
-                moved = true;
+                moving = moving.or(Some(0.0));
             }
-            play.phase = Phase::Held { cell, moved };
-            if !pointer.down {
+            play.phase = Phase::Held { cell, moving };
+            if up || !pointer.down {
                 play.offset[cell] = (pointer.pos - geo.center(cell)) / geo.cell;
                 play.offset[cell] = play.offset[cell].clamp(Vec2::splat(-1.0), Vec2::splat(1.0));
                 play.phase = Phase::Ready;
-                if moved {
+                if moving.is_some() {
                     b.begin_resolve();
                     play.settle(&b.board);
                 }
@@ -211,6 +223,62 @@ pub fn play_board(
         } else {
             *o * ease
         };
+    }
+}
+
+/// Bar with the time left for the move, and its filling.
+#[derive(Component)]
+pub struct MoveTimer {
+    fill: bool,
+}
+pub fn spawn_timer(root: &mut ChildSpawnerCommands, geo: &Geometry) {
+    root.spawn((
+        Node {
+            position_type: PositionType::Absolute,
+            left: px(geo.origin.x),
+            top: px(geo.origin.y - 13.0),
+            width: px(geo.cell * Geometry::COLS),
+            height: px(14),
+            padding: UiRect::all(px(3)),
+            border_radius: BorderRadius::all(px(7)),
+            ..default()
+        },
+        BackgroundColor(Color::srgb(0.2, 0.11, 0.06)),
+        ZIndex(2),
+        Visibility::Hidden,
+        MoveTimer { fill: false },
+    ))
+    .with_child((
+        Node {
+            width: percent(100),
+            height: percent(100),
+            border_radius: BorderRadius::all(px(4)),
+            ..default()
+        },
+        BackgroundColor(LEAF),
+        MoveTimer { fill: true },
+    ));
+}
+pub fn draw_timer(
+    play: Res<BoardPlay>,
+    mut parts: Query<(&MoveTimer, &mut Node, &mut BackgroundColor, &mut Visibility)>,
+) {
+    let left = play.time_left();
+    for (part, mut node, mut color, mut visible) in &mut parts {
+        if !part.fill {
+            visible.set_if_neq(match left {
+                Some(_) => Visibility::Inherited,
+                None => Visibility::Hidden,
+            });
+        } else if let Some(left) = left {
+            let share = left / DRAG_SECONDS;
+            node.width = percent(share * 100.0);
+            color.0 = match share {
+                s if s > 0.5 => LEAF,
+                s if s > 0.25 => HONEY,
+                _ => BERRY,
+            };
+        }
     }
 }
 
@@ -357,6 +425,44 @@ mod tests {
             assert!(g.cell >= 40.0, "{w}x{h}: orbs big enough for a finger");
             assert!(g.field.height() > 120.0, "{w}x{h}: room for the lane {g:?}");
         }
+    }
+    #[test]
+    fn a_move_ends_when_its_time_is_up() {
+        use bevy::ecs::system::RunSystemOnce;
+        let mut world = World::new();
+        let mut state = game_core::state::GameState::new_game(3);
+        state.start_battle();
+        world.insert_resource(Game(state));
+        world.init_resource::<BoardPlay>();
+        world.init_resource::<Time>();
+        let window = world.spawn(Window::default()).id();
+        let size = world.get::<Window>(window).unwrap();
+        let geo = Geometry::new(size.width(), size.height());
+        let step = |world: &mut World, cell: usize, press: bool, secs: f32| {
+            let mut finger = Pointer::default();
+            (finger.pos, finger.start) = (geo.center(cell), geo.center(cell));
+            (finger.down, finger.just_down) = (true, press);
+            world.insert_resource(finger);
+            let dt = std::time::Duration::from_secs_f32(secs);
+            world.resource_mut::<Time>().advance_by(dt);
+            world.run_system_once(play_board).unwrap();
+            world.resource::<BoardPlay>().time_left()
+        };
+        // Holding still to think costs nothing.
+        for i in 0..100 {
+            assert_eq!(step(&mut world, 7, i == 0, 0.1), None);
+        }
+        assert_eq!(step(&mut world, 8, false, 0.1), Some(DRAG_SECONDS));
+        for i in 0..48 {
+            assert!(step(&mut world, 8 + i % 2, false, 0.1).is_some());
+        }
+        step(&mut world, 8, false, 0.3);
+        assert_eq!(world.resource::<BoardPlay>().held(), None);
+        // The finger is still down: it has to lift before the next move.
+        for _ in 0..100 {
+            step(&mut world, 9, false, 0.1);
+        }
+        assert_eq!(world.resource::<BoardPlay>().held(), None);
     }
     #[test]
     fn falling_matches_the_core_board() {

@@ -10,7 +10,11 @@ use crate::{
     Game, UiLocale,
 };
 use bevy::{light::CascadeShadowConfigBuilder, prelude::*};
-use game_core::{gather::NodeKind, state::GameState, world::INTERACT_RANGE};
+use game_core::{
+    gather::NodeKind,
+    state::GameState,
+    world::{Place, INTERACT_RANGE, WELL},
+};
 
 /// World x of the battle lane's base line.
 pub const LANE_X: f32 = 300.0;
@@ -202,6 +206,8 @@ pub fn setup(
     setup_lane(&mut kit, &trees);
 }
 
+pub const FLOWERS: &str = "models/props/prop_flower_patch.glb";
+
 fn setup_village(kit: &mut Kit, trees: &TreeParts, g: &GameState) {
     let ground = kit.meshes.add(Plane3d::default().mesh().size(220.0, 220.0));
     let grass = kit.mat(GRASS);
@@ -237,13 +243,43 @@ fn setup_village(kit: &mut Kit, trees: &TreeParts, g: &GameState) {
             kit.model("models/props/bath_bucket_towel.glb", bucket, 1.0, 0.0);
         }
     }
-    for (x, z) in [(-3.0, 2.2), (3.0, -2.2), (3.4, 3.2), (-3.4, -1.6)] {
+    for (x, z) in [(-1.2, 3.4), (3.0, -2.2), (3.4, 3.2), (-3.4, -1.6)] {
         kit.model(
             "models/props/wooden_lantern.glb",
             Vec3::new(x, 0.1, z),
             0.9,
             0.0,
         );
+    }
+    let well = Vec3::new(WELL.0, 0.0, WELL.1);
+    kit.model("models/props/prop_village_well.glb", well, 0.85, 0.5);
+    let sign = Vec3::new(4.3, 0.0, 1.2);
+    kit.model("models/props/prop_signpost.glb", sign, 0.9, 0.5);
+    for (i, (x, z)) in [
+        (1.6, 5.4),
+        (-4.8, 5.2),
+        (4.6, 3.6),
+        (1.6, -4.6),
+        (-4.6, 1.2),
+        (8.0, 2.6),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let at = Vec3::new(x, 0.0, z);
+        kit.model(FLOWERS, at, 0.8, i as f32 * 1.3);
+    }
+    // A fence all around, open where a building stands or a corner turns.
+    for i in 0..36 {
+        let along = (i % 9) as f32 * 2.3 - 9.2;
+        let edge = 13.6;
+        let (x, z) = [(along, edge), (edge, along), (along, -edge), (-edge, along)][i / 9];
+        let at = Vec3::new(x, 0.0, z);
+        let free = |p: &Place| at.distance(Vec3::new(p.x, 0.0, p.z)) > 4.2;
+        if g.village.places.iter().all(free) {
+            let turn = (i / 9 % 2) as f32 * std::f32::consts::FRAC_PI_2;
+            kit.model("models/props/prop_wooden_fence.glb", at, 1.0, turn);
+        }
     }
     for npc in &g.village.npcs {
         kit.commands.spawn((
@@ -337,7 +373,20 @@ fn setup_lane(kit: &mut Kit, trees: &TreeParts) {
             0.8,
             0.5,
         ),
+        kit.model("models/props/prop_signpost.glb", at(3.4, -2.3), 0.9, 0.2),
+        kit.model(FLOWERS, at(5.6, -2.6), 1.0, 0.0),
+        kit.model(
+            "models/props/prop_rock_cluster.glb",
+            at(8.0, -2.8),
+            0.7,
+            0.4,
+        ),
+        kit.model(FLOWERS, at(10.6, -2.5), 0.9, 2.0),
     ];
+    for i in 0..3 {
+        let at = at(-1.2 - i as f32 * 2.3, -2.6);
+        meadow.push(kit.model("models/props/prop_wooden_fence.glb", at, 1.0, 0.0));
+    }
     let mut cavern = vec![];
     for i in 0..16 {
         let x = -9.0 + i as f32 * 2.6;

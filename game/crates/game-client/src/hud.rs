@@ -1,7 +1,7 @@
 //! Always-visible screens: village, dungeon, battle and dialogue.
 use crate::{
     act::{Act, Solid, Tap},
-    board::{element_icon, spawn_orbs, Geometry},
+    board::{element_icon, spawn_orbs, spawn_timer, Geometry},
     cast,
     theme::*,
     ui::{LiveText, Meter, Modal, View},
@@ -434,6 +434,7 @@ pub fn battle(root: &mut ChildSpawnerCommands, v: &View) {
         })
         .with_children(|t| spawn_orbs(t, &geo));
     });
+    spawn_timer(root, &geo);
     root.spawn((
         Node {
             position_type: PositionType::Absolute,

@@ -100,7 +100,12 @@ fn main() {
                 (
                     ui::build_ui,
                     ui::show_toast,
-                    (ui::live, act::sink_pressed, board::draw_orbs),
+                    (
+                        ui::live,
+                        act::sink_pressed,
+                        board::draw_orbs,
+                        board::draw_timer,
+                    ),
                 )
                     .chain(),
                 (

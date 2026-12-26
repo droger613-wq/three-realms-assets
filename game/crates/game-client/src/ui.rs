@@ -446,7 +446,7 @@ pub fn tick_game(time: Res<Time>, play: Res<BoardPlay>, mut game: ResMut<Game>, 
     if !(in_village(g) && ui.covers_world(g)) {
         g.tick_village(dt);
     }
-    let scale = if play.holding() {
+    let scale = if play.time_left().is_some() {
         game_core::battle::DRAG_TIME_SCALE
     } else {
         1.0
