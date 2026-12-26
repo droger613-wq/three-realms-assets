@@ -6,8 +6,11 @@ use crate::{inventory::Inventory, orb::OrbColor, weapon::WeaponKind};
 use serde::{Deserialize, Serialize};
 
 /// Weapons on sale with their price in gold.
-pub const FOR_SALE: [(WeaponKind, u32); 6] = [
+pub const FOR_SALE: [(WeaponKind, u32); 9] = [
+    (WeaponKind::Fist, 100),
+    (WeaponKind::Dagger, 110),
     (WeaponKind::Shield, 120),
+    (WeaponKind::Whip, 140),
     (WeaponKind::Bow, 160),
     (WeaponKind::Spear, 180),
     (WeaponKind::Staff, 200),
@@ -29,33 +32,26 @@ pub const FORGED_ATTACK: f32 = 1.2;
 /// Strength of skills that share the element of the weapon in hand.
 pub const SAME_ELEMENT: f32 = 1.3;
 
-pub struct Recipe {
-    pub element: OrbColor,
-    pub kind: WeaponKind,
-    pub materials: &'static [(&'static str, u32)],
+/// What forging takes: metal by weapon, ore of the element from harvest runs,
+/// and something the settlement makes.
+pub fn materials(kind: WeaponKind, element: OrbColor) -> [(&'static str, u32); 3] {
+    let ingots = match kind {
+        WeaponKind::Fist | WeaponKind::Dagger => 2,
+        WeaponKind::Bow | WeaponKind::Staff | WeaponKind::Whip | WeaponKind::Shield => 3,
+        WeaponKind::Sword | WeaponKind::Spear => 4,
+        WeaponKind::Axe | WeaponKind::Hammer => 5,
+    };
+    let goods = match element {
+        OrbColor::Fire => ("stew", 2),
+        OrbColor::Wood => ("wood", 25),
+        OrbColor::Water => ("potion", 3),
+        OrbColor::Earth => ("ore", 15),
+        OrbColor::Light => ("bread", 4),
+        OrbColor::Dark => ("meat", 10),
+        OrbColor::Wind => ("pumpkin", 8),
+    };
+    [("ingot", ingots), (element.ore(), 5), goods]
 }
-const fn recipe(
-    element: OrbColor,
-    kind: WeaponKind,
-    materials: &'static [(&'static str, u32)],
-) -> Recipe {
-    Recipe {
-        element,
-        kind,
-        materials,
-    }
-}
-/// One weapon for each element. All need ingots, so a smelter comes first.
-#[rustfmt::skip]
-pub const RECIPES: [Recipe; OrbColor::COUNT] = [
-    recipe(OrbColor::Fire, WeaponKind::Hammer, &[("ingot", 6), ("stew", 3)]),
-    recipe(OrbColor::Wood, WeaponKind::Staff, &[("ingot", 3), ("wood", 40), ("herb", 15)]),
-    recipe(OrbColor::Water, WeaponKind::Spear, &[("ingot", 4), ("potion", 5)]),
-    recipe(OrbColor::Earth, WeaponKind::Shield, &[("ingot", 5), ("ore", 30)]),
-    recipe(OrbColor::Light, WeaponKind::Bow, &[("ingot", 4), ("bread", 6), ("potion", 2)]),
-    recipe(OrbColor::Dark, WeaponKind::Sword, &[("ingot", 6), ("meat", 12)]),
-    recipe(OrbColor::Wind, WeaponKind::Axe, &[("ingot", 4), ("wood", 25), ("pumpkin", 10)]),
-];
 
 /// Which weapon: its kind, and its element if it was forged.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -70,10 +66,10 @@ impl Make {
             element: None,
         }
     }
-    pub fn name_key(self) -> String {
-        match self.element {
-            None => self.kind.name_key(),
-            Some(e) => e.name_key().replace("element.", "forged."),
+    pub const fn forged(kind: WeaponKind, element: OrbColor) -> Self {
+        Self {
+            kind,
+            element: Some(element),
         }
     }
 }
@@ -165,21 +161,23 @@ impl Armory {
         self.receive(make);
         Ok(())
     }
-    /// Forge the weapon of an element and take it in hand.
-    pub fn forge(&mut self, inv: &mut Inventory, element: OrbColor) -> Result<(), Refusal> {
-        let r = &RECIPES[element as usize];
-        let make = Make {
-            kind: r.kind,
-            element: Some(element),
-        };
+    /// Forge an elemental weapon and take it in hand.
+    pub fn forge(
+        &mut self,
+        inv: &mut Inventory,
+        kind: WeaponKind,
+        element: OrbColor,
+    ) -> Result<(), Refusal> {
+        let make = Make::forged(kind, element);
         if self.weapon(make).is_some() {
             return Err(Refusal::Impossible);
         }
-        if r.materials.iter().any(|(item, n)| inv.count(item) < *n) {
+        let needs = materials(kind, element);
+        if needs.iter().any(|(item, n)| inv.count(item) < *n) {
             return Err(Refusal::Material);
         }
-        for (item, n) in r.materials {
-            inv.take(item, *n);
+        for (item, n) in needs {
+            inv.take(item, n);
         }
         self.receive(make);
         Ok(())
@@ -213,7 +211,7 @@ mod tests {
         assert_eq!(a.buy(&mut inv, WeaponKind::Bow), Ok(()));
         assert_eq!((inv.gold, a.in_hand.kind), (40, WeaponKind::Bow));
         assert_eq!(a.buy(&mut inv, WeaponKind::Bow), Err(Refusal::Impossible));
-        assert_eq!(a.buy(&mut inv, WeaponKind::Whip), Err(Refusal::Impossible));
+        assert_eq!(a.buy(&mut inv, WeaponKind::Sword), Err(Refusal::Impossible));
         assert!(a.equip(SWORD) && !a.equip(Make::plain(WeaponKind::Axe)));
         assert_eq!(a.in_hand, SWORD);
     }
@@ -237,28 +235,29 @@ mod tests {
         assert_eq!(a.attack_mult(), 1.0, "each weapon has its own strength");
     }
     #[test]
-    fn forging_uses_settlement_goods_and_no_gold() {
+    fn forging_uses_goods_and_no_gold() {
         let (mut a, mut inv) = (Armory::default(), Inventory::default());
-        inv.add("ingot", 6);
-        let dark = OrbColor::Dark;
-        assert_eq!(a.forge(&mut inv, dark), Err(Refusal::Material));
-        assert_eq!(inv.count("ingot"), 6, "nothing is lost");
-        inv.add("meat", 13);
-        assert_eq!(a.forge(&mut inv, dark), Ok(()));
-        assert_eq!((inv.count("ingot"), inv.count("meat")), (0, 1));
-        assert_eq!(a.in_hand.element, Some(dark));
+        let (sword, dark) = (WeaponKind::Sword, OrbColor::Dark);
+        inv.add("ingot", 9);
+        inv.add("meat", 21);
+        assert_eq!(a.forge(&mut inv, sword, dark), Err(Refusal::Material));
+        assert_eq!(inv.total(), 30, "nothing is lost");
+        inv.add("ore_dark", 10);
+        assert_eq!(a.forge(&mut inv, sword, dark), Ok(()));
+        assert_eq!((inv.count("ingot"), inv.count("ore_dark")), (5, 5));
+        assert_eq!(a.in_hand, Make::forged(sword, dark));
         assert!(a.weapon(SWORD).is_some(), "the plain sword is kept");
         assert_eq!(a.attack_mult(), FORGED_ATTACK);
-        inv.add("ingot", 6);
-        inv.add("meat", 13);
-        assert_eq!(a.forge(&mut inv, dark), Err(Refusal::Impossible));
+        assert_eq!(a.forge(&mut inv, sword, dark), Err(Refusal::Impossible));
+        assert_eq!(a.forge(&mut inv, WeaponKind::Axe, dark), Ok(()));
     }
     #[test]
-    fn every_recipe_can_be_gathered_or_made() {
-        for (i, r) in RECIPES.iter().enumerate() {
-            assert_eq!(r.element as usize, i);
-            for (item, _) in r.materials {
-                assert!(crate::shop::GOODS.iter().any(|g| g.0 == *item), "{item}");
+    fn everything_forging_needs_can_be_found() {
+        use crate::{harvest::Area, shop::GOODS};
+        for e in OrbColor::ALL {
+            assert!(Area::ALL.iter().any(|a| a.elements().contains(&e)));
+            for (item, _) in materials(WeaponKind::Sword, e) {
+                assert!(GOODS.iter().any(|g| g.0 == item), "{item}");
             }
         }
     }

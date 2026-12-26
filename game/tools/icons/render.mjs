@@ -20,6 +20,9 @@ const orb = (n, p) => ({ n: 'orb_' + n, w: 128, pitch: 90, yaw: 0, env: .9, ...p
 const runeGlb = f => ({ p: `props/rune_orbs/rune_${f}_3d.glb` });
 const icon = (n, p, more) => ({ n, p, w: 128, ...more });
 const head = (n, f, more) => ({ n: 'face_' + n, p: `characters/${f}.glb`, w: 256, head: .78, yaw: 18, pitch: 4, ...more });
+// Same order as OrbColor and WeaponKind.
+const elements = ['fire', 'wood', 'water', 'earth', 'light', 'dark', 'wind'];
+const kinds = ['sword', 'gauntlet', 'bow', 'staff', 'whip', 'spear', 'axe', 'warhammer', 'shield', 'dagger'];
 const jobs = [
   orb('fire', runeGlb('fire')), orb('wood', runeGlb('nature')), orb('water', runeGlb('water')),
   orb('light', runeGlb('light_heal')), orb('dark', runeGlb('dark_mana')),
@@ -42,13 +45,10 @@ const jobs = [
   icon('boss', 'monsters/slime_black_crystal.glb', { yaw: 25, pitch: 15 }),
   icon('skeleton', 'monsters/skeleton_minion.glb', { head: .85, y: 1.45, yaw: 18, pitch: 4 }),
   ...[['sword', 'sword_black_crystal'], ['bow', 'bow_hunter'], ['staff', 'staff_nature_heal'], ['spear', 'spear_guard'],
-    ['axe', 'axe_woodcutter'], ['hammer', 'warhammer_forge'], ['shield', 'shield_oak_crest']]
+    ['axe', 'axe_woodcutter'], ['hammer', 'warhammer_forge'], ['shield', 'shield_oak_crest'],
+    ['fist', 'gauntlet_iron'], ['whip', 'whip_leather'], ['dagger', 'dagger_scout']]
     .map(([n, f]) => icon('weapon_' + n, `weapons/${f}.glb`, { yaw: 60 })),
-  // Forged weapons, in the element colours of lane.rs.
-  ...[['fire', 'warhammer_forge', '#f26b38'], ['wood', 'staff_nature_heal', '#66c25c'], ['water', 'spear_guard', '#4d9ef2'],
-    ['earth', 'shield_oak_crest', '#d99947'], ['light', 'bow_mana_evolved', '#ffd661'], ['dark', 'sword_black_crystal', '#9e66e0'],
-    ['wind', 'axe_woodcutter', '#38ccb3']]
-    .map(([n, f, glow]) => icon('forged_' + n, `weapons/${f}.glb`, { yaw: 60, glow })),
+  ...elements.map(e => icon('ore_' + e, `ores/ore_${e}.glb`)),
   icon('goblin', 'catalog_d01/d01_07_goblin_war.glb', { head: .78, y: 1.22, yaw: 18, pitch: 4 }),
   icon('bat', 'catalog_d02/d02_07_bat_fiend.glb', { head: .9, y: 1.4, yaw: 18, pitch: 4 }),
   head('hero', '../characters_art/char_25_blonde_coat_hero', { head: 1.0, y: 1.55 }), head('lika', '../characters_art/char_29_lika', { head: 1.0, y: 1.55 }),
@@ -63,5 +63,13 @@ for (const j of jobs) {
   const url = await page.evaluate(o => shot(o), j);
   fs.writeFileSync(path.join(out, j.n + '.png'), Buffer.from(url.split(',')[1], 'base64'));
 }
+// All forged weapons on one sheet: a row for each element, a column for each kind.
+const cells = elements.flatMap((e, y) => kinds.map((k, x) => ({ p: `weapons_elem/${k}_${e}.glb`, w: 96, yaw: 60, x, y })));
+const sheet = await page.evaluate(async cells => {
+  const c = Object.assign(document.createElement('canvas'), { width: 960, height: 672 }), g = c.getContext('2d');
+  for (const o of cells) { const i = new Image(); i.src = await shot(o); await i.decode(); g.drawImage(i, o.x * 96, o.y * 96); }
+  return c.toDataURL('image/png');
+}, cells);
+fs.writeFileSync(path.join(out, 'forged.png'), Buffer.from(sheet.split(',')[1], 'base64'));
 await browser.close(); server.close();
 console.log(jobs.length, 'icons ->', out);

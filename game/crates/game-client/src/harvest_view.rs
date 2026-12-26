@@ -419,9 +419,11 @@ pub fn sync_drops(
         at.rotate_y(time.delta_secs() * 2.0);
     }
     for d in run.drops.iter().filter(|d| !known.contains(&d.id)) {
+        let ore = format!("models/ores/{}.glb", d.item);
         let (path, size) = match d.item.as_str() {
             "wood" => ("models/products/timber_bundle.glb", 0.9),
             "ore" => ("models/props/mana_crystal_node.glb", 0.42),
+            i if i.starts_with("ore_") => (ore.as_str(), 0.55),
             _ => ("models/products/herb_bundle.glb", 0.95),
         };
         let mut e = commands.spawn((

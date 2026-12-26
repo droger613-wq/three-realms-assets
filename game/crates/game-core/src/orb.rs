@@ -27,6 +27,21 @@ impl OrbColor {
         Self::Dark,
         Self::Wind,
     ];
+    pub fn id(&self) -> &'static str {
+        self.name_key().trim_start_matches("element.")
+    }
+    /// Ore that carries this element, found on harvest runs.
+    pub fn ore(&self) -> &'static str {
+        match self {
+            Self::Fire => "ore_fire",
+            Self::Wood => "ore_wood",
+            Self::Water => "ore_water",
+            Self::Earth => "ore_earth",
+            Self::Light => "ore_light",
+            Self::Dark => "ore_dark",
+            Self::Wind => "ore_wind",
+        }
+    }
     /// i18n key for the element name (display text lives in language files).
     pub fn name_key(&self) -> &'static str {
         match self {

@@ -139,7 +139,6 @@ fn main() {
                     actors::spawn_actor_models,
                     actors::rig_actors,
                     actors::hold_weapons,
-                    actors::tint_weapons,
                     actors::animate_actors,
                 )
                     .chain(),

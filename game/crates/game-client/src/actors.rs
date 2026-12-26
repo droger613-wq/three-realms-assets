@@ -47,11 +47,9 @@ impl Clip {
 #[derive(Component)]
 pub struct Actor {
     gltf: Handle<Gltf>,
-    pub weapon: Option<&'static str>,
-    /// Colour a forged weapon shines in.
-    pub glow: Option<Color>,
+    pub weapon: Option<String>,
     hand: Option<Entity>,
-    held: Option<(&'static str, Option<Color>, Entity)>,
+    held: Option<(String, Entity)>,
     /// Looping clip to return to.
     pub base: Clip,
     /// Speed of the looping clip.
@@ -66,7 +64,6 @@ impl Actor {
         Self {
             gltf: assets.load(path.to_string()),
             weapon: None,
-            glow: None,
             hand: None,
             held: None,
             base: Clip::Idle,
@@ -158,51 +155,17 @@ pub fn hold_weapons(
 ) {
     for mut actor in &mut actors {
         let Some(hand) = actor.hand else { continue };
-        let want = actor.weapon.map(|w| (w, actor.glow));
-        if actor.held.map(|h| (h.0, h.1)) == want {
+        if actor.held.as_ref().map(|h| &h.0) == actor.weapon.as_ref() {
             continue;
         }
-        if let Some((_, _, old)) = actor.held.take() {
+        if let Some((_, old)) = actor.held.take() {
             commands.entity(old).despawn();
         }
-        if let Some((path, glow)) = want {
+        if let Some(path) = actor.weapon.clone() {
             let model = WorldAssetRoot(assets.load(format!("{path}#Scene0")));
             let e = commands.spawn((model, ChildOf(hand))).id();
-            if let Some(color) = glow {
-                commands.entity(e).insert(Glow(color));
-            }
-            actor.held = Some((path, glow, e));
+            actor.held = Some((path, e));
         }
-    }
-}
-
-/// Everything below this entity shines in this colour.
-#[derive(Component)]
-pub struct Glow(Color);
-
-/// Give the parts of a forged weapon materials of their own once they load.
-pub fn tint_weapons(
-    glows: Query<&Glow>,
-    parents: Query<&ChildOf>,
-    mut parts: Query<
-        (Entity, &mut MeshMaterial3d<StandardMaterial>),
-        Added<MeshMaterial3d<StandardMaterial>>,
-    >,
-    mut materials: ResMut<Assets<StandardMaterial>>,
-) {
-    if glows.is_empty() {
-        return;
-    }
-    for (part, mut material) in &mut parts {
-        let Some(glow) = parents.iter_ancestors(part).find_map(|e| glows.get(e).ok()) else {
-            continue;
-        };
-        let Some(mut own) = materials.get(&material.0).cloned() else {
-            continue;
-        };
-        own.base_color = own.base_color.mix(&glow.0, 0.45);
-        own.emissive = glow.0.to_linear() * 0.45;
-        material.0 = materials.add(own);
     }
 }
 

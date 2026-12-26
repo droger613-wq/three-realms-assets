@@ -112,3 +112,18 @@ fn ignoring_a_hard_area_ends_in_being_carried_home() {
     println!("left {:.0}s", run.time_left);
     assert!(run.report.down && !run.report.full_time);
 }
+#[test]
+fn a_few_runs_bring_enough_ore_to_forge() {
+    for area in Area::ALL {
+        let mut found = 0;
+        for seed in 1..=8 {
+            let (mut run, mut rng) = start(area, area.level(), seed);
+            beginner(&mut run, &mut rng, true);
+            let ore = |e: &OrbColor| run.report.items.get(e.ore()).copied().unwrap_or(0);
+            found += area.elements().iter().map(ore).sum::<u32>();
+        }
+        let each = found as f32 / 8.0 / area.elements().len() as f32;
+        println!("{area:?} {each:.1} of each ore a run");
+        assert!((1.0..4.5).contains(&each), "{area:?} {each}");
+    }
+}

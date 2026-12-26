@@ -22,6 +22,8 @@ const TOUCH_RANGE: f32 = 0.95;
 const MAGNET: f32 = 5.0;
 const NODE_REGROW: f32 = 45.0;
 const SWING_EVERY: f32 = 0.6;
+/// Percent of mined rocks that also hold an element's ore.
+const ORE_CHANCE: u64 = 30;
 const ELITE_EVERY: f32 = 35.0;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Serialize, Deserialize)]
@@ -45,6 +47,14 @@ impl Area {
             Self::Meadow => "herb",
             Self::Woods => "wood",
             Self::Quarry => "ore",
+        }
+    }
+    /// Elements whose ore turns up here.
+    pub fn elements(self) -> &'static [OrbColor] {
+        match self {
+            Self::Meadow => &[OrbColor::Water, OrbColor::Light],
+            Self::Woods => &[OrbColor::Wood, OrbColor::Wind],
+            Self::Quarry => &[OrbColor::Fire, OrbColor::Earth, OrbColor::Dark],
         }
     }
     pub fn level(self) -> u32 {
@@ -205,6 +215,11 @@ fn shape(e: OrbColor) -> Shape {
         OrbColor::Earth => Shape { around: true, targets: 1, radius: 3.0, every: 3.0, damage: 1.5, push: 2.0 },
         OrbColor::Wind => Shape { around: true, targets: 1, radius: 2.7, every: 1.1, damage: 0.55, push: 0.4 },
     }
+}
+
+fn element_ore(area: Area, rng: &mut Rng) -> &'static str {
+    let all = area.elements();
+    all[rng.below(all.len() as u64) as usize].ore()
 }
 
 impl Harvest {
@@ -574,6 +589,9 @@ impl Harvest {
                     if rng.below(100) < 25 {
                         fallen.push((p.growth.item(), p.x + 0.4, p.z + 0.3));
                     }
+                    if p.growth == Growth::Rock && rng.below(100) < ORE_CHANCE {
+                        fallen.push((element_ore(self.area, rng), p.x - 0.4, p.z + 0.3));
+                    }
                 }
             }
         }
@@ -602,8 +620,9 @@ impl Harvest {
                 };
                 if f.elite {
                     let rich = self.area.specialty();
-                    for (i, item) in [rich, rich, rich, "meat", "meat"].iter().enumerate() {
-                        let a = i as f32 * 1.26;
+                    let ore = element_ore(self.area, rng);
+                    for (i, item) in [rich, rich, rich, "meat", "meat", ore].iter().enumerate() {
+                        let a = i as f32 * 1.05;
                         fallen.push((item, f.x + a.cos() * 0.8, f.z + a.sin() * 0.8));
                     }
                 } else if rng.below(100) < 9 {
