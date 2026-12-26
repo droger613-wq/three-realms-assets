@@ -5,3 +5,6 @@ blend/*.blend1
 __pycache__/
 *.pyc
 .DS_Store
+target/
+game/web/dist/
+save.json
