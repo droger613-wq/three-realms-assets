@@ -1,41 +1,62 @@
-# Copy this file to .github/workflows/pages.yml in the repo root
-# (GitHub App cannot write workflow files), then enable
-# Settings -> Pages -> Source: GitHub Actions.
-# Builds the WASM trial and deploys web/dist to GitHub Pages.
-# NOTE: assets (glb/jpg/font) must exist in the repo under
-# game/crates/game-client/assets for the CI build; binary assets are
-# not pushed by the snapshot tool, so commit them once via git.
-name: Deploy WASM trial to Pages
+# Tests every change to the game; main is also deployed to GitHub Pages.
+name: Game
 on:
   push:
     branches: [main]
-    paths: ['game/**']
+    paths: ['game/**', 'models/**', '.github/workflows/pages.yml']
+  pull_request:
+    paths: ['game/**', 'models/**', '.github/workflows/pages.yml']
   workflow_dispatch:
 permissions:
   contents: read
-  pages: write
-  id-token: write
+concurrency:
+  group: game-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: game
+    steps:
+      - uses: actions/checkout@v4
+      # The Rust version comes from game/rust-toolchain.toml.
+      - run: rustup show active-toolchain || rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: game
+      - run: cargo fmt --all --check
+      - run: cargo test --locked --workspace
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
+      - run: rustup show active-toolchain || rustup toolchain install
+        working-directory: game
+      - uses: Swatinem/rust-cache@v2
         with:
-          targets: wasm32-unknown-unknown
-      - name: Install wasm-bindgen-cli (match Cargo.lock)
-        run: cargo install wasm-bindgen-cli --version 0.2.131 --locked
+          workspaces: game
+      - name: Install wasm-bindgen (match Cargo.lock)
+        run: |
+          mkdir -p "$HOME/.cargo/bin"
+          curl -fsSL https://github.com/wasm-bindgen/wasm-bindgen/releases/download/0.2.131/wasm-bindgen-0.2.131-x86_64-unknown-linux-musl.tar.gz \
+            | tar xz -C "$HOME/.cargo/bin" --strip-components=1
       - name: Install binaryen (wasm-opt)
         run: sudo apt-get update && sudo apt-get install -y binaryen
       - name: Build trial
         working-directory: game
         run: bash web/build_wasm.sh
       - uses: actions/upload-pages-artifact@v3
+        if: github.ref == 'refs/heads/main'
         with:
           path: game/web/dist
   deploy:
-    needs: build
+    if: github.ref == 'refs/heads/main'
+    needs: [test, build]
     runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

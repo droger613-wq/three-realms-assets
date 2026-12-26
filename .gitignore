@@ -5,3 +5,8 @@ blend/*.blend1
 __pycache__/
 *.pyc
 .DS_Store
+target/
+game/web/dist/
+save.json
+game/tools/icons/node_modules/
+game/tools/icons/package-lock.json

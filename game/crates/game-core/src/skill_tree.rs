@@ -3,15 +3,27 @@
 //! exp pool) and one per element category (7, prerequisite unlocks).
 //! Node names are i18n keys `tree.<node_id>`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum TreeKind { Martial, Element }
+pub enum TreeKind {
+    Martial,
+    Element,
+}
 #[derive(Clone, Copy, Debug)]
-pub struct TreeNode { pub id: &'static str, pub skill_id: Option<&'static str>,
-    pub prereq: Option<&'static str>, pub cost: u32 }
+pub struct TreeNode {
+    pub id: &'static str,
+    pub skill_id: Option<&'static str>,
+    pub prereq: Option<&'static str>,
+    pub cost: u32,
+}
 #[derive(Clone, Copy, Debug)]
-pub struct SkillTree { pub id: &'static str, pub kind: TreeKind,
-    pub nodes: &'static [TreeNode] }
+pub struct SkillTree {
+    pub id: &'static str,
+    pub kind: TreeKind,
+    pub nodes: &'static [TreeNode],
+}
+#[rustfmt::skip]
 const fn n(id:&'static str,skill:Option<&'static str>,pre:Option<&'static str>,cost:u32)->TreeNode{TreeNode{id,skill_id:skill,prereq:pre,cost}}
 
+#[rustfmt::skip]
 static SWORD_NODES: &[TreeNode] = &[
  n("sword_art",Some("sword_art"),None,0),
  n("sword_combo",None,Some("sword_art"),30),
@@ -19,6 +31,7 @@ static SWORD_NODES: &[TreeNode] = &[
  n("sword_sword_wave",None,Some("sword_art"),30),
  n("sword_mastery",None,Some("sword_combo"),80),
 ];
+#[rustfmt::skip]
 static BOW_NODES: &[TreeNode] = &[
  n("bow_art",Some("bow_art"),None,0),
  n("bow_rapid",None,Some("bow_art"),30),
@@ -26,6 +39,7 @@ static BOW_NODES: &[TreeNode] = &[
  n("bow_arrow_rain",None,Some("bow_art"),30),
  n("bow_mastery",None,Some("bow_rapid"),80),
 ];
+#[rustfmt::skip]
 static HAMMER_NODES: &[TreeNode] = &[
  n("hammer_art",Some("hammer_art"),None,0),
  n("hammer_quake",None,Some("hammer_art"),30),
@@ -33,6 +47,7 @@ static HAMMER_NODES: &[TreeNode] = &[
  n("hammer_spin",None,Some("hammer_art"),30),
  n("hammer_mastery",None,Some("hammer_quake"),80),
 ];
+#[rustfmt::skip]
 static WHIP_NODES: &[TreeNode] = &[
  n("whip_art",Some("whip_art"),None,0),
  n("whip_bind",None,Some("whip_art"),30),
@@ -40,6 +55,7 @@ static WHIP_NODES: &[TreeNode] = &[
  n("whip_dance",None,Some("whip_art"),30),
  n("whip_mastery",None,Some("whip_bind"),80),
 ];
+#[rustfmt::skip]
 static SPEAR_NODES: &[TreeNode] = &[
  n("spear_art",Some("spear_art"),None,0),
  n("spear_thrust",None,Some("spear_art"),30),
@@ -47,6 +63,7 @@ static SPEAR_NODES: &[TreeNode] = &[
  n("spear_phalanx",None,Some("spear_art"),30),
  n("spear_mastery",None,Some("spear_thrust"),80),
 ];
+#[rustfmt::skip]
 static AXE_NODES: &[TreeNode] = &[
  n("axe_art",Some("axe_art"),None,0),
  n("axe_cleave",None,Some("axe_art"),30),
@@ -54,6 +71,7 @@ static AXE_NODES: &[TreeNode] = &[
  n("axe_execute",None,Some("axe_art"),30),
  n("axe_mastery",None,Some("axe_cleave"),80),
 ];
+#[rustfmt::skip]
 static STAFF_NODES: &[TreeNode] = &[
  n("staff_art",Some("staff_art"),None,0),
  n("staff_strike",None,Some("staff_art"),30),
@@ -61,6 +79,7 @@ static STAFF_NODES: &[TreeNode] = &[
  n("staff_dance",None,Some("staff_art"),30),
  n("staff_mastery",None,Some("staff_strike"),80),
 ];
+#[rustfmt::skip]
 static BODY_NODES: &[TreeNode] = &[
  n("gymnastics",Some("gymnastics"),None,0),
  n("body_art",Some("body_art"),Some("gymnastics"),0),
@@ -69,6 +88,7 @@ static BODY_NODES: &[TreeNode] = &[
  n("body_qi",None,Some("body_art"),30),
  n("body_mastery",None,Some("body_combo"),80),
 ];
+#[rustfmt::skip]
 static FIRE_NODES: &[TreeNode] = &[
  n("temperature_control",Some("temperature_control"),None,0),
  n("fireball",Some("fireball"),Some("temperature_control"),0),
@@ -86,6 +106,7 @@ static FIRE_NODES: &[TreeNode] = &[
  n("dragon_breath",Some("dragon_breath"),Some("weakness_sight"),0),
  n("inferno_wave",Some("inferno_wave"),Some("meteor_shower"),0),
 ];
+#[rustfmt::skip]
 static WOOD_NODES: &[TreeNode] = &[
  n("packing_knot",Some("packing_knot"),None,0),
  n("cooking",Some("cooking"),Some("packing_knot"),0),
@@ -104,6 +125,7 @@ static WOOD_NODES: &[TreeNode] = &[
  n("tree_guardian",Some("tree_guardian"),Some("growth_blessing"),0),
  n("world_tree_prayer",Some("world_tree_prayer"),Some("forest_healing"),0),
 ];
+#[rustfmt::skip]
 static WATER_NODES: &[TreeNode] = &[
  n("water_storage",Some("water_storage"),None,0),
  n("water_jet",Some("water_jet"),Some("water_storage"),0),
@@ -122,6 +144,7 @@ static WATER_NODES: &[TreeNode] = &[
  n("blizzard",Some("blizzard"),Some("steam_burst"),0),
  n("ocean_prayer",Some("ocean_prayer"),Some("hot_spring_therapy"),0),
 ];
+#[rustfmt::skip]
 static EARTH_NODES: &[TreeNode] = &[
  n("pottery",Some("pottery"),None,0),
  n("stone_wall",Some("stone_wall"),Some("pottery"),0),
@@ -140,6 +163,7 @@ static EARTH_NODES: &[TreeNode] = &[
  n("mountain_guardian",Some("mountain_guardian"),Some("gravity_press"),0),
  n("terraforming",Some("terraforming"),Some("gem_appraisal"),0),
 ];
+#[rustfmt::skip]
 static LIGHT_NODES: &[TreeNode] = &[
  n("keen_senses",Some("keen_senses"),None,0),
  n("heal",Some("heal"),Some("keen_senses"),0),
@@ -158,6 +182,7 @@ static LIGHT_NODES: &[TreeNode] = &[
  n("goddess_prayer",Some("goddess_prayer"),Some("barrier_of_dawn"),0),
  n("balance_scale",Some("balance_scale"),Some("miracle_feast"),0),
 ];
+#[rustfmt::skip]
 static DARK_NODES: &[TreeNode] = &[
  n("puppet_play",Some("puppet_play"),None,0),
  n("appraisal",Some("appraisal"),Some("puppet_play"),0),
@@ -176,6 +201,7 @@ static DARK_NODES: &[TreeNode] = &[
  n("void_rift",Some("void_rift"),Some("devour"),0),
  n("eclipse",Some("eclipse"),Some("naming_blessing"),0),
 ];
+#[rustfmt::skip]
 static WIND_NODES: &[TreeNode] = &[
  n("swift_walk",Some("swift_walk"),None,0),
  n("wind_step",Some("wind_step"),Some("swift_walk"),0),
@@ -195,40 +221,139 @@ static WIND_NODES: &[TreeNode] = &[
  n("hurricane",Some("hurricane"),Some("wind_message"),0),
 ];
 pub const SKILL_TREES: &[SkillTree] = &[
- SkillTree{id:"tree_sword",kind:TreeKind::Martial,nodes:SWORD_NODES},
- SkillTree{id:"tree_bow",kind:TreeKind::Martial,nodes:BOW_NODES},
- SkillTree{id:"tree_hammer",kind:TreeKind::Martial,nodes:HAMMER_NODES},
- SkillTree{id:"tree_whip",kind:TreeKind::Martial,nodes:WHIP_NODES},
- SkillTree{id:"tree_spear",kind:TreeKind::Martial,nodes:SPEAR_NODES},
- SkillTree{id:"tree_axe",kind:TreeKind::Martial,nodes:AXE_NODES},
- SkillTree{id:"tree_staff",kind:TreeKind::Martial,nodes:STAFF_NODES},
- SkillTree{id:"tree_body",kind:TreeKind::Martial,nodes:BODY_NODES},
- SkillTree{id:"tree_fire",kind:TreeKind::Element,nodes:FIRE_NODES},
- SkillTree{id:"tree_wood",kind:TreeKind::Element,nodes:WOOD_NODES},
- SkillTree{id:"tree_water",kind:TreeKind::Element,nodes:WATER_NODES},
- SkillTree{id:"tree_earth",kind:TreeKind::Element,nodes:EARTH_NODES},
- SkillTree{id:"tree_light",kind:TreeKind::Element,nodes:LIGHT_NODES},
- SkillTree{id:"tree_dark",kind:TreeKind::Element,nodes:DARK_NODES},
- SkillTree{id:"tree_wind",kind:TreeKind::Element,nodes:WIND_NODES},
+    SkillTree {
+        id: "tree_sword",
+        kind: TreeKind::Martial,
+        nodes: SWORD_NODES,
+    },
+    SkillTree {
+        id: "tree_bow",
+        kind: TreeKind::Martial,
+        nodes: BOW_NODES,
+    },
+    SkillTree {
+        id: "tree_hammer",
+        kind: TreeKind::Martial,
+        nodes: HAMMER_NODES,
+    },
+    SkillTree {
+        id: "tree_whip",
+        kind: TreeKind::Martial,
+        nodes: WHIP_NODES,
+    },
+    SkillTree {
+        id: "tree_spear",
+        kind: TreeKind::Martial,
+        nodes: SPEAR_NODES,
+    },
+    SkillTree {
+        id: "tree_axe",
+        kind: TreeKind::Martial,
+        nodes: AXE_NODES,
+    },
+    SkillTree {
+        id: "tree_staff",
+        kind: TreeKind::Martial,
+        nodes: STAFF_NODES,
+    },
+    SkillTree {
+        id: "tree_body",
+        kind: TreeKind::Martial,
+        nodes: BODY_NODES,
+    },
+    SkillTree {
+        id: "tree_fire",
+        kind: TreeKind::Element,
+        nodes: FIRE_NODES,
+    },
+    SkillTree {
+        id: "tree_wood",
+        kind: TreeKind::Element,
+        nodes: WOOD_NODES,
+    },
+    SkillTree {
+        id: "tree_water",
+        kind: TreeKind::Element,
+        nodes: WATER_NODES,
+    },
+    SkillTree {
+        id: "tree_earth",
+        kind: TreeKind::Element,
+        nodes: EARTH_NODES,
+    },
+    SkillTree {
+        id: "tree_light",
+        kind: TreeKind::Element,
+        nodes: LIGHT_NODES,
+    },
+    SkillTree {
+        id: "tree_dark",
+        kind: TreeKind::Element,
+        nodes: DARK_NODES,
+    },
+    SkillTree {
+        id: "tree_wind",
+        kind: TreeKind::Element,
+        nodes: WIND_NODES,
+    },
 ];
-pub fn tree(id:&str)->Option<&'static SkillTree>{SKILL_TREES.iter().find(|t|t.id==id)}
-pub fn find_node(id:&str)->Option<(&'static SkillTree,&'static TreeNode)>{
- SKILL_TREES.iter().find_map(|t|t.nodes.iter().find(|n|n.id==id).map(|n|(t,n)))}
-#[cfg(test)] mod tests { use super::*;
- #[test] fn fifteen_trees_prereqs_valid() {
-  assert_eq!(SKILL_TREES.len(),15);
-  assert_eq!(SKILL_TREES.iter().filter(|t|t.kind==TreeKind::Martial).count(),8);
-  assert_eq!(SKILL_TREES.iter().filter(|t|t.kind==TreeKind::Element).count(),7);
-  for t in SKILL_TREES { for node in t.nodes {
-   if let Some(p)=node.prereq { assert!(t.nodes.iter().any(|x|x.id==p),"{}->{p}",node.id); } } }
-  for t in SKILL_TREES { assert!((5..=16).contains(&t.nodes.len())); }
-  assert_eq!(tree("tree_body").unwrap().nodes[0].id,"gymnastics");
-  assert_eq!(find_node("body_art").unwrap().1.prereq, Some("gymnastics"));
-  for (tid,root) in [("tree_fire","temperature_control"),("tree_water","water_storage"),
-   ("tree_wood","packing_knot"),("tree_earth","pottery"),("tree_wind","swift_walk"),
-   ("tree_light","keen_senses"),("tree_dark","puppet_play")] {
-   assert_eq!(tree(tid).unwrap().nodes[0].id,root); }
-  assert_eq!(find_node("fireball").unwrap().1.prereq, Some("temperature_control")); } }
+pub fn tree(id: &str) -> Option<&'static SkillTree> {
+    SKILL_TREES.iter().find(|t| t.id == id)
+}
+pub fn find_node(id: &str) -> Option<(&'static SkillTree, &'static TreeNode)> {
+    SKILL_TREES
+        .iter()
+        .find_map(|t| t.nodes.iter().find(|n| n.id == id).map(|n| (t, n)))
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn fifteen_trees_prereqs_valid() {
+        assert_eq!(SKILL_TREES.len(), 15);
+        assert_eq!(
+            SKILL_TREES
+                .iter()
+                .filter(|t| t.kind == TreeKind::Martial)
+                .count(),
+            8
+        );
+        assert_eq!(
+            SKILL_TREES
+                .iter()
+                .filter(|t| t.kind == TreeKind::Element)
+                .count(),
+            7
+        );
+        for t in SKILL_TREES {
+            for node in t.nodes {
+                if let Some(p) = node.prereq {
+                    assert!(t.nodes.iter().any(|x| x.id == p), "{}->{p}", node.id);
+                }
+            }
+        }
+        for t in SKILL_TREES {
+            assert!((5..=16).contains(&t.nodes.len()));
+        }
+        assert_eq!(tree("tree_body").unwrap().nodes[0].id, "gymnastics");
+        assert_eq!(find_node("body_art").unwrap().1.prereq, Some("gymnastics"));
+        for (tid, root) in [
+            ("tree_fire", "temperature_control"),
+            ("tree_water", "water_storage"),
+            ("tree_wood", "packing_knot"),
+            ("tree_earth", "pottery"),
+            ("tree_wind", "swift_walk"),
+            ("tree_light", "keen_senses"),
+            ("tree_dark", "puppet_play"),
+        ] {
+            assert_eq!(tree(tid).unwrap().nodes[0].id, root);
+        }
+        assert_eq!(
+            find_node("fireball").unwrap().1.prereq,
+            Some("temperature_control")
+        );
+    }
+}
 
 /// Combat bonuses granted by unlocked branch/mastery nodes. Element
 /// nodes grant skills (their power is the bonus); martial branch nodes
@@ -236,13 +361,22 @@ pub fn find_node(id:&str)->Option<(&'static SkillTree,&'static TreeNode)>{
 /// Multipliers start at 1.0; knockback is additive.
 #[derive(Clone, Copy, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct BranchBonus {
-    pub skill_damage_mult: f32, pub basic_dps_mult: f32,
-    pub knockback_add: f32, pub enemy_speed_mult: f32,
+    pub skill_damage_mult: f32,
+    pub basic_dps_mult: f32,
+    pub knockback_add: f32,
+    pub enemy_speed_mult: f32,
     pub base_damage_mult: f32,
 }
 impl Default for BranchBonus {
-    fn default() -> Self { Self { skill_damage_mult: 1.0, basic_dps_mult: 1.0,
-        knockback_add: 0.0, enemy_speed_mult: 1.0, base_damage_mult: 1.0 } }
+    fn default() -> Self {
+        Self {
+            skill_damage_mult: 1.0,
+            basic_dps_mult: 1.0,
+            knockback_add: 0.0,
+            enemy_speed_mult: 1.0,
+            base_damage_mult: 1.0,
+        }
+    }
 }
 /// (skill_dmg, basic_dps, knockback, enemy_speed, base_dmg) per node.
 /// Branch = +15-20% in its lane; mastery = +25% skill & basic.
@@ -288,19 +422,28 @@ pub fn branch_bonus(unlocked: &[String]) -> BranchBonus {
     let mut b = BranchBonus::default();
     for id in unlocked {
         if let Some((s, d, k, e, base)) = node_bonus(id) {
-            b.skill_damage_mult *= s; b.basic_dps_mult *= d;
-            b.knockback_add += k; b.enemy_speed_mult *= e;
+            b.skill_damage_mult *= s;
+            b.basic_dps_mult *= d;
+            b.knockback_add += k;
+            b.enemy_speed_mult *= e;
             b.base_damage_mult *= base;
         }
     }
     b
 }
-#[cfg(test)] mod bonus_tests { use super::*;
-    #[test] fn branch_bonus_stacks() {
+#[cfg(test)]
+mod bonus_tests {
+    use super::*;
+    #[test]
+    fn branch_bonus_stacks() {
         assert_eq!(branch_bonus(&[]), BranchBonus::default());
-        let b = branch_bonus(&["sword_combo".into(), "sword_armor_break".into(),
-            "sword_sword_wave".into(), "sword_mastery".into(),
-            "temperature_control".into()]); // element node: no multiplier
+        let b = branch_bonus(&[
+            "sword_combo".into(),
+            "sword_armor_break".into(),
+            "sword_sword_wave".into(),
+            "sword_mastery".into(),
+            "temperature_control".into(),
+        ]); // element node: no multiplier
         assert!((b.skill_damage_mult - 1.15 * 1.10 * 1.25).abs() < 0.001);
         assert!((b.basic_dps_mult - 1.20 * 1.25).abs() < 0.001);
         assert!((b.knockback_add - 0.8).abs() < 0.001);
@@ -309,4 +452,8 @@ pub fn branch_bonus(unlocked: &[String]) -> BranchBonus {
         // Every martial branch/mastery node has a defined bonus.
         for t in SKILL_TREES.iter().filter(|t| t.kind == TreeKind::Martial) {
             for node in t.nodes.iter().filter(|n| n.skill_id.is_none()) {
-                assert!(node_bonus(node.id).is_some(), "{}", node.id); } } } }
+                assert!(node_bonus(node.id).is_some(), "{}", node.id);
+            }
+        }
+    }
+}

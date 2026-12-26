@@ -2686,9 +2686,7 @@ name = "game-client"
 version = "0.1.0"
 dependencies = [
  "bevy",
- "game-content",
  "game-core",
- "serde",
  "serde_json",
  "web-sys",
 ]

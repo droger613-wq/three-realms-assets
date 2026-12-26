@@ -10,17 +10,29 @@
 use crate::{orb::OrbColor, weapon::WeaponKind};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum EffectKind { Damage, Heal, Shield, Control, Buff }
+pub enum EffectKind {
+    Damage,
+    Heal,
+    Shield,
+    Control,
+    Buff,
+}
 
 #[derive(Clone, Copy, Debug)]
-pub struct SkillDef { pub id: &'static str, pub element: Option<OrbColor>,
+pub struct SkillDef {
+    pub id: &'static str,
+    pub element: Option<OrbColor>,
     /// Tier 1-5; higher tiers need more proficiency to unlock/merge.
-    pub tier: u8, pub effect: EffectKind, pub power: f32,
+    pub tier: u8,
+    pub effect: EffectKind,
+    pub power: f32,
     /// Basic weapon this martial skill requires; None = usable with any weapon.
     pub weapon: Option<WeaponKind>,
     /// Proficiency level required before this skill can be merge material.
-    pub merge_threshold: u8 }
+    pub merge_threshold: u8,
+}
 
+#[rustfmt::skip]
 pub const SKILL_CATALOG: &[SkillDef] = &[
     // Fire: 15 skills
     SkillDef { id: "fireball", element: Some(OrbColor::Fire), tier: 1, effect: EffectKind::Damage, power: 12.0, weapon: None, merge_threshold: 4 },
@@ -172,6 +184,7 @@ pub const SKILL_CATALOG: &[SkillDef] = &[
     SkillDef { id: "gymnastics", element: None, tier: 0, effect: EffectKind::Buff, power: 2.0, weapon: None, merge_threshold: 2 },
 ];
 /// Fixed initial skill per element, owned from game start.
+#[rustfmt::skip]
 pub const INITIAL_SKILLS: [(OrbColor, &str); 7] = [
     (OrbColor::Fire, "temperature_control"), (OrbColor::Water, "water_storage"),
     (OrbColor::Wood, "packing_knot"), (OrbColor::Earth, "pottery"),
@@ -180,6 +193,7 @@ pub const INITIAL_SKILLS: [(OrbColor, &str); 7] = [
 /// Evolution chains: initial -> ... -> strongest. Evolving grants the
 /// next skill and KEEPS all earlier ones. Stage i (1-based) requires
 /// the previous skill at level >= 2*i.
+#[rustfmt::skip]
 pub const EVOLUTION_CHAINS: [(OrbColor, &[&str]); 7] = [
     (OrbColor::Fire, &["temperature_control","fireball","explosion_spark","meteor_shower","inferno_wave"]),
     (OrbColor::Water, &["water_storage","water_jet","frost_bind","tidal_wave","blizzard"]),
@@ -189,13 +203,26 @@ pub const EVOLUTION_CHAINS: [(OrbColor, &[&str]); 7] = [
     (OrbColor::Light, &["keen_senses","truth_sight","holy_purification","resurrection_light","balance_scale"]),
     (OrbColor::Dark, &["puppet_play","shadow_step","monster_taming","devour","eclipse"])];
 pub fn evolution_chain(element: OrbColor) -> &'static [&'static str] {
-    EVOLUTION_CHAINS.iter().find(|(e,_)| *e==element).unwrap().1 }
+    EVOLUTION_CHAINS
+        .iter()
+        .find(|(e, _)| *e == element)
+        .unwrap()
+        .1
+}
 /// Weapon arts the player may specialize in (exactly one, locked).
-pub const WEAPON_ARTS: [&str; 7] = ["sword_art","bow_art","hammer_art",
-    "whip_art","spear_art","axe_art","staff_art"];
+pub const WEAPON_ARTS: [&str; 7] = [
+    "sword_art",
+    "bow_art",
+    "hammer_art",
+    "whip_art",
+    "spear_art",
+    "axe_art",
+    "staff_art",
+];
 
 /// Cross-element merge/evolution recipes (a, b, result); each element
 /// participates in at least two. Result skills are in the catalog.
+#[rustfmt::skip]
 pub const SKILL_RECIPES: &[(&str, &str, &str)] = &[
     ("cooking", "heal", "medicinal_food"),
     ("fireball", "appraisal", "weakness_sight"),
@@ -241,15 +268,21 @@ pub fn skill_def(id: &str) -> Option<&'static SkillDef> {
     SKILL_CATALOG.iter().find(|s| s.id == id)
 }
 pub fn skills_of(element: OrbColor) -> impl Iterator<Item = &'static SkillDef> {
-    SKILL_CATALOG.iter().filter(move |s| s.element == Some(element))
+    SKILL_CATALOG
+        .iter()
+        .filter(move |s| s.element == Some(element))
 }
 /// All 8 basic martial skills (weapon-tagged, element-free).
 /// Weak tier-0 life skills: starter pool and merge material.
 pub fn weak_skills() -> impl Iterator<Item = &'static SkillDef> {
-    SKILL_CATALOG.iter().filter(|s| s.tier == 0) }
-pub fn is_weak(id: &str) -> bool { skill_def(id).map_or(false, |d| d.tier == 0) }
+    SKILL_CATALOG.iter().filter(|s| s.tier == 0)
+}
+pub fn is_weak(id: &str) -> bool {
+    skill_def(id).map_or(false, |d| d.tier == 0)
+}
 pub fn is_martial(id: &str) -> bool {
-    id == "gymnastics" || skill_def(id).map_or(false, |d| d.weapon.is_some()) }
+    id == "gymnastics" || skill_def(id).map_or(false, |d| d.weapon.is_some())
+}
 pub fn martial_skills() -> impl Iterator<Item = &'static SkillDef> {
     SKILL_CATALOG.iter().filter(|s| is_martial(s.id))
 }
@@ -258,52 +291,114 @@ pub fn usable_with(skill: &SkillDef, equipped: WeaponKind) -> bool {
     skill.weapon.map_or(true, |w| w == equipped)
 }
 
-#[cfg(test)] mod tests { use super::*;
-    #[test] fn skills_fifteen_per_element_plus_martial() {
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn skills_fifteen_per_element_plus_martial() {
         assert_eq!(SKILL_CATALOG.len(), 137);
         assert_eq!(weak_skills().count(), 25);
         assert!(weak_skills().all(|s| s.weapon.is_none() && s.power <= 3.0));
         for e in OrbColor::ALL {
             let n = skills_of(e).count();
-            assert!((15..=20).contains(&n), "{e:?} has {n}"); }
-        assert_eq!(SKILL_CATALOG.iter().filter(|s| s.element.is_none()).count(), 26);
+            assert!((15..=20).contains(&n), "{e:?} has {n}");
+        }
+        assert_eq!(
+            SKILL_CATALOG.iter().filter(|s| s.element.is_none()).count(),
+            26
+        );
         let mut ids: Vec<_> = SKILL_CATALOG.iter().map(|s| s.id).collect();
-        ids.sort(); ids.dedup(); assert_eq!(ids.len(), 137); }
-    #[test] fn recipes_cross_element_each_element_twice() {
+        ids.sort();
+        ids.dedup();
+        assert_eq!(ids.len(), 137);
+    }
+    #[test]
+    fn recipes_cross_element_each_element_twice() {
         for (a, b, r) in SKILL_RECIPES {
             let (da, db) = (skill_def(a).unwrap(), skill_def(b).unwrap());
-            assert!(da.element != db.element || is_weak(a) || is_weak(b), "{a}+{b}");
-            assert!(skill_def(r).is_some()); }
+            assert!(
+                da.element != db.element || is_weak(a) || is_weak(b),
+                "{a}+{b}"
+            );
+            assert!(skill_def(r).is_some());
+        }
         for e in OrbColor::ALL {
-            let n = SKILL_RECIPES.iter().filter(|(a, b, _)|
-                skill_def(a).unwrap().element == Some(e)
-                || skill_def(b).unwrap().element == Some(e)).count();
-            assert!(n >= 2, "{e:?} in {n} recipes"); }
+            let n = SKILL_RECIPES
+                .iter()
+                .filter(|(a, b, _)| {
+                    skill_def(a).unwrap().element == Some(e)
+                        || skill_def(b).unwrap().element == Some(e)
+                })
+                .count();
+            assert!(n >= 2, "{e:?} in {n} recipes");
+        }
         assert!(SKILL_RECIPES.contains(&("cooking", "heal", "medicinal_food")));
         // Weak combos produce stronger skills.
-        let weak_recipes: Vec<_> = SKILL_RECIPES.iter()
-            .filter(|(a, b, _)| is_weak(a) || is_weak(b)).collect();
+        let weak_recipes: Vec<_> = SKILL_RECIPES
+            .iter()
+            .filter(|(a, b, _)| is_weak(a) || is_weak(b))
+            .collect();
         assert!(weak_recipes.len() >= 20);
         for (a, b, r) in &weak_recipes {
-            assert!(skill_def(r).unwrap().tier >= 1, "{a}+{b}->{r}"); }
+            assert!(skill_def(r).unwrap().tier >= 1, "{a}+{b}->{r}");
+        }
         assert!(SKILL_RECIPES.contains(&("lukewarm_touch", "weight_feel", "forge_heat")));
-        assert!(SKILL_RECIPES.contains(&("step_assist", "wind_step", "flight"))); }
-    #[test] fn initials_and_chains() {
-        let want = ["temperature_control","water_storage","packing_knot",
-            "pottery","swift_walk","keen_senses","puppet_play"];
-        for ((e,id),w) in INITIAL_SKILLS.iter().zip(want) {
-            assert_eq!(*id,w); let d=skill_def(id).unwrap();
-            assert_eq!(d.element,Some(*e)); assert_eq!(d.tier,0); }
-        for (e,chain) in EVOLUTION_CHAINS {
-            assert_eq!(chain[0], INITIAL_SKILLS.iter().find(|(x,_)|*x==e).unwrap().1);
-            assert_eq!(chain.len(),5);
-            for id in chain { assert_eq!(skill_def(id).unwrap().element,Some(e)); } } }
-    #[test] fn martial_arts_have_no_element() {
+        assert!(SKILL_RECIPES.contains(&("step_assist", "wind_step", "flight")));
+    }
+    #[test]
+    fn initials_and_chains() {
+        let want = [
+            "temperature_control",
+            "water_storage",
+            "packing_knot",
+            "pottery",
+            "swift_walk",
+            "keen_senses",
+            "puppet_play",
+        ];
+        for ((e, id), w) in INITIAL_SKILLS.iter().zip(want) {
+            assert_eq!(*id, w);
+            let d = skill_def(id).unwrap();
+            assert_eq!(d.element, Some(*e));
+            assert_eq!(d.tier, 0);
+        }
+        for (e, chain) in EVOLUTION_CHAINS {
+            assert_eq!(
+                chain[0],
+                INITIAL_SKILLS.iter().find(|(x, _)| *x == e).unwrap().1
+            );
+            assert_eq!(chain.len(), 5);
+            for id in chain {
+                assert_eq!(skill_def(id).unwrap().element, Some(e));
+            }
+        }
+    }
+    #[test]
+    fn martial_arts_have_no_element() {
         let ids: Vec<_> = martial_skills().map(|s| s.id).collect();
-        assert_eq!(ids, ["sword_art","bow_art","hammer_art","whip_art",
-            "spear_art","axe_art","staff_art","body_art","gymnastics"]);
+        assert_eq!(
+            ids,
+            [
+                "sword_art",
+                "bow_art",
+                "hammer_art",
+                "whip_art",
+                "spear_art",
+                "axe_art",
+                "staff_art",
+                "body_art",
+                "gymnastics"
+            ]
+        );
         assert!(martial_skills().all(|s| s.element.is_none()));
-        assert!(usable_with(skill_def("sword_art").unwrap(), WeaponKind::Sword));
-        assert!(!usable_with(skill_def("sword_art").unwrap(), WeaponKind::Bow));
-        assert!(usable_with(skill_def("cooking").unwrap(), WeaponKind::Bow)); }
+        assert!(usable_with(
+            skill_def("sword_art").unwrap(),
+            WeaponKind::Sword
+        ));
+        assert!(!usable_with(
+            skill_def("sword_art").unwrap(),
+            WeaponKind::Bow
+        ));
+        assert!(usable_with(skill_def("cooking").unwrap(), WeaponKind::Bow));
+    }
 }

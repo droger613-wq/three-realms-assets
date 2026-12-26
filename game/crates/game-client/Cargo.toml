@@ -22,10 +22,8 @@ bevy = { version = "=0.20.1", default-features = false, features = [
     # without auto-registration it panics on the first loaded model.
     "reflect_auto_register",
 ] }
-serde.workspace = true
 serde_json.workspace = true
 game-core.workspace = true
-game-content.workspace = true
 
 # Native desktop windowing/threading; web uses WebGL2 (baseline, no WebGPU).
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
