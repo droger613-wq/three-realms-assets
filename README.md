@@ -88,6 +88,16 @@
 | ![建築](previews/17_art_buildings_set1_25d.png) | ![巴魯](previews/01_tiger_beastman_comparison_25d.png) |
 | ![建築2](previews/18_art_buildings_set2_25d.png) | ![史萊姆與水晶](previews/02_slimes_and_crystals_25d.png) |
 
+### Wave 5 依立繪打造 KayKit 風格角色（28 位，`models/characters_art/`）
+
+![Wave 5 全 28 位新角色編號縮圖總覽](previews/23_wave5_all_28_thumbnails.png)
+
+| Set 1（#1–#8） | Set 2（#9–#17） |
+|---|---|
+| ![Wave 5 Set 1](previews/19_art_chars_set1_25d.png) | ![Wave 5 Set 2](previews/20_art_chars_set2_25d.png) |
+| **Set 3（#18–#24）** | **Set 4（#25–#28）** |
+| ![Wave 5 Set 3](previews/21_art_chars_set3_25d.png) | ![Wave 5 Set 4](previews/22_art_chars_set4_25d.png) |
+
 對話立繪為厚塗手繪風，遊玩畫面為鎖定等角 2.5D 低多邊形 Q 版。
 
 ## 角色立繪
@@ -153,7 +163,7 @@ bash web/build_wasm.sh     # 打包 WASM 試玩版到 web/dist
 
 ## 素材與授權致謝
 
-- 遊戲內 3D 模型（`models/`，114 個 GLB：角色、建築、怪物、道具）以
+- 遊戲內 3D 模型（`models/`，158 個 GLB：角色、建築、怪物、地牢、道具）以
   Headless Blender 腳本自產（`scripts/`，`.blend` 範例在 `blend/`），
   骨架與畫風參考 [KayKit](https://github.com/KayKit-Game-Assets)（CC0）。
 - 外部素材包（KayKit、Quaternius、Kenney 等）僅作參考與備援，
@@ -165,11 +175,11 @@ bash web/build_wasm.sh     # 打包 WASM 試玩版到 web/dist
 
 ```text
 ├── game/        # 遊戲程式（Rust workspace：core / content / client + web 打包）
-├── models/      # 自產 GLB 模型（characters / buildings_art / monsters / props）
+├── models/      # 自產 GLB 模型（characters / characters_art / buildings_art / monsters / dungeon / props）
 ├── blend/       # Blender 範例檔（貼圖內嵌，Blender 4.0+ 直接開啟）
 ├── scripts/     # Headless Blender 建模與驗證腳本
 ├── portraits/   # 厚塗對話立繪
-├── previews/    # 展示圖
+├── previews/    # 展示圖（含 23/24 全 54 位人物縮圖總覽）
 ├── icons/ sprites/ textures/
 └── .github/workflows/pages.yml   # 試玩版自動部署
 ```

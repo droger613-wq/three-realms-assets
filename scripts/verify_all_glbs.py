@@ -45,8 +45,8 @@ for path in glb_files:
     is_pure_pbr = "rune_orbs/" in rel
     mat_ok = mats > 0 if is_pure_pbr else (imgs > 0 and packed == imgs)
     ok = len(meshes) > 0 and tris > 0 and mat_ok
-    if rel.startswith("characters/"):
-        if "hero_baby_dragon" in rel:
+    if rel.startswith("characters/") or rel.startswith("characters_art/"):
+        if any(k in rel for k in ("hero_baby_dragon", "char_20_king_slime", "char_22_baby_dragon")):
             ok = ok and len(arms) >= 1 and acts >= 1
         else:
             ok = ok and len(arms) >= 1 and acts >= 10
