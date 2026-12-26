@@ -99,8 +99,9 @@ pub fn setup(
     }
 }
 
-fn weapon_model(kind: WeaponKind) -> Option<&'static str> {
+fn weapon_model(kind: WeaponKind, element: Option<OrbColor>) -> Option<&'static str> {
     Some(match kind {
+        WeaponKind::Bow if element.is_some() => "models/weapons/bow_mana_evolved.glb",
         WeaponKind::Sword => "models/weapons/sword_black_crystal.glb",
         WeaponKind::Bow => "models/weapons/bow_hunter.glb",
         WeaponKind::Staff => "models/weapons/staff_nature_heal.glb",
@@ -120,7 +121,12 @@ pub fn stage_hero(
     mut casts: Local<usize>,
 ) {
     let (mut t, mut actor) = hero.into_inner();
-    let weapon = weapon_model(game.0.loadout().weapon);
+    let make = game.0.armory.in_hand;
+    let weapon = weapon_model(make.kind, make.element);
+    let glow = make.element.map(element_color);
+    if actor.glow != glow {
+        actor.glow = glow;
+    }
     if actor.weapon != weapon {
         actor.weapon = weapon;
     }

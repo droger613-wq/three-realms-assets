@@ -14,6 +14,7 @@ mod modes;
 mod naming;
 mod save;
 mod scene;
+mod smithy;
 mod sound;
 mod theme;
 mod town_view;
@@ -138,6 +139,7 @@ fn main() {
                     actors::spawn_actor_models,
                     actors::rig_actors,
                     actors::hold_weapons,
+                    actors::tint_weapons,
                     actors::animate_actors,
                 )
                     .chain(),

@@ -91,7 +91,7 @@ fn retreat_keeps_orb_exp_and_reopens_quest() {
 fn chosen_weapon_is_used_in_battle() {
     let mut g = GameState::new_game(7);
     g.chosen_weapon_art = Some("bow_art".into());
-    g.skills.push(Skill::new("bow_art"));
+    g.receive_specialty();
     g.start_battle();
     assert_eq!(g.battle.as_ref().unwrap().weapon, WeaponKind::Bow);
 }
@@ -379,4 +379,41 @@ fn old_save_gets_a_settlement_and_new_goods() {
         .unwrap();
     assert_eq!(g.town, crate::town::Town::default());
     assert!(g.shop.prices.contains_key("ingot"));
+}
+#[test]
+fn weapons_change_freely_and_the_specialty_favours_its_own() {
+    use crate::{armory::Make, weapon::WeaponKind};
+    let axe = Make::plain(WeaponKind::Axe);
+    let mut g = GameState::new_game(7);
+    assert_eq!(g.visit("craft"), Visit::Smithy);
+    g.inventory.gold = 1000;
+    g.inventory.add("ore", 4);
+    let plain = g.loadout().stats.attack;
+    assert!(g.armory.buy(&mut g.inventory, WeaponKind::Axe).is_ok());
+    assert!(g.armory.strengthen(&mut g.inventory, axe).is_ok());
+    assert_eq!(g.loadout().weapon, WeaponKind::Axe);
+    assert!(g.loadout().stats.attack > plain);
+    for (id, level) in [("body_art", 3), ("gymnastics", 3)] {
+        g.skills.retain(|s| s.id != id);
+        g.skills.push(Skill::new(id));
+        g.skills.last_mut().unwrap().level = level;
+    }
+    assert!(g.choose_weapon_art("whip_art"));
+    assert_eq!(g.loadout().weapon, WeaponKind::Whip, "comes with the art");
+    assert_eq!(g.loadout().weapon_level, 4);
+    g.armory.equip(axe);
+    assert_eq!(g.loadout().weapon_level, 3);
+    // Saves from before the weapon shop get the weapon of their art.
+    g.armory = Default::default();
+    let mut save = crate::save::SaveData::new("x", 1);
+    save.state = Some(g);
+    let mut json: serde_json::Value = serde_json::from_str(&save.to_json()).unwrap();
+    json["version"] = 2.into();
+    json["state"].as_object_mut().unwrap().remove("armory");
+    let back = crate::save::SaveData::from_json(&json.to_string()).unwrap();
+    let armory = back.state.unwrap().armory;
+    assert_eq!(
+        (armory.owned.len(), armory.in_hand.kind),
+        (2, WeaponKind::Whip)
+    );
 }

@@ -487,7 +487,17 @@ pub fn show_strikes(
         let Some(element) = s.element else {
             let turn = Quat::from_rotation_y((-run.face.0).atan2(-run.face.1)) * flat;
             let hero = FIELD + Vec3::new(run.x, 0.55, run.z);
-            flash(&art.arc, art.slash.clone(), hero, turn, 2.6, 0.16);
+            flash(
+                &art.arc,
+                match run.element {
+                    Some(e) => art.glow[e as usize].clone(),
+                    None => art.slash.clone(),
+                },
+                hero,
+                turn,
+                2.6 * run.reach,
+                0.16,
+            );
             continue;
         };
         let glow = &art.glow[element as usize];

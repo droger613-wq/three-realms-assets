@@ -59,6 +59,8 @@ window.shot = async o => {
     const idle = f.animations.find(a => a.name === (o.pose || 'Idle'));
     if (idle) { const m = new T.AnimationMixer(g); m.clipAction(idle).play(); m.setTime(o.t ?? .4); }
   }
+  if (o.glow) g.traverse(m => { if (m.isMesh) { const c = new T.Color(o.glow); m.material = m.material.clone();
+    m.material.color.lerp(c, .45); m.material.emissive = c; m.material.emissiveIntensity = .45; m.material.emissiveMap = null; } });
   s.add(g); g.updateMatrixWorld(true);
   const box = new T.Box3().setFromObject(g, true), c = box.getCenter(new T.Vector3()), z = box.getSize(new T.Vector3());
   const a = (o.yaw ?? 35) * rad, e = (o.pitch ?? 28) * rad, D = 20;

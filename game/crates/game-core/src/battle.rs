@@ -13,6 +13,7 @@ use crate::{
 };
 use serde::{Deserialize, Serialize};
 
+use crate::armory::SAME_ELEMENT;
 pub use crate::weapon::WeaponKind;
 
 /// Orbs needed to fill a channel.
@@ -52,6 +53,8 @@ pub struct EquippedSkill {
 pub struct Loadout {
     pub skills: [Option<EquippedSkill>; OrbColor::COUNT],
     pub weapon: WeaponKind,
+    /// Element of a forged weapon: skills that share it are stronger.
+    pub element: Option<OrbColor>,
     /// Slept, bathed or ate before the fight: starts with a shield.
     pub rested: bool,
     /// Level of the martial art that matches the weapon (0 = none).
@@ -104,6 +107,8 @@ pub struct Battle {
     pub channels: Vec<RuneChannel>,
     pub enemies: Vec<Enemy>,
     pub weapon: WeaponKind,
+    #[serde(default)]
+    pub element: Option<OrbColor>,
     pub base_hp: f32,
     #[serde(default = "default_base_hp")]
     pub base_max_hp: f32,
@@ -175,6 +180,7 @@ impl Battle {
                 })
                 .collect(),
             weapon: player.weapon,
+            element: player.element,
             base_hp: player.stats.max_hp,
             base_max_hp: player.stats.max_hp,
             shield: if player.rested { RESTED_SHIELD } else { 0.0 },
@@ -260,6 +266,10 @@ impl Battle {
     }
     /// One full channel: a small hit, plus what the equipped skill does.
     fn cast(&mut self, element: usize, combo_mult: f32) {
+        let combo_mult = match self.element {
+            Some(e) if e as usize == element => combo_mult * SAME_ELEMENT,
+            _ => combo_mult,
+        };
         let mult = combo_mult * self.attack_mult * self.bonuses.skill_damage_mult;
         let mut hit = CAST_HIT * mult;
         let mut splash = 0.0;

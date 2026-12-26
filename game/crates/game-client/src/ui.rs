@@ -20,6 +20,8 @@ pub enum Modal {
     None,
     Guild,
     Shop,
+    Smithy,
+    Forge,
     Skills,
     Dungeon,
     Menu,
@@ -198,7 +200,13 @@ fn signature(g: &GameState, ui: &UiState, w: &Window) -> String {
         g.inventory,
         g.dialogue.as_ref().map_or(0, |d| d.index + d.id.len() * 10),
         g.martial_exp,
-        (skills, &g.unlocked_nodes, &g.chosen_weapon_art, &g.flags),
+        (
+            skills,
+            &g.unlocked_nodes,
+            &g.chosen_weapon_art,
+            &g.armory,
+            &g.flags
+        ),
         (
             quests,
             orders,

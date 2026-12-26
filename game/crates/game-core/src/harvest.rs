@@ -1,6 +1,7 @@
 //! Harvest runs: a timed field where the player only steers. Weapon and learned
 //! skills strike by themselves, mowing grass, gathering and calming monsters.
 use crate::{
+    armory::SAME_ELEMENT,
     battle::{EquippedSkill, Loadout},
     level::Stats,
     orb::OrbColor,
@@ -152,6 +153,11 @@ pub struct Harvest {
     slow_left: f32,
     buff_left: f32,
     weapon_hit: f32,
+    knock: f32,
+    /// How far swings reach; 1 = sword.
+    pub reach: f32,
+    /// Element of a forged weapon.
+    pub element: Option<OrbColor>,
     stats: Stats,
     bonuses: BranchBonus,
     pub plants: Vec<Plant>,
@@ -228,6 +234,9 @@ impl Harvest {
             swing: 0.0,
             slow_left: 0.0,
             buff_left: 0.0,
+            knock: 0.18 + 0.3 * player.weapon.stats().2,
+            reach: player.weapon.reach(),
+            element: player.element,
             weapon_hit: player.weapon.stats().0
                 * 0.8
                 * (1.0 + 0.1 * player.weapon_level.saturating_sub(1) as f32),
@@ -429,7 +438,7 @@ impl Harvest {
         }
         // Face what is close when standing still.
         if !self.walking {
-            if let Some((x, z)) = self.targets(1, 3.0).first().copied() {
+            if let Some((x, z)) = self.targets(1, 3.0 * self.reach).first().copied() {
                 let d = dist2(x, z, self.x, self.z).sqrt();
                 if d > 0.05 {
                     self.face = ((x - self.x) / d, (z - self.z) / d);
@@ -438,15 +447,18 @@ impl Harvest {
         }
         self.swing = SWING_EVERY;
         self.swings += 1;
-        let (x, z) = (self.x + self.face.0 * 0.9, self.z + self.face.1 * 0.9);
+        let (x, z) = (
+            self.x + self.face.0 * 0.9 * self.reach,
+            self.z + self.face.1 * 0.9 * self.reach,
+        );
         let damage = self.weapon_hit * self.attack() * self.bonuses.basic_dps_mult;
         self.hit(
             None,
             x,
             z,
-            1.9,
+            1.9 * self.reach,
             damage,
-            0.3 + self.bonuses.knockback_add,
+            self.knock + self.bonuses.knockback_add,
             rng,
         );
     }
@@ -463,7 +475,12 @@ impl Harvest {
             };
             let s = shape(e);
             let more = (run - 1) as f32;
-            let grown = 1.0 + 0.1 * skill.level.saturating_sub(1) as f32;
+            let same = if self.element == Some(e) {
+                SAME_ELEMENT
+            } else {
+                1.0
+            };
+            let grown = same * (1.0 + 0.1 * skill.level.saturating_sub(1) as f32);
             let power = def.power * grown;
             // Every kind of skill mows; stronger ones do it harder.
             let damage = (13.0

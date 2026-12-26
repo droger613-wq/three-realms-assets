@@ -41,6 +41,14 @@ const jobs = [
   icon('slime', 'monsters/slime_water.glb', { yaw: 25, pitch: 15 }),
   icon('boss', 'monsters/slime_black_crystal.glb', { yaw: 25, pitch: 15 }),
   icon('skeleton', 'monsters/skeleton_minion.glb', { head: .85, y: 1.45, yaw: 18, pitch: 4 }),
+  ...[['sword', 'sword_black_crystal'], ['bow', 'bow_hunter'], ['staff', 'staff_nature_heal'], ['spear', 'spear_guard'],
+    ['axe', 'axe_woodcutter'], ['hammer', 'warhammer_forge'], ['shield', 'shield_oak_crest']]
+    .map(([n, f]) => icon('weapon_' + n, `weapons/${f}.glb`, { yaw: 60 })),
+  // Forged weapons, in the element colours of lane.rs.
+  ...[['fire', 'warhammer_forge', '#f26b38'], ['wood', 'staff_nature_heal', '#66c25c'], ['water', 'spear_guard', '#4d9ef2'],
+    ['earth', 'shield_oak_crest', '#d99947'], ['light', 'bow_mana_evolved', '#ffd661'], ['dark', 'sword_black_crystal', '#9e66e0'],
+    ['wind', 'axe_woodcutter', '#38ccb3']]
+    .map(([n, f, glow]) => icon('forged_' + n, `weapons/${f}.glb`, { yaw: 60, glow })),
   icon('goblin', 'catalog_d01/d01_07_goblin_war.glb', { head: .78, y: 1.22, yaw: 18, pitch: 4 }),
   icon('bat', 'catalog_d02/d02_07_bat_fiend.glb', { head: .9, y: 1.4, yaw: 18, pitch: 4 }),
   head('hero', '../characters_art/char_25_blonde_coat_hero', { head: 1.0, y: 1.55 }), head('lika', '../characters_art/char_29_lika', { head: 1.0, y: 1.55 }),

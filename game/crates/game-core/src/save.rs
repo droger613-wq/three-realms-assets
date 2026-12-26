@@ -2,7 +2,7 @@
 use crate::{quest::Quest, rng::Rng, skill::Skill, state::GameState};
 use serde::{Deserialize, Serialize};
 
-pub const SAVE_VERSION: u32 = 2;
+pub const SAVE_VERSION: u32 = 3;
 /// Time away counts for the settlement up to this many seconds.
 const AWAY_LIMIT: u64 = 8 * 3600;
 
@@ -49,12 +49,18 @@ impl SaveData {
     }
     pub fn from_json(s: &str) -> Result<Self, String> {
         let mut data: SaveData = serde_json::from_str(s).map_err(|e| e.to_string())?;
+        let older = data.version < 3;
         if data.version > SAVE_VERSION {
             return Err("save from newer version".into());
         }
         if let Some(g) = &mut data.state {
             g.shop.add_missing_goods();
+            // From before the weapon shop: the art's weapon was always in hand.
+            if older {
+                g.receive_specialty();
+            }
         }
+        data.version = SAVE_VERSION;
         Ok(data)
     }
 }
