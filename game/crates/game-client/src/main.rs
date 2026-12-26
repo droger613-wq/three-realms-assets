@@ -13,6 +13,7 @@ mod modes;
 mod naming;
 mod save;
 mod scene;
+mod sound;
 mod theme;
 mod town_view;
 mod ui;
@@ -73,6 +74,7 @@ fn main() {
                 harvest_view::setup,
                 town_view::setup,
                 ui::setup_ui,
+                sound::setup,
                 ui::spawn_labels,
             ),
         )
@@ -91,6 +93,7 @@ fn main() {
                     board::play_board,
                     ui::tick_game,
                     save::autosave,
+                    sound::listen,
                 )
                     .chain(),
                 (

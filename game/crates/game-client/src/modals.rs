@@ -137,6 +137,23 @@ pub fn open(root: &mut ChildSpawnerCommands, v: &View) {
                     ROOF_BLUE,
                 );
                 button(b, &v.t("ui.title"), Act::ToTitle, ROOF_BLUE);
+                b.spawn(row(6.0)).with_children(|r| {
+                    text(r, v.t("ui.sound"), 17.0, INK);
+                    for (i, key) in ["off", "low", "mid", "high"].iter().enumerate() {
+                        let active = i == v.ui.sound;
+                        let node = Node {
+                            flex_grow: 1.0,
+                            padding: UiRect::all(px(4)),
+                            ..default()
+                        };
+                        let color = if active { ROOF_ORANGE } else { PLASTER_DARK };
+                        r.spawn(button_bundle(Act::Volume(i), color, node))
+                            .with_children(|b| {
+                                let ink = if active { Color::WHITE } else { INK };
+                                text(b, v.t(&format!("ui.sound.{key}")), 16.0, ink)
+                            });
+                    }
+                });
                 text(b, v.t("ui.autosave"), 15.0, INK_SOFT);
                 text(b, v.t("ui.controls"), 15.0, INK_SOFT);
             })

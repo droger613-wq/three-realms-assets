@@ -2,7 +2,7 @@
 use crate::{
     input::Pointer,
     naming::{self, Naming},
-    save,
+    save, sound,
     ui::{Modal, UiState},
     Game, UiLocale,
 };
@@ -46,6 +46,8 @@ pub enum Act {
     Merge(String, String),
     SellHaul,
     Save,
+    /// Index into `sound::LEVELS`.
+    Volume(usize),
     /// Back to the title screen.
     ToTitle,
     /// Continue the saved game.
@@ -261,6 +263,7 @@ fn run(g: &mut GameState, ui: &mut UiState, loc: &UiLocale, act: &Act) -> Option
                 "ui.save_failed"
             }));
         }
+        Act::Volume(level) => sound::set_level(ui, *level),
         Act::ToTitle => {
             save::store(g);
             ui.show_title();

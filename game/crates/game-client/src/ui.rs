@@ -42,6 +42,8 @@ pub struct UiState {
     pub saved: Option<(String, u32)>,
     /// How far the settlement is dragged on wide screens: 0 = back rows, 1 = front.
     pub town_pan: f32,
+    /// Index into `sound::LEVELS`.
+    pub sound: usize,
     /// The name field is open for this.
     pub naming: Option<Naming>,
     toast: Option<(String, f32)>,
@@ -69,6 +71,10 @@ impl UiState {
     }
     pub fn toast(&mut self, message: String) {
         self.toast = Some((message, 2.6));
+    }
+    /// The message on screen, if any.
+    pub fn message(&self) -> Option<&str> {
+        self.toast.as_ref().map(|t| t.0.as_str())
     }
     /// Something is open that should stop the player from walking around.
     pub fn covers_world(&self, g: &GameState) -> bool {
@@ -182,7 +188,7 @@ fn signature(g: &GameState, ui: &UiState, w: &Window) -> String {
         (
             ui.modal,
             ui.tab,
-            ui.tree,
+            (ui.tree, ui.sound),
             g.last_outcome,
             &ui.saved,
             &g.player_name,

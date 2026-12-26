@@ -64,6 +64,62 @@
     cancel.addEventListener('click', close);
   })();
 </script>
+<script>
+  // Sound effects. Browsers stay silent until the player touches the page, so
+  // the files are fetched at once but decoded and heard only after that.
+  (() => {
+    const KEY = 'three-realms-sound', files = {}, sounds = {}, last = {};
+    // Shortest pause before the same sound again; crowds would pile up into noise.
+    const PAUSE = { hit: 0.32, grass: 0.16, swing: 0.4, calm: 0.12 };
+    let ctx, playing = 0;
+    const decode = name => files[name]
+      .then(data => data && ctx.decodeAudioData(data.slice(0)))
+      .then(sound => { sounds[name] = sound; }).catch(() => {});
+    const wake = () => {
+      if (!ctx) {
+        const Context = window.AudioContext || window.webkitAudioContext;
+        if (!Context) return;
+        ctx = new Context();
+        Object.keys(files).forEach(decode);
+      }
+      if (ctx.state !== 'running' && !document.hidden) ctx.resume().catch(() => {});
+    };
+    for (const e of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'])
+      window.addEventListener(e, wake, { capture: true, passive: true });
+    document.addEventListener('visibilitychange', () => {
+      if (ctx) (document.hidden ? ctx.suspend() : ctx.resume()).catch(() => {});
+    });
+    window.loadSounds = names => {
+      for (const name of names.split(',')) {
+        files[name] = fetch(`./assets/sounds/${name}.mp3?v=__BUILD_COMMIT__`)
+          .then(r => r.ok ? r.arrayBuffer() : null).catch(() => null);
+        if (ctx) decode(name);
+      }
+    };
+    window.playSound = (name, gain, rate, delay, waited = 0) => {
+      if (!ctx || document.hidden) return;
+      if (ctx.state !== 'running' || !sounds[name]) {
+        // The very first tap: getting ready takes a moment.
+        if (waited < 4) setTimeout(window.playSound, 80, name, gain, rate, delay, waited + 1);
+        return;
+      }
+      const now = ctx.currentTime, at = now + delay;
+      if (playing >= 14 || at - (last[name] ?? -1) < (PAUSE[name] ?? 0.07)) return;
+      last[name] = at; playing++;
+      const source = ctx.createBufferSource(), volume = ctx.createGain();
+      source.buffer = sounds[name];
+      source.playbackRate.value = rate * (0.96 + Math.random() * 0.08);
+      volume.gain.value = gain;
+      source.connect(volume).connect(ctx.destination);
+      source.onended = () => { playing--; };
+      source.start(at);
+    };
+    window.soundLevel = () => {
+      try { const v = localStorage.getItem(KEY); return v === null ? 2 : Number(v) || 0; } catch { return 2; }
+    };
+    window.keepSoundLevel = level => { try { localStorage.setItem(KEY, level); } catch {} };
+  })();
+</script>
 <div id="version">版本 __BUILD_COMMIT__</div>
 <script type="module">
   import init from './pkg/game_client.js?v=__BUILD_COMMIT__';
