@@ -3,6 +3,8 @@
 use crate::{
     act::{Act, Solid},
     board::element_icon,
+    modes,
+    naming::Naming,
     theme::*,
     ui::{Modal, Scroller, View},
 };
@@ -17,7 +19,7 @@ use game_core::{
 };
 
 /// Dimmed backdrop with one centred panel.
-fn sheet(
+pub fn sheet(
     root: &mut ChildSpawnerCommands,
     v: &View,
     title: &str,
@@ -67,7 +69,7 @@ fn sheet(
     });
 }
 /// Scrollable body of a sheet.
-fn body(p: &mut ChildSpawnerCommands, content: impl FnOnce(&mut ChildSpawnerCommands)) {
+pub fn body(p: &mut ChildSpawnerCommands, content: impl FnOnce(&mut ChildSpawnerCommands)) {
     p.spawn((
         Node {
             padding: UiRect::all(px(14)),
@@ -82,7 +84,7 @@ fn body(p: &mut ChildSpawnerCommands, content: impl FnOnce(&mut ChildSpawnerComm
     .with_children(content);
 }
 /// Icon, two lines of text and something on the right.
-fn entry(
+pub fn entry(
     p: &mut ChildSpawnerCommands,
     v: &View,
     image: &str,
@@ -110,7 +112,7 @@ fn entry(
         right(c);
     });
 }
-fn heading(p: &mut ChildSpawnerCommands, s: String) {
+pub fn heading(p: &mut ChildSpawnerCommands, s: String) {
     text(p, s, 16.0, ROOF_BLUE);
 }
 
@@ -121,10 +123,21 @@ pub fn open(root: &mut ChildSpawnerCommands, v: &View) {
         Modal::Shop => shop(root, v),
         Modal::Skills => skills(root, v),
         Modal::Dungeon => gate(root, v),
+        Modal::Harvest => modes::harvest_gate(root, v),
+        Modal::Plot(i) => modes::plot(root, v, i),
+        Modal::Orders => modes::orders(root, v),
+        Modal::Title | Modal::NewGame => {}
         Modal::Menu => sheet(root, v, &v.t("ui.menu"), true, |p| {
             body(p, |b| {
                 button(b, &v.t("ui.save"), Act::Save, LEAF);
-                button(b, &v.t("ui.load"), Act::Load, ROOF_BLUE);
+                button(
+                    b,
+                    &v.t("ui.rename"),
+                    Act::AskName(Naming::Rename),
+                    ROOF_BLUE,
+                );
+                button(b, &v.t("ui.title"), Act::ToTitle, ROOF_BLUE);
+                text(b, v.t("ui.autosave"), 15.0, INK_SOFT);
                 text(b, v.t("ui.controls"), 15.0, INK_SOFT);
             })
         }),
@@ -208,7 +221,9 @@ fn shop(root: &mut ChildSpawnerCommands, v: &View) {
                 let title = format!("{} ×{}", v.t(&format!("item.{item}")), inv.count(item));
                 let note = format!("{} {price}", v.t("ui.gold"));
                 entry(b, v, item_icon(item), title, note, |r| {
-                    button(r, &v.t("ui.sell"), Act::Sell(item.clone()), ROOF_BLUE)
+                    button(r, &v.t("ui.sell"), Act::Sell(item.clone(), 1), ROOF_BLUE);
+                    let all = Act::Sell(item.clone(), inv.count(item));
+                    button(r, &v.t("ui.sell_all"), all, ROOF_ORANGE)
                 });
             }
         })
@@ -450,6 +465,70 @@ fn tree(b: &mut ChildSpawnerCommands, v: &View) {
             }
         });
     }
+}
+
+/// First screen: the village behind, the choice in front.
+pub fn title(root: &mut ChildSpawnerCommands, v: &View) {
+    root.spawn((
+        Node {
+            position_type: PositionType::Absolute,
+            width: percent(100),
+            height: percent(100),
+            justify_content: JustifyContent::SpaceEvenly,
+            align_items: AlignItems::Center,
+            padding: UiRect::all(px(16)),
+            ..column(16.0)
+        },
+        BackgroundColor(Color::srgba(0.15, 0.09, 0.05, 0.30)),
+        Solid,
+    ))
+    .with_children(|s| {
+        s.spawn(plank(Node {
+            padding: UiRect::axes(px(20), px(12)),
+            ..default()
+        }))
+        .with_children(|p| {
+            text(
+                p,
+                v.t("game.title"),
+                (v.w * 0.062).clamp(20.0, 40.0),
+                PLASTER,
+            )
+        });
+        s.spawn(panel(Node {
+            width: percent(100),
+            max_width: px(380),
+            padding: UiRect::all(px(16)),
+            ..column(12.0)
+        }))
+        .with_children(|p| match (&v.ui.saved, v.ui.modal) {
+            (Some(_), Modal::NewGame) => {
+                text(p, v.t("title.new.warn"), 17.0, INK);
+                let ask = Act::AskName(Naming::NewGame);
+                button(p, &v.t("title.new.confirm"), ask, BERRY);
+                button(p, &v.t("ui.cancel"), Act::Open(Modal::Title), ROOF_BLUE);
+            }
+            (Some((name, level)), _) => {
+                let name = if name.is_empty() {
+                    v.t("hero.default")
+                } else {
+                    name.clone()
+                };
+                p.spawn(row(10.0)).with_children(|r| {
+                    icon(r, v.art, "face_hero", 64.0);
+                    text(r, format!("{name}　Lv {level}"), 19.0, INK);
+                });
+                button(p, &v.t("title.continue"), Act::Continue, ROOF_ORANGE);
+                button(p, &v.t("title.new"), Act::Open(Modal::NewGame), ROOF_BLUE);
+                text(p, v.t("title.hint"), 14.0, INK_SOFT);
+            }
+            _ => {
+                let ask = Act::AskName(Naming::NewGame);
+                button(p, &v.t("title.new"), ask, ROOF_ORANGE);
+                text(p, v.t("title.hint"), 14.0, INK_SOFT);
+            }
+        });
+    });
 }
 
 pub fn outcome(root: &mut ChildSpawnerCommands, v: &View) {

@@ -1,7 +1,7 @@
 //! What happens on the battle lane: enemies, companions, spells, numbers.
 use crate::{
     actors::{Actor, Clip},
-    scene::{in_village, PlayerMarker, LANE_X},
+    scene::{stage, PlayerMarker, Stage, LANE_X},
     theme::{text_bundle, BERRY, HONEY, PLASTER, TIMBER_DARK},
     Game, UiLocale,
 };
@@ -38,8 +38,8 @@ pub struct Bolt {
 }
 #[derive(Resource)]
 pub struct BoltArt {
-    mesh: Handle<Mesh>,
-    mats: [Handle<StandardMaterial>; OrbColor::COUNT],
+    pub mesh: Handle<Mesh>,
+    pub mats: [Handle<StandardMaterial>; OrbColor::COUNT],
 }
 
 pub fn element_color(c: OrbColor) -> Color {
@@ -114,7 +114,7 @@ pub fn stage_hero(
     if actor.weapon != weapon {
         actor.weapon = weapon;
     }
-    if in_village(&game.0) {
+    if stage(&game.0) != Stage::Lane {
         return;
     }
     t.translation = Vec3::new(LANE_X, 0.0, 0.0);

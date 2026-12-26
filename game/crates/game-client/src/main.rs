@@ -3,14 +3,18 @@
 mod act;
 mod actors;
 mod board;
+mod harvest_view;
 mod hud;
 mod i18n;
 mod input;
 mod lane;
 mod modals;
+mod modes;
+mod naming;
 mod save;
 mod scene;
 mod theme;
+mod town_view;
 mod ui;
 
 use bevy::{input::InputSystems, prelude::*};
@@ -20,6 +24,17 @@ use game_core::state::GameState;
 pub struct Game(pub GameState);
 #[derive(Resource)]
 pub struct UiLocale(pub i18n::Locale);
+impl UiLocale {
+    /// Text for `key`, with the hero's name filled in.
+    pub fn with_name(&self, key: &str, g: &GameState) -> String {
+        let name = if g.player_name.is_empty() {
+            self.0.t("hero.default")
+        } else {
+            &g.player_name
+        };
+        self.0.t(key).replace("{name}", name)
+    }
+}
 
 fn main() {
     let locale = i18n::Locale::zh_tw();
@@ -55,6 +70,8 @@ fn main() {
                 theme::setup_theme,
                 scene::setup,
                 lane::setup,
+                harvest_view::setup,
+                town_view::setup,
                 ui::setup_ui,
                 ui::spawn_labels,
             ),
@@ -64,12 +81,16 @@ fn main() {
             Update,
             (
                 (
+                    naming::receive_name,
                     act::press_ui,
                     act::carry_out,
                     ui::scroll,
                     scene::walk,
+                    town_view::tap_plot,
+                    harvest_view::play,
                     board::play_board,
                     ui::tick_game,
+                    save::autosave,
                 )
                     .chain(),
                 (
@@ -89,6 +110,18 @@ fn main() {
                     lane::sync_enemy_bars,
                     lane::show_casts,
                     lane::fade_effects,
+                )
+                    .chain(),
+                (
+                    harvest_view::sync_field,
+                    harvest_view::sync_growth,
+                    harvest_view::sync_foes,
+                    harvest_view::sync_drops,
+                    harvest_view::show_strikes,
+                    harvest_view::fade_flashes,
+                    town_view::sync_town,
+                    town_view::stroll,
+                    town_view::place_tags,
                 )
                     .chain(),
                 (

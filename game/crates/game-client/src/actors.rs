@@ -48,6 +48,8 @@ pub struct Actor {
     held: Option<(&'static str, Entity)>,
     /// Looping clip to return to.
     pub base: Clip,
+    /// Speed of the looping clip.
+    pub pace: f32,
     once: Option<Clip>,
     playing: Option<Clip>,
     rig: Option<(Entity, HashMap<Clip, AnimationNodeIndex>)>,
@@ -61,6 +63,7 @@ impl Actor {
             hand: None,
             held: None,
             base: Clip::Idle,
+            pace: 1.0,
             once: None,
             playing: None,
             rig: None,
@@ -193,7 +196,7 @@ pub fn animate_actors(
         if let Some(node) = nodes.get(&want) {
             let active = transitions.play(&mut player, *node, Duration::from_millis(150));
             if actor.once.is_none() {
-                active.repeat();
+                active.repeat().set_speed(actor.pace);
             } else {
                 active.set_speed(1.4);
             }

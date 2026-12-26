@@ -6,6 +6,7 @@ use crate::{
     dungeon::{Dungeon, DungeonEvent},
     evolution::{EvolutionTree, Recipe},
     gather::GatherField,
+    harvest::{Area, Harvest, HarvestReport},
     inventory::Inventory,
     level::Progression,
     quest::{Quest, QuestKind},
@@ -13,6 +14,7 @@ use crate::{
     shop::Shop,
     skill::Skill,
     skill_catalog::SKILL_RECIPES,
+    town::Town,
     weapon::WeaponKind,
     world::Village,
 };
@@ -27,6 +29,9 @@ pub enum NodeStatus {
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct GameState {
+    /// Chosen by the player; empty until then.
+    #[serde(default)]
+    pub player_name: String,
     pub village: Village,
     pub gather: GatherField,
     pub inventory: Inventory,
@@ -60,6 +65,19 @@ pub struct GameState {
     pub max_floor: u32,
     #[serde(default)]
     pub last_outcome: Option<Outcome>,
+    #[serde(default)]
+    pub harvest: Option<Harvest>,
+    /// Result of the run that just ended, until the player has seen it.
+    #[serde(default)]
+    pub harvest_report: Option<HarvestReport>,
+    /// Harvest areas beyond the first that are open.
+    #[serde(default)]
+    pub areas_opened: usize,
+    #[serde(default)]
+    pub town: Town,
+    /// The player is looking after the settlement.
+    #[serde(default)]
+    pub in_town: bool,
 }
 fn first_floor() -> u32 {
     1
@@ -75,6 +93,8 @@ pub enum Visit {
     Shop,
     Skills,
     Dungeon,
+    Harvest,
+    Town,
     /// Now rested (the next battle starts with a shield).
     Rested,
     NotEnoughGold,
@@ -96,6 +116,7 @@ impl GameState {
         let rng = Rng::new(seed);
         let progression = Progression::default();
         Self {
+            player_name: String::new(),
             village: Village::miru(),
             gather: GatherField::starter(),
             inventory: Inventory {
@@ -139,12 +160,18 @@ impl GameState {
             rested: false,
             max_floor: 1,
             last_outcome: None,
+            harvest: None,
+            harvest_report: None,
+            areas_opened: 0,
+            town: Town::default(),
+            in_town: false,
         }
     }
     pub fn tick_village(&mut self, dt: f32) {
         self.shop.tick(&mut self.inventory, dt);
-        // Gathering needs the player in the field, not in a fight or dungeon.
-        if self.battle.is_some() || self.dungeon.is_some() {
+        // Gathering needs the player in the village.
+        if self.battle.is_some() || self.dungeon.is_some() || self.harvest.is_some() || self.in_town
+        {
             return;
         }
         let (x, z) = (self.village.player_x, self.village.player_z);
@@ -158,6 +185,79 @@ impl GameState {
                 q.complete();
             }
         }
+    }
+    /// The settlement keeps working whatever the player is doing.
+    pub fn tick_town(&mut self, dt: f32) {
+        self.town.tick(dt, &mut self.rng);
+    }
+    pub fn area_open(&self, area: Area) -> bool {
+        area as usize <= self.areas_opened
+    }
+    pub fn start_harvest(&mut self, area: Area) -> bool {
+        if !self.area_open(area) || self.battle.is_some() || self.dungeon.is_some() {
+            return false;
+        }
+        self.in_town = false;
+        let player = self.loadout();
+        self.harvest = Some(Harvest::new(area, &player, &mut self.rng));
+        self.rested = false;
+        true
+    }
+    pub fn tick_harvest(&mut self, dt: f32, dx: f32, dz: f32) {
+        let Some(run) = &mut self.harvest else { return };
+        run.tick(dt, dx, dz, &mut self.rng);
+        if run.finished {
+            self.end_harvest();
+        }
+    }
+    /// Go home, on the bell or earlier: the bag and the practice are kept.
+    pub fn end_harvest(&mut self) {
+        let Some(mut run) = self.harvest.take() else {
+            return;
+        };
+        run.finish();
+        for (item, n) in &run.report.items {
+            self.inventory.add(item, *n);
+        }
+        self.martial_exp += run.report.kills / 4;
+        for s in &mut self.skills {
+            // Only the skill that was really cast gets better.
+            let cast = run
+                .skills
+                .iter()
+                .position(|e| e.as_ref().is_some_and(|e| e.id == s.id));
+            if let Some(i) = cast {
+                s.gain(run.casts[i] / 6);
+            }
+        }
+        let exp = run.report.kills / 3 + run.report.grass / 20;
+        if exp > 0 {
+            self.gain_exp(exp, run.area.level());
+        }
+        let next = run.area as usize + 1;
+        if run.report.full_time && next < Area::ALL.len() && next > self.areas_opened {
+            self.areas_opened = next;
+            run.report.opened = true;
+        }
+        self.harvest_report = Some(run.report);
+    }
+    /// What the last bag is worth in the shop.
+    pub fn haul_value(&self) -> u32 {
+        let items = self.harvest_report.iter().flat_map(|r| &r.items);
+        items
+            .map(|(i, n)| self.shop.prices.get(i).copied().unwrap_or(1) * n)
+            .sum()
+    }
+    /// Sell the whole last bag instead of keeping it.
+    pub fn sell_haul(&mut self) -> u32 {
+        let Some(report) = self.harvest_report.take() else {
+            return 0;
+        };
+        report
+            .items
+            .iter()
+            .map(|(i, n)| self.shop.sell(&mut self.inventory, i, *n))
+            .sum()
     }
     pub fn level(&self) -> u32 {
         self.progression.level
@@ -194,6 +294,8 @@ impl GameState {
             "shop" => Visit::Shop,
             "craft" => Visit::Skills,
             "dungeon" => Visit::Dungeon,
+            "walk" => Visit::Harvest,
+            "farm" => Visit::Town,
             "eat" if self.inventory.gold < MEAL_PRICE => Visit::NotEnoughGold,
             "rest" | "hotspring" | "eat" => {
                 if interact == "eat" {

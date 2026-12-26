@@ -25,18 +25,26 @@ pub struct Shop {
     pub queue: Vec<Production>,
     pub reputation: u32,
 }
+/// Everything that can be sold, with its usual price.
+pub const GOODS: [(&str, u32); 10] = [
+    ("herb", 5),
+    ("wood", 3),
+    ("ore", 8),
+    ("meat", 6),
+    ("pumpkin", 6),
+    ("bread", 18),
+    ("potion", 25),
+    ("medicinal_food", 30),
+    ("stew", 32),
+    ("ingot", 34),
+];
+pub fn base_price(item: &str) -> u32 {
+    GOODS.iter().find(|(i, _)| *i == item).map_or(1, |g| g.1)
+}
 impl Default for Shop {
     fn default() -> Self {
         Self {
-            prices: [
-                ("herb".into(), 5),
-                ("wood".into(), 3),
-                ("ore".into(), 8),
-                ("medicinal_food".into(), 30),
-                ("potion".into(), 25),
-            ]
-            .into_iter()
-            .collect(),
+            prices: GOODS.iter().map(|(i, p)| (i.to_string(), *p)).collect(),
             orders: vec![
                 Order {
                     id: "order_herb".into(),
@@ -59,6 +67,12 @@ impl Default for Shop {
     }
 }
 impl Shop {
+    /// Saves from before a new kind of goods existed do not list it.
+    pub fn add_missing_goods(&mut self) {
+        for (item, price) in GOODS {
+            self.prices.entry(item.into()).or_insert(price);
+        }
+    }
     pub fn set_price(&mut self, item: &str, price: u32) {
         self.prices.insert(item.into(), price.max(1));
     }

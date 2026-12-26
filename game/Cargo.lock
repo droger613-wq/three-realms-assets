@@ -2687,7 +2687,9 @@ version = "0.1.0"
 dependencies = [
  "bevy",
  "game-core",
+ "js-sys",
  "serde_json",
+ "wasm-bindgen",
  "web-sys",
 ]
 

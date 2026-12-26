@@ -4,13 +4,15 @@ use crate::{
     board::{BoardPlay, Geometry},
     hud,
     input::Pointer,
-    modals,
+    modals, modes,
+    naming::Naming,
+    save,
     scene::in_village,
     theme::*,
     Game, UiLocale,
 };
 use bevy::{prelude::*, ui::UiGlobalTransform};
-use game_core::{level::exp_for_next, state::GameState};
+use game_core::{harvest, level::exp_for_next, state::GameState};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Modal {
@@ -21,6 +23,14 @@ pub enum Modal {
     Skills,
     Dungeon,
     Menu,
+    /// Shown when the page opens.
+    Title,
+    /// Warning before a new game replaces the saved one.
+    NewGame,
+    Harvest,
+    /// One plot of the settlement.
+    Plot(usize),
+    Orders,
 }
 
 #[derive(Resource, Default)]
@@ -28,6 +38,12 @@ pub struct UiState {
     pub modal: Modal,
     pub tab: usize,
     pub tree: usize,
+    /// Name and level of the saved game, for the title screen.
+    pub saved: Option<(String, u32)>,
+    /// How far the settlement is dragged on wide screens: 0 = back rows, 1 = front.
+    pub town_pan: f32,
+    /// The name field is open for this.
+    pub naming: Option<Naming>,
     toast: Option<(String, f32)>,
     toast_shown: Option<String>,
     scroll: f32,
@@ -37,6 +53,11 @@ impl UiState {
     pub fn open(&mut self, m: Modal) {
         self.modal = m;
         self.scroll = 0.0;
+    }
+    pub fn show_title(&mut self) {
+        self.saved = save::load().map(|g| (g.player_name.clone(), g.level()));
+        self.naming = None;
+        self.open(Modal::Title);
     }
     pub fn show_tab(&mut self, i: usize) {
         self.tab = i;
@@ -54,6 +75,7 @@ impl UiState {
         self.modal != Modal::None
             || g.dialogue.is_some()
             || g.last_outcome.is_some()
+            || g.harvest_report.is_some()
             || !g.progression.pending_choices.is_empty()
     }
     /// Screen area where the 3D lane should appear.
@@ -76,12 +98,19 @@ pub enum Meter {
     BaseHp,
     Shield,
     Channel(usize),
+    RunHp,
+    RunShield,
+    RunExp,
 }
 #[derive(Component, Clone, Copy)]
 pub enum LiveText {
     BaseHp,
     Enemies,
     Stored,
+    /// Seconds left in a harvest run.
+    Time,
+    /// How much of an item is in the bag of this run.
+    Loot(&'static str),
 }
 
 /// Everything a screen builder needs.
@@ -95,14 +124,15 @@ pub struct View<'a> {
 }
 impl View<'_> {
     pub fn t(&self, key: &str) -> String {
-        self.loc.0.t(key).to_string()
+        self.loc.with_name(key, self.g)
     }
     pub fn skill(&self, id: &str) -> String {
         self.t(&format!("skill.{id}"))
     }
 }
 
-pub fn setup_ui(mut commands: Commands) {
+pub fn setup_ui(mut commands: Commands, mut ui: ResMut<UiState>) {
+    ui.show_title();
     commands.spawn((
         Node {
             position_type: PositionType::Absolute,
@@ -124,9 +154,29 @@ fn signature(g: &GameState, ui: &UiState, w: &Window) -> String {
         let rooms: Vec<_> = d.rooms.iter().map(|r| (r.cleared, r.opened)).collect();
         (d.floor, d.current, d.boss_cleared, rooms)
     });
+    let run = g.harvest.as_ref().map(|r| (r.level, &r.offer, r.power));
+    let plots: Vec<_> = g
+        .town
+        .plots
+        .iter()
+        .map(|p| {
+            p.as_ref()
+                .map(|b| (b.kind, b.level, b.jobs, b.stock / b.cap().max(1)))
+        })
+        .collect();
+    let wishes: Vec<_> = g.town.orders.iter().map(|o| (&o.item, o.qty)).collect();
+    let modes = (
+        run,
+        &g.harvest_report,
+        g.areas_opened,
+        g.in_town,
+        g.town.fame,
+        plots,
+        wishes,
+    );
     let battle = g.battle.as_ref().map(|b| (b.magazine(), b.martial_exp > 0));
     format!(
-        "{}x{} {:?} {:?} {} {} {:?} {:?} {:?}",
+        "{}x{} {:?} {:?} {} {} {:?} {:?} {:?} {modes:?}",
         w.width() as u32,
         w.height() as u32,
         (
@@ -134,6 +184,8 @@ fn signature(g: &GameState, ui: &UiState, w: &Window) -> String {
             ui.tab,
             ui.tree,
             g.last_outcome,
+            &ui.saved,
+            &g.player_name,
             g.level(),
             g.rested
         ),
@@ -179,17 +231,31 @@ pub fn build_ui(
         .entity(*root)
         .despawn_related::<Children>()
         .with_children(|root| {
-            if g.battle.is_some() {
+            if g.battle.is_some() && ui.modal != Modal::Title {
                 hud::battle(root, &v);
+                return;
+            }
+            if matches!(ui.modal, Modal::Title | Modal::NewGame) {
+                modals::title(root, &v);
                 return;
             }
             if g.dungeon.is_some() {
                 hud::dungeon(root, &v);
+            } else if let Some(run) = &g.harvest {
+                modes::harvest(root, &v);
+                if !run.offer.is_empty() {
+                    modes::harvest_offer(root, &v);
+                }
+                return;
+            } else if g.in_town {
+                modes::town(root, &v);
             } else {
                 hud::village(root, &v);
             }
             if g.last_outcome.is_some() {
                 modals::outcome(root, &v);
+            } else if g.harvest_report.is_some() {
+                modes::harvest_report(root, &v);
             } else if !g.progression.pending_choices.is_empty() {
                 modals::level_choice(root, &v);
             } else if g.dialogue.is_some() {
@@ -245,11 +311,31 @@ pub fn live(
             (Meter::Channel(i), Some(b)) => {
                 b.channels[*i].energy as f32 / b.channels[*i].threshold as f32
             }
-            _ => continue,
+            _ => match (m, &g.harvest) {
+                (Meter::RunHp, Some(r)) => r.hp / r.max_hp,
+                (Meter::RunShield, Some(r)) => r.shield / r.max_hp,
+                (Meter::RunExp, Some(r)) => r.exp as f32 / harvest::exp_for_next(r.level) as f32,
+                _ => continue,
+            },
         };
         let width = percent((share * 100.0).clamp(0.0, 100.0).round());
         if node.width != width {
             node.width = width;
+        }
+    }
+    if let Some(run) = &g.harvest {
+        for (which, mut text) in &mut texts {
+            let next = match which {
+                LiveText::Time => format!("{:.0}", run.time_left.max(0.0).ceil()),
+                LiveText::Loot(item) => {
+                    let n = run.report.items.get(*item).copied().unwrap_or(0);
+                    n.to_string()
+                }
+                _ => continue,
+            };
+            if text.0 != next {
+                text.0 = next;
+            }
         }
     }
     let Some(b) = b else { return };
@@ -261,6 +347,7 @@ pub fn live(
                 format!("×{}", b.enemies.iter().filter(|e| e.hp > 0.0).count())
             }
             LiveText::Stored => format!("{}", b.stored_charges()),
+            _ => continue,
         };
         if text.0 != next {
             text.0 = next;
@@ -346,6 +433,10 @@ pub fn tick_game(time: Res<Time>, play: Res<BoardPlay>, mut game: ResMut<Game>, 
     // Cap only tab-switch jumps.
     let dt = time.delta_secs().min(0.25);
     let g = &mut game.0;
+    if matches!(ui.modal, Modal::Title | Modal::NewGame) {
+        return;
+    }
+    g.tick_town(dt);
     if !(in_village(g) && ui.covers_world(g)) {
         g.tick_village(dt);
     }

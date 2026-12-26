@@ -17,15 +17,53 @@
   #loading .title{font-size:28px;font-weight:700}
   #version{position:fixed;inset:auto 0 16px;text-align:center;z-index:20;color:#5c3a27;font-size:12px;opacity:.7}
   #loading .hint{font-size:15px;opacity:.9;max-width:560px;line-height:1.7}
+  #name-box{position:fixed;inset:0;z-index:30;display:flex;align-items:flex-start;justify-content:center;
+    padding:14vh 16px 0;background:rgba(38,23,13,.55);touch-action:auto}
+  #name-box[hidden]{display:none}
+  #name-box form{width:100%;max-width:360px;box-sizing:border-box;padding:18px;background:#f6ead3;color:#493022;
+    border:4px solid #8b5a3b;border-radius:18px}
+  #name-box label{display:block;font-size:18px;font-weight:700;margin-bottom:10px}
+  #name-box input{width:100%;box-sizing:border-box;font:inherit;font-size:20px;padding:10px 12px;color:inherit;
+    background:#fff;border:2px solid #8b5a3b;border-radius:12px;-webkit-user-select:text;user-select:text}
+  #name-box p{min-height:1.4em;margin:8px 0;font-size:14px;color:#a8322b}
+  #name-box div{display:flex;gap:10px}
+  #name-box button{flex:1;min-height:46px;font:inherit;font-size:17px;color:#fff;border:0;border-radius:14px;
+    background:#cb6632;border-bottom:5px solid #a34f24}
+  #name-box button[type=button]{background:#4b6898;border-color:#36507b}
 </style>
 </head>
 <body>
 <div id="loading">
   <div class="title">轉生戰記：三界天秤</div>
   <div>試玩版載入中…</div>
-  <div class="hint">點地面走路，點房子或村民就會走過去。<br>戰鬥時按住符石拖動，三顆連成一線就會消除。</div>
+  <div class="hint">點地面走路，點房子或村民就會走過去。<br>進度會自動存在這個瀏覽器裡。</div>
 </div>
 <canvas id="game-canvas"></canvas>
+<div id="name-box" hidden><form>
+  <label for="name-input"></label>
+  <input id="name-input" maxlength="8" autocomplete="off" enterkeyhint="done">
+  <p role="alert"></p>
+  <div><button type="button"></button><button type="submit"></button></div>
+</form></div>
+<script>
+  // Typing needs a real text field (Chinese input, phone keyboard); the game
+  // opens it with askName and polls takeName.
+  (() => {
+    const box = document.getElementById('name-box'), form = box.querySelector('form'), input = form.querySelector('input');
+    const [cancel, ok] = form.querySelectorAll('button');
+    let result;
+    const close = () => { box.hidden = true; input.blur(); document.getElementById('game-canvas').focus(); };
+    window.askName = (title, current, okLabel, cancelLabel, problem) => {
+      form.querySelector('label').textContent = title;
+      form.querySelector('p').textContent = problem;
+      ok.textContent = okLabel; cancel.textContent = cancelLabel;
+      input.value = current; result = undefined; box.hidden = false; input.focus();
+    };
+    window.takeName = () => { const r = result; result = undefined; return r; };
+    form.addEventListener('submit', e => { e.preventDefault(); result = input.value; close(); });
+    cancel.addEventListener('click', close);
+  })();
+</script>
 <div id="version">版本 __BUILD_COMMIT__</div>
 <script type="module">
   import init from './pkg/game_client.js?v=__BUILD_COMMIT__';

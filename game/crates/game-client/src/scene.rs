@@ -2,7 +2,9 @@
 use crate::{
     act::{visit, Press},
     actors::{Actor, Clip},
+    harvest_view::FIELD,
     input::Pointer,
+    town_view::{TOWN, TOWN_DEPTH, TOWN_WIDTH},
     ui::UiState,
     Game, UiLocale,
 };
@@ -45,19 +47,39 @@ pub struct Walk {
     spot: Option<Spot>,
 }
 
+/// Which part of the world is on screen.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Stage {
+    Village,
+    /// Battle or dungeon.
+    Lane,
+    Harvest,
+    Town,
+}
+pub fn stage(g: &GameState) -> Stage {
+    if g.battle.is_some() || g.dungeon.is_some() {
+        Stage::Lane
+    } else if g.harvest.is_some() {
+        Stage::Harvest
+    } else if g.in_town {
+        Stage::Town
+    } else {
+        Stage::Village
+    }
+}
 pub fn in_village(g: &GameState) -> bool {
-    g.battle.is_none() && g.dungeon.is_none()
+    stage(g) == Stage::Village
 }
 
 /// Shared low-poly building blocks.
-struct Kit<'a, 'w, 's> {
-    commands: &'a mut Commands<'w, 's>,
-    meshes: &'a mut Assets<Mesh>,
-    mats: &'a mut Assets<StandardMaterial>,
-    assets: &'a AssetServer,
+pub struct Kit<'a, 'w, 's> {
+    pub commands: &'a mut Commands<'w, 's>,
+    pub meshes: &'a mut Assets<Mesh>,
+    pub mats: &'a mut Assets<StandardMaterial>,
+    pub assets: &'a AssetServer,
 }
 impl Kit<'_, '_, '_> {
-    fn mat(&mut self, color: Color) -> Handle<StandardMaterial> {
+    pub fn mat(&mut self, color: Color) -> Handle<StandardMaterial> {
         self.mats.add(StandardMaterial {
             base_color: color,
             perceptual_roughness: 0.95,
@@ -65,7 +87,7 @@ impl Kit<'_, '_, '_> {
             ..default()
         })
     }
-    fn model(&mut self, path: &str, pos: Vec3, scale: f32, turn: f32) -> Entity {
+    pub fn model(&mut self, path: &str, pos: Vec3, scale: f32, turn: f32) -> Entity {
         self.commands
             .spawn((
                 WorldAssetRoot(self.assets.load(format!("{path}#Scene0"))),
@@ -77,13 +99,13 @@ impl Kit<'_, '_, '_> {
     }
 }
 
-struct TreeParts {
+pub struct TreeParts {
     trunk: (Handle<Mesh>, Handle<StandardMaterial>),
     crown: Handle<Mesh>,
     greens: [Handle<StandardMaterial>; 3],
 }
 impl TreeParts {
-    fn new(kit: &mut Kit) -> Self {
+    pub fn new(kit: &mut Kit) -> Self {
         let faceted = |m: Mesh| m.with_duplicated_vertices().with_computed_flat_normals();
         Self {
             trunk: (
@@ -101,7 +123,7 @@ impl TreeParts {
             ],
         }
     }
-    fn spawn(&self, kit: &mut Kit, pos: Vec3, size: f32, tone: usize) -> Entity {
+    pub fn spawn(&self, kit: &mut Kit, pos: Vec3, size: f32, tone: usize) -> Entity {
         kit.commands
             .spawn((
                 Transform::from_translation(pos).with_scale(Vec3::splat(size)),
@@ -530,12 +552,12 @@ pub fn camera_rig(
     ui: Res<UiState>,
     camera: Single<(&mut Transform, &mut DistanceFog), With<Camera3d>>,
     mut clear: ResMut<ClearColor>,
-    mut was_village: Local<Option<bool>>,
+    mut was: Local<Option<Stage>>,
 ) {
     let Ok(w) = windows.single() else { return };
     let (mut t, mut fog) = camera.into_inner();
     let aspect = w.width() / w.height().max(1.0);
-    let village = in_village(&game.0);
+    let stage = stage(&game.0);
     // Half of the vertical field of view (Bevy's default 45 degrees).
     let half = (std::f32::consts::FRAC_PI_4 / 2.0).tan();
     let look = |target: Vec3, back: Vec3, distance: f32, ndc: Vec2| {
@@ -545,15 +567,27 @@ pub fn camera_rig(
         t.translation -= shift * distance;
         t
     };
-    let goal = if village {
-        let v = &game.0.village;
+    let follow = |at: Vec3| {
         let distance = if aspect < 1.0 { 25.0 } else { 21.0 };
-        look(
-            Vec3::new(v.player_x, 0.8, v.player_z),
-            Vec3::new(1.0, 1.15, 1.0).normalize(),
-            distance,
-            Vec2::ZERO,
-        )
+        let back = Vec3::new(1.0, 1.15, 1.0).normalize();
+        look(at + Vec3::Y * 0.8, back, distance, Vec2::ZERO)
+    };
+    let v = &game.0.village;
+    let goal = if stage == Stage::Village {
+        follow(Vec3::new(v.player_x, 0.0, v.player_z))
+    } else if let (Stage::Harvest, Some(run)) = (stage, &game.0.harvest) {
+        follow(FIELD + Vec3::new(run.x, 0.0, run.z))
+    } else if stage == Stage::Town {
+        // Upright screens show the whole settlement; wide ones come closer and
+        // are dragged up and down.
+        let free = (w.height() - 250.0).max(120.0) / w.height();
+        let wide = TOWN_WIDTH / (2.0 * half * aspect);
+        let deep = TOWN_DEPTH * 0.85 / (2.0 * half * free);
+        let back = Vec3::new(0.0, 1.3, 1.0).normalize();
+        let distance = wide.max(deep.min(27.0));
+        let hidden = (1.0 - distance / deep).max(0.0) * TOWN_DEPTH * 0.5;
+        let at = TOWN + Vec3::Z * hidden * (ui.town_pan * 2.0 - 1.0);
+        look(at, back, distance, Vec2::ZERO)
     } else {
         // Fit 14 world units of lane into the part of the screen above/beside the board.
         let field = ui.field(w.width(), w.height());
@@ -568,12 +602,12 @@ pub fn camera_rig(
             ndc,
         )
     };
-    let blend = if *was_village == Some(village) && village {
+    let blend = if *was == Some(stage) && stage != Stage::Lane {
         1.0 - (-time.delta_secs() * 7.0).exp()
     } else {
         1.0
     };
-    *was_village = Some(village);
+    *was = Some(stage);
     t.translation = t.translation.lerp(goal.translation, blend);
     t.rotation = goal.rotation;
     let sky = if game.0.dungeon.is_some() { CAVE } else { SKY };
