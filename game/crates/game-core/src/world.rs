@@ -141,8 +141,8 @@ impl Village {
                     id: "baru".into(),
                     name_key: "npc.baru".into(),
                     portrait: "baru".into(),
-                    x: 6.0,
-                    z: -2.0,
+                    x: 4.9,
+                    z: 2.3,
                 },
                 Npc {
                     id: "villager".into(),

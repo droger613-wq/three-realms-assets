@@ -2,7 +2,7 @@
 use crate::{
     input::Pointer,
     naming::{self, Naming},
-    save, sound,
+    save, smithy, sound,
     ui::{Modal, UiState},
     Game, UiLocale,
 };
@@ -11,11 +11,14 @@ use bevy::{
     ui::{CalculatedClip, ComputedStackIndex, UiGlobalTransform},
 };
 use game_core::{
+    armory::{self, Make},
     harvest::Area,
+    metal::Metal,
     orb::OrbColor,
     rune::ReleaseMode,
     state::{GameState, Visit},
     town::{Kind, Refusal},
+    weapon::WeaponKind,
 };
 
 #[derive(Clone, Debug, PartialEq)]
@@ -43,6 +46,12 @@ pub enum Act {
     EvolveMartial,
     ChooseWeapon(String),
     UpgradeMartial(String),
+    BuyWeapon(WeaponKind),
+    /// Show what can be forged with this element and metal.
+    ForgeTab(OrbColor, Metal),
+    Forge(WeaponKind, OrbColor, Metal),
+    Equip(Make),
+    Strengthen(Make),
     Merge(String, String),
     SellHaul,
     Save,
@@ -250,6 +259,29 @@ fn run(g: &mut GameState, ui: &mut UiState, loc: &UiLocale, act: &Act) -> Option
         Act::EvolveMartial => return done(g.evolve_martial(), "ui.evolved"),
         Act::ChooseWeapon(id) => return done(g.choose_weapon_art(id), "ui.weapon_chosen"),
         Act::UpgradeMartial(id) => return done(g.upgrade_martial(id), "ui.upgraded"),
+        Act::BuyWeapon(kind) => {
+            let bought = g.armory.buy(&mut g.inventory, *kind);
+            return Some(match bought {
+                Ok(()) => format!("{} {}", t("ui.bought"), t(&kind.name_key())),
+                Err(why) => t(weapon_refusal(why)),
+            });
+        }
+        Act::ForgeTab(element, metal) => ui.show_forge(*element, *metal),
+        Act::Forge(kind, element, metal) => {
+            let forged = g.armory.forge(&mut g.inventory, *kind, *element, *metal);
+            return Some(match forged {
+                Ok(()) => format!("{} {}", t("ui.forged"), smithy::name(&t, g.armory.in_hand)),
+                Err(why) => t(weapon_refusal(why)),
+            });
+        }
+        Act::Equip(make) => return done(g.armory.equip(*make), "ui.equipped"),
+        Act::Strengthen(make) => {
+            let result = g.armory.strengthen(&mut g.inventory, *make);
+            return Some(match result {
+                Ok(()) => t("ui.strengthened"),
+                Err(why) => t(weapon_refusal(why)),
+            });
+        }
         Act::Merge(a, b) => {
             let id = g.merge_skills(a, b)?;
             return Some(format!("{} {}", t("ui.learned"), t(&format!("skill.{id}"))));
@@ -354,12 +386,20 @@ fn told(result: Result<(), Refusal>, ok: &'static str) -> &'static str {
     }
 }
 
+fn weapon_refusal(why: armory::Refusal) -> &'static str {
+    match why {
+        armory::Refusal::Gold => "ui.no_gold",
+        armory::Refusal::Material => "town.material",
+        armory::Refusal::Impossible => "ui.action_failed",
+    }
+}
+
 /// The player reached a building.
 pub fn visit(g: &mut GameState, ui: &mut UiState, loc: &UiLocale, interact: &str) {
     let modal = match g.visit(interact) {
         Visit::Guild => Modal::Guild,
         Visit::Shop => Modal::Shop,
-        Visit::Skills => Modal::Skills,
+        Visit::Smithy => Modal::Smithy,
         Visit::Dungeon => Modal::Dungeon,
         Visit::Harvest => Modal::Harvest,
         Visit::Town => {

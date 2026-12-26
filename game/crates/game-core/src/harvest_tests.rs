@@ -112,3 +112,32 @@ fn ignoring_a_hard_area_ends_in_being_carried_home() {
     println!("left {:.0}s", run.time_left);
     assert!(run.report.down && !run.report.full_time);
 }
+#[test]
+fn a_few_runs_bring_enough_ore_to_forge() {
+    for area in Area::ALL {
+        let mut found = 0;
+        for seed in 1..=8 {
+            let (mut run, mut rng) = start(area, area.level(), seed);
+            beginner(&mut run, &mut rng, true);
+            let ore = |e: &OrbColor| run.report.items.get(e.ore()).copied().unwrap_or(0);
+            found += area.elements().iter().map(ore).sum::<u32>();
+        }
+        let each = found as f32 / 8.0 / area.elements().len() as f32;
+        println!("{area:?} {each:.1} of each ore a run");
+        assert!((1.0..4.5).contains(&each), "{area:?} {each}");
+    }
+}
+#[test]
+fn better_metals_take_more_runs() {
+    let mut found = [0u32; 4];
+    for seed in 1..=40 {
+        let (mut run, mut rng) = start(Area::Quarry, 5, seed);
+        beginner(&mut run, &mut rng, true);
+        for m in Metal::ALL {
+            found[m as usize] += run.report.items.get(m.ore()).copied().unwrap_or(0);
+        }
+    }
+    println!("metal ore in 40 quarry runs {found:?}");
+    assert!(found.windows(2).all(|w| w[0] > w[1]), "{found:?}");
+    assert!(found[3] >= 8, "{found:?}");
+}

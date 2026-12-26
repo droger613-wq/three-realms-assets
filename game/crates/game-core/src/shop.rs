@@ -26,7 +26,7 @@ pub struct Shop {
     pub reputation: u32,
 }
 /// Everything that can be sold, with its usual price.
-pub const GOODS: [(&str, u32); 10] = [
+pub const GOODS: [(&str, u32); 21] = [
     ("herb", 5),
     ("wood", 3),
     ("ore", 8),
@@ -37,6 +37,17 @@ pub const GOODS: [(&str, u32); 10] = [
     ("medicinal_food", 30),
     ("stew", 32),
     ("ingot", 34),
+    ("ore_fire", 20),
+    ("ore_wood", 20),
+    ("ore_water", 20),
+    ("ore_earth", 20),
+    ("ore_light", 20),
+    ("ore_dark", 20),
+    ("ore_wind", 20),
+    ("ore_copper", 10),
+    ("ore_iron", 18),
+    ("ore_mithril", 45),
+    ("ore_orichalcum", 120),
 ];
 pub fn base_price(item: &str) -> u32 {
     GOODS.iter().find(|(i, _)| *i == item).map_or(1, |g| g.1)

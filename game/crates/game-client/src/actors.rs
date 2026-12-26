@@ -47,9 +47,9 @@ impl Clip {
 #[derive(Component)]
 pub struct Actor {
     gltf: Handle<Gltf>,
-    pub weapon: Option<&'static str>,
+    pub weapon: Option<String>,
     hand: Option<Entity>,
-    held: Option<(&'static str, Entity)>,
+    held: Option<(String, Entity)>,
     /// Looping clip to return to.
     pub base: Clip,
     /// Speed of the looping clip.
@@ -155,13 +155,13 @@ pub fn hold_weapons(
 ) {
     for mut actor in &mut actors {
         let Some(hand) = actor.hand else { continue };
-        if actor.held.map(|h| h.0) == actor.weapon {
+        if actor.held.as_ref().map(|h| &h.0) == actor.weapon.as_ref() {
             continue;
         }
         if let Some((_, old)) = actor.held.take() {
             commands.entity(old).despawn();
         }
-        if let Some(path) = actor.weapon {
+        if let Some(path) = actor.weapon.clone() {
             let model = WorldAssetRoot(assets.load(format!("{path}#Scene0")));
             let e = commands.spawn((model, ChildOf(hand))).id();
             actor.held = Some((path, e));

@@ -1,7 +1,7 @@
 //! Who plays whom: every choice of character and monster model that depends on
 //! the situation. `game/CHARACTERS.md` lists the models still waiting for a part.
 use crate::actors::Clip;
-use game_core::{harvest::Area, town::Kind};
+use game_core::{armory::Make, harvest::Area, town::Kind, weapon::WeaponKind};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Look {
@@ -195,6 +195,26 @@ pub const RESIDENTS: [&str; 6] = [
     "models/characters_art/char_02_dwarf_smith.glb",
 ];
 
+/// Model of a weapon; forged ones have one for every element.
+pub fn weapon(make: Make) -> String {
+    let (plain, forged) = match make.kind {
+        WeaponKind::Sword => ("models/weapons/sword_black_crystal.glb", "sword"),
+        WeaponKind::Fist => ("models/weapons/gauntlet_iron.glb", "gauntlet"),
+        WeaponKind::Bow => ("models/weapons/bow_hunter.glb", "bow"),
+        WeaponKind::Staff => ("models/weapons/staff_nature_heal.glb", "staff"),
+        WeaponKind::Whip => ("models/weapons/whip_leather.glb", "whip"),
+        WeaponKind::Spear => ("models/weapons/spear_guard.glb", "spear"),
+        WeaponKind::Axe => ("models/weapons/axe_woodcutter.glb", "axe"),
+        WeaponKind::Hammer => ("models/weapons/warhammer_forge.glb", "warhammer"),
+        WeaponKind::Shield => ("models/weapons/shield_oak_crest.glb", "shield"),
+        WeaponKind::Dagger => ("models/weapons/dagger_scout.glb", "dagger"),
+    };
+    match make.forged {
+        None => plain.into(),
+        Some((e, _)) => format!("models/weapons_elem/{forged}_{}.glb", e.id()),
+    }
+}
+
 pub const LIKA: &str = "models/characters_art/char_29_lika.glb";
 /// People the player talks to in the village.
 pub fn npc(id: &str) -> &'static str {
@@ -215,6 +235,7 @@ pub const KEEPERS: [(&str, &str); 4] = [
 #[cfg(test)]
 mod tests {
     use super::*;
+    use game_core::{metal::Metal, orb::OrbColor};
 
     #[test]
     fn every_model_exists() {
@@ -233,7 +254,14 @@ mod tests {
                 all.extend([true, false].map(|e| foe(area, i as u32, e).model));
             }
         }
-        for m in all {
+        let mut weapons = vec![];
+        for kind in WeaponKind::ALL {
+            weapons.push(weapon(Make::plain(kind)));
+            weapons.extend(OrbColor::ALL.map(|e| weapon(Make::forged(kind, e, Metal::Iron))));
+        }
+        weapons.extend(OrbColor::ALL.map(|e| format!("models/ores/{}.glb", e.ore())));
+        weapons.extend(Metal::ALL.map(|m| format!("models/ores/{}.glb", m.ore())));
+        for m in all.into_iter().map(String::from).chain(weapons) {
             let file = format!("{}/../../../{m}", env!("CARGO_MANIFEST_DIR"));
             assert!(std::path::Path::new(&file).exists(), "{m}");
         }

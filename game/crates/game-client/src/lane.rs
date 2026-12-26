@@ -87,7 +87,7 @@ pub fn setup(
         ),
     ] {
         let mut actor = Actor::new(&assets, file);
-        actor.weapon = weapon;
+        actor.weapon = weapon.map(String::from);
         commands.spawn((
             actor,
             Transform::from_xyz(LANE_X + x, 0.0, z)
@@ -99,19 +99,6 @@ pub fn setup(
     }
 }
 
-fn weapon_model(kind: WeaponKind) -> Option<&'static str> {
-    Some(match kind {
-        WeaponKind::Sword => "models/weapons/sword_black_crystal.glb",
-        WeaponKind::Bow => "models/weapons/bow_hunter.glb",
-        WeaponKind::Staff => "models/weapons/staff_nature_heal.glb",
-        WeaponKind::Spear => "models/weapons/spear_guard.glb",
-        WeaponKind::Axe => "models/weapons/axe_woodcutter.glb",
-        WeaponKind::Hammer => "models/weapons/warhammer_forge.glb",
-        WeaponKind::Shield => "models/weapons/shield_oak_crest.glb",
-        _ => return None,
-    })
-}
-
 pub fn stage_hero(
     game: Res<Game>,
     time: Res<Time>,
@@ -120,7 +107,7 @@ pub fn stage_hero(
     mut casts: Local<usize>,
 ) {
     let (mut t, mut actor) = hero.into_inner();
-    let weapon = weapon_model(game.0.loadout().weapon);
+    let weapon = Some(cast::weapon(game.0.armory.in_hand));
     if actor.weapon != weapon {
         actor.weapon = weapon;
     }

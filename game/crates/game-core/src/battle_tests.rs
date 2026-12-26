@@ -12,6 +12,7 @@ pub fn loadout(skills: &[(&str, u8)], weapon: WeaponKind) -> Loadout {
     Loadout {
         skills: best_skills(&owned),
         weapon,
+        boost: None,
         rested: false,
         weapon_level: 1,
         stats: Stats::at_level(1),
@@ -146,4 +147,17 @@ fn best_skill_per_element_is_equipped() {
         "cooking"
     );
     assert!(l.skills[OrbColor::Water as usize].is_none());
+}
+#[test]
+fn a_forged_weapon_strengthens_its_own_element() {
+    let hurt = |boost| {
+        let (mut b, _) = battle(&[("fireball", 1)]);
+        b.boost = boost;
+        let before: f32 = b.enemies.iter().map(|e| e.hp).sum();
+        b.cast(OrbColor::Fire as usize, 1.0);
+        before - b.enemies.iter().map(|e| e.hp).sum::<f32>()
+    };
+    let plain = hurt(None);
+    assert!((hurt(Some((OrbColor::Fire, 1.45))) / plain - 1.45).abs() < 0.01);
+    assert_eq!(hurt(Some((OrbColor::Dark, 1.45))), plain);
 }

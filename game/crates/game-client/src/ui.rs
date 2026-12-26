@@ -12,7 +12,7 @@ use crate::{
     Game, UiLocale,
 };
 use bevy::{prelude::*, ui::UiGlobalTransform};
-use game_core::{harvest, level::exp_for_next, state::GameState};
+use game_core::{harvest, level::exp_for_next, metal::Metal, orb::OrbColor, state::GameState};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Modal {
@@ -20,6 +20,8 @@ pub enum Modal {
     None,
     Guild,
     Shop,
+    Smithy,
+    Forge,
     Skills,
     Dungeon,
     Menu,
@@ -38,6 +40,8 @@ pub struct UiState {
     pub modal: Modal,
     pub tab: usize,
     pub tree: usize,
+    /// Element and metal whose weapons the forge shows, as indices.
+    pub forge: (usize, usize),
     /// Name and level of the saved game, for the title screen.
     pub saved: Option<(String, u32)>,
     /// How far the settlement is dragged on wide screens: 0 = back rows, 1 = front.
@@ -67,6 +71,10 @@ impl UiState {
     }
     pub fn show_tree(&mut self, i: usize) {
         self.tree = i;
+        self.scroll = 0.0;
+    }
+    pub fn show_forge(&mut self, e: OrbColor, m: Metal) {
+        self.forge = (e as usize, m as usize);
         self.scroll = 0.0;
     }
     pub fn toast(&mut self, message: String) {
@@ -188,7 +196,7 @@ fn signature(g: &GameState, ui: &UiState, w: &Window) -> String {
         (
             ui.modal,
             ui.tab,
-            (ui.tree, ui.sound),
+            (ui.tree, ui.forge, ui.sound),
             g.last_outcome,
             &ui.saved,
             &g.player_name,
@@ -198,7 +206,13 @@ fn signature(g: &GameState, ui: &UiState, w: &Window) -> String {
         g.inventory,
         g.dialogue.as_ref().map_or(0, |d| d.index + d.id.len() * 10),
         g.martial_exp,
-        (skills, &g.unlocked_nodes, &g.chosen_weapon_art, &g.flags),
+        (
+            skills,
+            &g.unlocked_nodes,
+            &g.chosen_weapon_art,
+            &g.armory,
+            &g.flags
+        ),
         (
             quests,
             orders,

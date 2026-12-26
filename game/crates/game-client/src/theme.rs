@@ -3,6 +3,7 @@
 //! the game's own models (`tools/icons`) and a rounded font.
 use crate::act::{Act, Solid, Tap};
 use bevy::{platform::collections::HashMap, prelude::*, text::LineBreak};
+use game_core::{orb::OrbColor, weapon::WeaponKind};
 
 pub const PLASTER: Color = Color::srgb(0.965, 0.918, 0.827);
 pub const PLASTER_DARK: Color = Color::srgb(0.902, 0.827, 0.698);
@@ -32,6 +33,28 @@ const ICONS: &[&str] = &[
     "dungeon",
     "shop",
     "smithy",
+    "forged",
+    "weapon_sword",
+    "weapon_fist",
+    "weapon_whip",
+    "weapon_dagger",
+    "ore_fire",
+    "ore_wood",
+    "ore_water",
+    "ore_earth",
+    "ore_light",
+    "ore_dark",
+    "ore_wind",
+    "ore_copper",
+    "ore_iron",
+    "ore_mithril",
+    "ore_orichalcum",
+    "weapon_bow",
+    "weapon_staff",
+    "weapon_spear",
+    "weapon_axe",
+    "weapon_hammer",
+    "weapon_shield",
     "tavern",
     "hotspring",
     "skill",
@@ -148,9 +171,23 @@ pub fn text_bundle(s: impl Into<String>, size: f32, color: Color) -> impl Bundle
         },
     )
 }
+/// Side of one picture in `forged.png`: a row for each element, a column for
+/// each kind of weapon.
+const FORGED_CELL: f32 = 96.0;
+/// Name for `icon` of a forged weapon's picture.
+pub fn forged_icon(kind: WeaponKind, element: OrbColor) -> String {
+    format!("forged {} {}", kind as usize, element as usize)
+}
 pub fn icon(parent: &mut ChildSpawnerCommands, art: &Art, name: &str, size: f32) {
+    let mut cell = name.split(' ');
+    let mut image = ImageNode::new(art.icon(cell.next().unwrap_or(name)));
+    let mut number = || cell.next()?.parse::<f32>().ok();
+    if let (Some(x), Some(y)) = (number(), number()) {
+        let at = Vec2::new(x, y) * FORGED_CELL;
+        image.rect = Some(Rect::from_corners(at, at + FORGED_CELL));
+    }
     parent.spawn((
-        ImageNode::new(art.icon(name)),
+        image,
         Node {
             width: px(size),
             height: px(size),

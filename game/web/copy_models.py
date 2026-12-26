@@ -17,6 +17,10 @@ def wanted_models():
     paths |= {f"characters_art/{n}.glb" for n in re.findall(r'"(char_\w+)"', CLIENT)}
     paths |= {f"monsters/{n}.glb" for n in re.findall(r'"(slime_\w+)"', CLIENT)}
     paths |= {f"props/{c}_crystal_node.glb" for c in ("mana", "black")}
+    # Forged weapons in every element, and all ores.
+    models = GAME.parent / "models"
+    paths |= {f"weapons_elem/{f.name}" for f in (models / "weapons_elem").glob("*.glb")}
+    paths |= {f"ores/{f.name}" for f in (models / "ores").glob("*.glb")}
     return sorted(paths)
 
 

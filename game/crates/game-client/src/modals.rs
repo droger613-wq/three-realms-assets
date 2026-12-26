@@ -5,6 +5,7 @@ use crate::{
     board::element_icon,
     modes,
     naming::Naming,
+    smithy,
     theme::*,
     ui::{Modal, Scroller, View},
 };
@@ -120,7 +121,7 @@ pub fn open(root: &mut ChildSpawnerCommands, v: &View) {
     match v.ui.modal {
         Modal::None => {}
         Modal::Guild => guild(root, v),
-        Modal::Shop => shop(root, v),
+        Modal::Shop | Modal::Smithy | Modal::Forge => shop(root, v),
         Modal::Skills => skills(root, v),
         Modal::Dungeon => gate(root, v),
         Modal::Harvest => modes::harvest_gate(root, v),
@@ -186,65 +187,79 @@ fn guild(root: &mut ChildSpawnerCommands, v: &View) {
 }
 
 fn shop(root: &mut ChildSpawnerCommands, v: &View) {
-    let (inv, shop) = (&v.g.inventory, &v.g.shop);
+    let now = v.ui.modal;
     sheet(root, v, &v.t("ui.nav.shop"), true, |p| {
-        body(p, |b| {
-            heading(b, v.t("shop.orders"));
-            for o in &shop.orders {
-                let have = inv.count(&o.item);
-                let title = format!("{} ×{}", v.t(&format!("item.{}", o.item)), o.qty);
-                let note = format!("{} {}　{} {have}", v.t("ui.gold"), o.reward, v.t("ui.have"));
-                entry(b, v, item_icon(&o.item), title, note, |r| {
-                    if o.done {
-                        disabled(r, &v.t("ui.done"));
-                    } else if have >= o.qty {
-                        button(
-                            r,
-                            &v.t("ui.deliver"),
-                            Act::Deliver(o.id.clone()),
-                            ROOF_ORANGE,
-                        );
-                    } else {
-                        disabled(r, &v.t("ui.not_enough"));
-                    }
-                });
-            }
-            heading(b, v.t("shop.make"));
-            for (item, need) in [("potion", 2), ("medicinal_food", 1)] {
-                let title = v.t(&format!("item.{item}"));
-                let queued = shop.queue.iter().filter(|q| q.item == item).count();
-                let mut note = format!("{} ×{need}", v.t("item.herb"));
-                if queued > 0 {
-                    note += &format!("　{} ×{queued}", v.t("ui.brewing"));
-                }
-                entry(b, v, item_icon(item), title, note, |r| {
-                    if inv.count("herb") >= need {
-                        button(r, &v.t("ui.make"), Act::Brew(item.into()), LEAF);
-                    } else {
-                        disabled(r, &v.t("ui.not_enough"));
-                    }
-                });
-            }
-            heading(b, v.t("shop.sell"));
-            let goods: Vec<_> = shop
-                .prices
-                .iter()
-                .filter(|(i, _)| inv.count(i) > 0)
-                .collect();
-            if goods.is_empty() {
-                text(b, v.t("shop.empty"), 15.0, INK_SOFT);
-            }
-            for (item, price) in goods {
-                let title = format!("{} ×{}", v.t(&format!("item.{item}")), inv.count(item));
-                let note = format!("{} {price}", v.t("ui.gold"));
-                entry(b, v, item_icon(item), title, note, |r| {
-                    button(r, &v.t("ui.sell"), Act::Sell(item.clone(), 1), ROOF_BLUE);
-                    let all = Act::Sell(item.clone(), inv.count(item));
-                    button(r, &v.t("ui.sell_all"), all, ROOF_ORANGE)
-                });
-            }
-        })
+        let tab = |key, m| (key, Act::Open(m), now == m);
+        let list = [
+            tab("building.shop", Modal::Shop),
+            tab("smithy.shop", Modal::Smithy),
+            tab("smithy.forge", Modal::Forge),
+        ];
+        tabs(p, v, &list);
+        body(p, |b| match now {
+            Modal::Smithy => smithy::shop(b, v),
+            Modal::Forge => smithy::forge(b, v),
+            _ => goods(b, v),
+        });
     });
+}
+
+fn goods(b: &mut ChildSpawnerCommands, v: &View) {
+    let (inv, shop) = (&v.g.inventory, &v.g.shop);
+    heading(b, v.t("shop.orders"));
+    for o in &shop.orders {
+        let have = inv.count(&o.item);
+        let title = format!("{} ×{}", v.t(&format!("item.{}", o.item)), o.qty);
+        let note = format!("{} {}　{} {have}", v.t("ui.gold"), o.reward, v.t("ui.have"));
+        entry(b, v, item_icon(&o.item), title, note, |r| {
+            if o.done {
+                disabled(r, &v.t("ui.done"));
+            } else if have >= o.qty {
+                button(
+                    r,
+                    &v.t("ui.deliver"),
+                    Act::Deliver(o.id.clone()),
+                    ROOF_ORANGE,
+                );
+            } else {
+                disabled(r, &v.t("ui.not_enough"));
+            }
+        });
+    }
+    heading(b, v.t("shop.make"));
+    for (item, need) in [("potion", 2), ("medicinal_food", 1)] {
+        let title = v.t(&format!("item.{item}"));
+        let queued = shop.queue.iter().filter(|q| q.item == item).count();
+        let mut note = format!("{} ×{need}", v.t("item.herb"));
+        if queued > 0 {
+            note += &format!("　{} ×{queued}", v.t("ui.brewing"));
+        }
+        entry(b, v, item_icon(item), title, note, |r| {
+            if inv.count("herb") >= need {
+                button(r, &v.t("ui.make"), Act::Brew(item.into()), LEAF);
+            } else {
+                disabled(r, &v.t("ui.not_enough"));
+            }
+        });
+    }
+    heading(b, v.t("shop.sell"));
+    let goods: Vec<_> = shop
+        .prices
+        .iter()
+        .filter(|(i, _)| inv.count(i) > 0)
+        .collect();
+    if goods.is_empty() {
+        text(b, v.t("shop.empty"), 15.0, INK_SOFT);
+    }
+    for (item, price) in goods {
+        let title = format!("{} ×{}", v.t(&format!("item.{item}")), inv.count(item));
+        let note = format!("{} {price}", v.t("ui.gold"));
+        entry(b, v, item_icon(item), title, note, |r| {
+            button(r, &v.t("ui.sell"), Act::Sell(item.clone(), 1), ROOF_BLUE);
+            let all = Act::Sell(item.clone(), inv.count(item));
+            button(r, &v.t("ui.sell_all"), all, ROOF_ORANGE)
+        });
+    }
 }
 
 fn gate(root: &mut ChildSpawnerCommands, v: &View) {
@@ -268,28 +283,39 @@ fn gate(root: &mut ChildSpawnerCommands, v: &View) {
 
 const TABS: [&str; 4] = ["tab.element", "tab.martial", "tab.merge", "tab.tree"];
 
+/// Row of tabs under a sheet's title: label, what it does, whether it is open.
+fn tabs(p: &mut ChildSpawnerCommands, v: &View, list: &[(&str, Act, bool)]) {
+    p.spawn(Node {
+        padding: UiRect::axes(px(10), px(8)),
+        flex_shrink: 0.0,
+        ..row(6.0)
+    })
+    .with_children(|r| {
+        for (key, act, open) in list {
+            let node = Node {
+                flex_grow: 1.0,
+                padding: UiRect::all(px(4)),
+                ..default()
+            };
+            let (color, ink) = if *open {
+                (ROOF_ORANGE, Color::WHITE)
+            } else {
+                (PLASTER_DARK, INK)
+            };
+            r.spawn(button_bundle(act.clone(), color, node))
+                .with_children(|b| text(b, v.t(key), 16.0, ink));
+        }
+    });
+}
+
 fn skills(root: &mut ChildSpawnerCommands, v: &View) {
     sheet(root, v, &v.t("ui.nav.skills"), true, |p| {
-        p.spawn(Node {
-            padding: UiRect::axes(px(10), px(8)),
-            flex_shrink: 0.0,
-            ..row(6.0)
-        })
-        .with_children(|r| {
-            for (i, key) in TABS.iter().enumerate() {
-                let active = i == v.ui.tab;
-                let node = Node {
-                    flex_grow: 1.0,
-                    padding: UiRect::all(px(4)),
-                    ..default()
-                };
-                let color = if active { ROOF_ORANGE } else { PLASTER_DARK };
-                r.spawn(button_bundle(Act::SkillTab(i), color, node))
-                    .with_children(|b| {
-                        text(b, v.t(key), 16.0, if active { Color::WHITE } else { INK })
-                    });
-            }
-        });
+        let list: Vec<_> = TABS
+            .iter()
+            .enumerate()
+            .map(|(i, key)| (*key, Act::SkillTab(i), i == v.ui.tab))
+            .collect();
+        tabs(p, v, &list);
         body(p, |b| match v.ui.tab {
             0 => elements(b, v),
             1 => martial(b, v),

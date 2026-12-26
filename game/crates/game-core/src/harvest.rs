@@ -3,6 +3,7 @@
 use crate::{
     battle::{EquippedSkill, Loadout},
     level::Stats,
+    metal::{Metal, Source},
     orb::OrbColor,
     rng::Rng,
     skill_catalog::{skill_def, EffectKind},
@@ -21,6 +22,8 @@ const TOUCH_RANGE: f32 = 0.95;
 const MAGNET: f32 = 5.0;
 const NODE_REGROW: f32 = 45.0;
 const SWING_EVERY: f32 = 0.6;
+/// Percent of mined rocks that also hold an element's ore.
+const ORE_CHANCE: u64 = 30;
 const ELITE_EVERY: f32 = 35.0;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Serialize, Deserialize)]
@@ -44,6 +47,14 @@ impl Area {
             Self::Meadow => "herb",
             Self::Woods => "wood",
             Self::Quarry => "ore",
+        }
+    }
+    /// Elements whose ore turns up here.
+    pub fn elements(self) -> &'static [OrbColor] {
+        match self {
+            Self::Meadow => &[OrbColor::Water, OrbColor::Light],
+            Self::Woods => &[OrbColor::Wood, OrbColor::Wind],
+            Self::Quarry => &[OrbColor::Fire, OrbColor::Earth, OrbColor::Dark],
         }
     }
     pub fn level(self) -> u32 {
@@ -152,6 +163,11 @@ pub struct Harvest {
     slow_left: f32,
     buff_left: f32,
     weapon_hit: f32,
+    knock: f32,
+    /// How far swings reach; 1 = sword.
+    pub reach: f32,
+    /// Element of a forged weapon, and how much stronger it makes its skills.
+    pub boost: Option<(OrbColor, f32)>,
     stats: Stats,
     bonuses: BranchBonus,
     pub plants: Vec<Plant>,
@@ -201,6 +217,11 @@ fn shape(e: OrbColor) -> Shape {
     }
 }
 
+fn element_ore(area: Area, rng: &mut Rng) -> &'static str {
+    let all = area.elements();
+    all[rng.below(all.len() as u64) as usize].ore()
+}
+
 impl Harvest {
     pub fn new(area: Area, player: &Loadout, rng: &mut Rng) -> Self {
         let mut run = Self {
@@ -228,6 +249,9 @@ impl Harvest {
             swing: 0.0,
             slow_left: 0.0,
             buff_left: 0.0,
+            knock: 0.18 + 0.3 * player.weapon.stats().2,
+            reach: player.weapon.reach(),
+            boost: player.boost,
             weapon_hit: player.weapon.stats().0
                 * 0.8
                 * (1.0 + 0.1 * player.weapon_level.saturating_sub(1) as f32),
@@ -429,7 +453,7 @@ impl Harvest {
         }
         // Face what is close when standing still.
         if !self.walking {
-            if let Some((x, z)) = self.targets(1, 3.0).first().copied() {
+            if let Some((x, z)) = self.targets(1, 3.0 * self.reach).first().copied() {
                 let d = dist2(x, z, self.x, self.z).sqrt();
                 if d > 0.05 {
                     self.face = ((x - self.x) / d, (z - self.z) / d);
@@ -438,15 +462,18 @@ impl Harvest {
         }
         self.swing = SWING_EVERY;
         self.swings += 1;
-        let (x, z) = (self.x + self.face.0 * 0.9, self.z + self.face.1 * 0.9);
+        let (x, z) = (
+            self.x + self.face.0 * 0.9 * self.reach,
+            self.z + self.face.1 * 0.9 * self.reach,
+        );
         let damage = self.weapon_hit * self.attack() * self.bonuses.basic_dps_mult;
         self.hit(
             None,
             x,
             z,
-            1.9,
+            1.9 * self.reach,
             damage,
-            0.3 + self.bonuses.knockback_add,
+            self.knock + self.bonuses.knockback_add,
             rng,
         );
     }
@@ -463,7 +490,11 @@ impl Harvest {
             };
             let s = shape(e);
             let more = (run - 1) as f32;
-            let grown = 1.0 + 0.1 * skill.level.saturating_sub(1) as f32;
+            let same = match self.boost {
+                Some((own, more)) if own == e => more,
+                _ => 1.0,
+            };
+            let grown = same * (1.0 + 0.1 * skill.level.saturating_sub(1) as f32);
             let power = def.power * grown;
             // Every kind of skill mows; stronger ones do it harder.
             let damage = (13.0
@@ -557,6 +588,14 @@ impl Harvest {
                     if rng.below(100) < 25 {
                         fallen.push((p.growth.item(), p.x + 0.4, p.z + 0.3));
                     }
+                    if p.growth == Growth::Rock {
+                        if rng.below(100) < ORE_CHANCE {
+                            fallen.push((element_ore(self.area, rng), p.x - 0.4, p.z + 0.3));
+                        }
+                        if let Some(metal) = Metal::find(Source::Rock, rng) {
+                            fallen.push((metal.ore(), p.x, p.z - 0.5));
+                        }
+                    }
                 }
             }
         }
@@ -585,8 +624,11 @@ impl Harvest {
                 };
                 if f.elite {
                     let rich = self.area.specialty();
-                    for (i, item) in [rich, rich, rich, "meat", "meat"].iter().enumerate() {
-                        let a = i as f32 * 1.26;
+                    let ore = element_ore(self.area, rng);
+                    let metal = Metal::find(Source::Elite, rng).map(Metal::ore);
+                    let bag = [rich, rich, rich, "meat", "meat", ore];
+                    for (i, item) in bag.into_iter().chain(metal).enumerate() {
+                        let a = i as f32 * 0.9;
                         fallen.push((item, f.x + a.cos() * 0.8, f.z + a.sin() * 0.8));
                     }
                 } else if rng.below(100) < 9 {

@@ -1,6 +1,7 @@
 //! Integrated Phase 1 game state: village, gather, shop, battle,
 //! guild board (chapter 1), merge, dialogue flags. Pure logic, no IO.
 use crate::{
+    armory::Armory,
     battle::{best_skills, Battle, EncounterDef, Loadout},
     dialogue::Dialogue,
     dungeon::{Dungeon, DungeonEvent},
@@ -54,6 +55,8 @@ pub struct GameState {
     /// art is always kept alongside it). None until chosen.
     #[serde(default)]
     pub chosen_weapon_art: Option<String>,
+    #[serde(default)]
+    pub armory: Armory,
     pub battle_from_dungeon: bool,
     pub departed: bool,
     pub rng: Rng,
@@ -91,7 +94,7 @@ pub const MEAL_PRICE: u32 = 10;
 pub enum Visit {
     Guild,
     Shop,
-    Skills,
+    Smithy,
     Dungeon,
     Harvest,
     Town,
@@ -131,6 +134,7 @@ impl GameState {
             martial_exp: 0,
             unlocked_nodes: vec![],
             chosen_weapon_art: None,
+            armory: Armory::default(),
             rng,
             quests: vec![
                 Quest::new("daily_gather_herb", QuestKind::Daily, 1),
@@ -292,7 +296,7 @@ impl GameState {
         match interact {
             "quest_board" => Visit::Guild,
             "shop" => Visit::Shop,
-            "craft" => Visit::Skills,
+            "craft" => Visit::Smithy,
             "dungeon" => Visit::Dungeon,
             "walk" => Visit::Harvest,
             "farm" => Visit::Town,
@@ -386,17 +390,23 @@ impl GameState {
         self.rested = false;
         self.battle = Some(b);
     }
+    /// Weapon of the art specialized in.
+    pub fn specialty(&self) -> Option<WeaponKind> {
+        crate::skill_catalog::skill_def(self.chosen_weapon_art.as_deref()?)?.weapon
+    }
     /// Skills, weapon and stats the player takes into battle.
     pub fn loadout(&self) -> Loadout {
-        let art = self.chosen_weapon_art.as_deref();
+        let make = self.armory.in_hand;
+        let mastered = self.specialty() == Some(make.kind);
+        let art = self.chosen_weapon_art.as_deref().filter(|_| mastered);
+        let mut stats = self.progression.stats();
+        stats.attack *= self.armory.attack_mult();
         Loadout {
             skills: best_skills(&self.skills),
-            weapon: art
-                .and_then(crate::skill_catalog::skill_def)
-                .and_then(|d| d.weapon)
-                .unwrap_or(WeaponKind::Sword),
-            weapon_level: self.skill_level(art.unwrap_or("body_art")),
-            stats: self.progression.stats(),
+            weapon: make.kind,
+            boost: make.boost(),
+            weapon_level: self.skill_level("body_art") + art.map_or(0, |a| self.skill_level(a)),
+            stats,
             rested: self.rested,
             bonuses: crate::skill_tree::branch_bonus(&self.unlocked_nodes),
         }
@@ -571,8 +581,15 @@ impl GameState {
             return false;
         }
         self.chosen_weapon_art = Some(skill_id.to_string());
+        self.receive_specialty();
         self.grant(skill_id);
         true
+    }
+    /// The art comes with its weapon, taken in hand.
+    pub fn receive_specialty(&mut self) {
+        if let Some(kind) = self.specialty() {
+            self.armory.receive_kind(kind);
+        }
     }
     /// Unlock a skill-tree node. Martial nodes spend the shared exp
     /// pool; element nodes require owning the prerequisite skill at

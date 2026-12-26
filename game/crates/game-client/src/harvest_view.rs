@@ -419,9 +419,11 @@ pub fn sync_drops(
         at.rotate_y(time.delta_secs() * 2.0);
     }
     for d in run.drops.iter().filter(|d| !known.contains(&d.id)) {
+        let ore = format!("models/ores/{}.glb", d.item);
         let (path, size) = match d.item.as_str() {
             "wood" => ("models/products/timber_bundle.glb", 0.9),
             "ore" => ("models/props/mana_crystal_node.glb", 0.42),
+            i if i.starts_with("ore_") => (ore.as_str(), 0.55),
             _ => ("models/products/herb_bundle.glb", 0.95),
         };
         let mut e = commands.spawn((
@@ -487,7 +489,17 @@ pub fn show_strikes(
         let Some(element) = s.element else {
             let turn = Quat::from_rotation_y((-run.face.0).atan2(-run.face.1)) * flat;
             let hero = FIELD + Vec3::new(run.x, 0.55, run.z);
-            flash(&art.arc, art.slash.clone(), hero, turn, 2.6, 0.16);
+            flash(
+                &art.arc,
+                match run.boost {
+                    Some((e, _)) => art.glow[e as usize].clone(),
+                    None => art.slash.clone(),
+                },
+                hero,
+                turn,
+                2.6 * run.reach,
+                0.16,
+            );
             continue;
         };
         let glow = &art.glow[element as usize];

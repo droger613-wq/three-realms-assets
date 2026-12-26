@@ -46,6 +46,10 @@ impl WeaponKind {
     pub fn name_key(&self) -> String {
         format!("weapon.{}", self.id())
     }
+    /// How far a swing reaches in the harvest field, relative to the sword.
+    pub fn reach(&self) -> f32 {
+        (1.0 + (self.stats().1 - 3.0) * 0.06).clamp(0.94, 1.36)
+    }
     /// Basic-attack baseline: (dps, range, knockback).
     pub fn stats(&self) -> (f32, f32, f32) {
         match self {

@@ -14,6 +14,7 @@ mod modes;
 mod naming;
 mod save;
 mod scene;
+mod smithy;
 mod sound;
 mod theme;
 mod town_view;
