@@ -108,6 +108,10 @@ impl Dungeon {
             return DungeonEvent::Blocked;
         }
         self.current = id;
+        // Side rooms never block the way: the chest stays closed until opened.
+        if matches!(self.rooms[id].kind, RoomKind::Treasure | RoomKind::Rest) {
+            self.rooms[id].cleared = true;
+        }
         let r = self.current_room();
         match r.kind {
             RoomKind::Battle if !r.cleared => DungeonEvent::Encounter { boss: false },
@@ -116,6 +120,16 @@ impl Dungeon {
             RoomKind::Rest => DungeonEvent::Rest,
             _ => DungeonEvent::Moved,
         }
+    }
+    /// Rooms in walking order: side rooms right after the room they branch from.
+    pub fn path(&self) -> Vec<&Room> {
+        let side = |r: &&Room| matches!(r.kind, RoomKind::Treasure | RoomKind::Rest);
+        let mut out = vec![];
+        for room in self.rooms.iter().filter(|r| !side(r)) {
+            out.push(room);
+            out.extend(self.rooms.iter().filter(side).filter(|s| room.links.contains(&s.id)));
+        }
+        out
     }
     /// Next uncleared room reachable from here (client "advance" helper):
     /// prefer chain progress toward the boss, then side rooms.

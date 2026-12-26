@@ -1,0 +1,50 @@
+// Renders every UI icon from the game's own 3D models, so the interface
+// always matches the world. Run: npm i && npm run render  (needs Playwright).
+import { createRequire } from 'node:module';
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+const { chromium } = createRequire(import.meta.url)('playwright');
+const here = import.meta.dirname, models = path.join(here, '../../../models');
+const out = path.join(here, '../../crates/game-client/assets/ui');
+const types = { '.js': 'text/javascript', '.html': 'text/html' };
+const server = http.createServer((q, r) => {
+  const u = new URL(q.url, 'http://x').pathname;
+  const f = u.startsWith('/models/') ? path.join(models, u.slice(8))
+    : u.startsWith('/three/') ? path.join(here, 'node_modules', u) : path.join(here, u);
+  if (!fs.existsSync(f)) { r.writeHead(404); return r.end(); }
+  r.writeHead(200, { 'content-type': types[path.extname(f)] ?? 'application/octet-stream' });
+  fs.createReadStream(f).pipe(r);
+}).listen(0);
+const orb = (n, p) => ({ n: 'orb_' + n, w: 128, pitch: 90, yaw: 0, env: .9, ...p });
+const runeGlb = f => ({ p: `props/rune_orbs/rune_${f}_3d.glb` });
+const icon = (n, p, more) => ({ n, p, w: 128, ...more });
+const head = (n, f, more) => ({ n: 'face_' + n, p: `characters/${f}.glb`, w: 256, head: .78, yaw: 18, pitch: 4, ...more });
+const jobs = [
+  orb('fire', runeGlb('fire')), orb('wood', runeGlb('nature')), orb('water', runeGlb('water')),
+  orb('light', runeGlb('light_heal')), orb('dark', runeGlb('dark_mana')),
+  orb('earth', { rune: 'earth' }), orb('wind', { rune: 'wind' }),
+  { ...orb('', { rune: 'coin' }), n: 'gold' },
+  icon('guild', 'buildings_art/bld_01_guild_hall.glb'), icon('dungeon', 'buildings_art/bld_08_mine_entrance.glb'),
+  icon('shop', 'buildings_art/bld_15_warehouse_market.glb'), icon('smithy', 'buildings_art/bld_06_smithy_workshop.glb'),
+  icon('tavern', 'buildings_art/bld_02_tavern.glb'), icon('hotspring', 'props/hotspring_pool.glb'),
+  icon('skill', 'props/mana_crystal_node.glb'), icon('chest', 'products/crop_pumpkin_crate.glb'),
+  icon('herb', 'products/herb_bundle.glb'), icon('wood', 'products/timber_bundle.glb'),
+  icon('ore', 'products/ore_ingot_stack.glb', { env: 2 }), icon('potion', 'products/potion_heal.glb'),
+  icon('food', 'products/hot_stew_pot.glb'), icon('lantern', 'props/wooden_lantern.glb'),
+  icon('slime', 'monsters/slime_water.glb', { yaw: 25, pitch: 15 }),
+  icon('boss', 'monsters/slime_black_crystal.glb', { yaw: 25, pitch: 15 }),
+  head('hero', 'female_knight_paladin'), head('lika', 'female_lika_slim'),
+  head('baru', 'tiger_beastman_baru', { head: 1.0, y: 1.55 }), head('villager', 'race_human_blacksmith_male', { head: 1.0, y: 1.55 }),
+];
+const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
+const page = await browser.newPage();
+await page.goto(`http://127.0.0.1:${server.address().port}/page.html`);
+await page.waitForFunction('window.ready');
+fs.mkdirSync(out, { recursive: true });
+for (const j of jobs) {
+  const url = await page.evaluate(o => shot(o), j);
+  fs.writeFileSync(path.join(out, j.n + '.png'), Buffer.from(url.split(',')[1], 'base64'));
+}
+await browser.close(); server.close();
+console.log(jobs.length, 'icons ->', out);

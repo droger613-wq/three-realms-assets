@@ -6,16 +6,16 @@
 <title>轉生戰記：三界天秤（試玩版）</title>
 <link rel="manifest" href="./manifest.webmanifest?v=__BUILD_COMMIT__">
 <link rel="icon" href="./icon.svg?v=__BUILD_COMMIT__" type="image/svg+xml">
-<meta name="theme-color" content="#1b2a4a">
+<meta name="theme-color" content="#b0d5e0">
 <style>
-  html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#87b5d9;
+  html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#b0d5e0;
     font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;touch-action:none}
   #game-canvas{width:100%;height:100%;display:block;outline:none;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
   #loading{position:fixed;inset:0;display:flex;flex-direction:column;gap:12px;
-    align-items:center;justify-content:center;color:#fff;background:linear-gradient(#2b4a73,#87b5d9);
+    align-items:center;justify-content:center;color:#5c3a27;background:linear-gradient(#b0d5e0,#f6ead3 70%);
     text-align:center;padding:24px;z-index:10}
   #loading .title{font-size:28px;font-weight:700}
-  #version{position:fixed;left:8px;bottom:6px;z-index:20;color:#fff;background:rgba(0,0,0,.45);padding:2px 8px;border-radius:8px;font-size:12px;pointer-events:none}
+  #version{position:fixed;inset:auto 0 16px;text-align:center;z-index:20;color:#5c3a27;font-size:12px;opacity:.7}
   #loading .hint{font-size:15px;opacity:.9;max-width:560px;line-height:1.7}
 </style>
 </head>
@@ -23,9 +23,7 @@
 <div id="loading">
   <div class="title">轉生戰記：三界天秤</div>
   <div>試玩版載入中…</div>
-  <div class="hint">操作：點地面移動，點下方選單操作（互動、公會主線、進迷宮、商店、對話），
-  戰鬥點選單轉珠消除與釋放技能，右上「技能樹」按鈕開進化／選武器／技能樹面板。
-  手機與電腦都只用點選或滑鼠，直式橫式皆可。</div>
+  <div class="hint">點地面走路，點房子或村民就會走過去。<br>戰鬥時按住符石拖動，三顆連成一線就會消除。</div>
 </div>
 <canvas id="game-canvas"></canvas>
 <div id="version">版本 __BUILD_COMMIT__</div>
@@ -33,6 +31,7 @@
   import init from './pkg/game_client.js?v=__BUILD_COMMIT__';
   init('./pkg/game_client_bg.wasm?v=__BUILD_COMMIT__').then(() => {
     document.getElementById('loading').remove();
+    document.getElementById('version').remove();
     document.getElementById('game-canvas').focus();
   }).catch(err => {
     document.querySelector('#loading .hint').textContent =

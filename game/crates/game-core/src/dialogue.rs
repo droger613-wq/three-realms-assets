@@ -38,6 +38,20 @@ impl Dialogue {
             ],
         }
     }
+    /// Small talk; villagers have something new to say after chapter 1.
+    pub fn chat(npc: &str, after_chapter1: bool) -> Self {
+        let when = if after_chapter1 { "after" } else { "before" };
+        Self {
+            id: format!("chat_{npc}"),
+            index: 0,
+            done: false,
+            lines: vec![line(
+                &format!("npc.{npc}"),
+                npc,
+                &format!("dialogue.chat.{npc}.{when}"),
+            )],
+        }
+    }
     pub fn hotspring_event() -> Self {
         Self {
             id: "hotspring".into(),

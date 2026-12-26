@@ -26,6 +26,11 @@ pub struct Village {
     pub player_z: f32,
     pub bounds: f32,
 }
+/// Buildings are solid within this distance of their centre.
+const BUILDING_RADIUS: f32 = 2.4;
+/// How close the player stands to use a place or talk.
+pub const INTERACT_RANGE: f32 = 3.6;
+
 impl Village {
     pub fn miru() -> Self {
         Self {
@@ -153,6 +158,13 @@ impl Village {
             let s = 5.0 * dt / len;
             self.player_x = (self.player_x + dx * s).clamp(-self.bounds, self.bounds);
             self.player_z = (self.player_z + dz * s).clamp(-self.bounds, self.bounds);
+            for p in &self.places {
+                let d = dist(p.x, p.z, self.player_x, self.player_z);
+                if d < BUILDING_RADIUS && d > 0.0 {
+                    self.player_x = p.x + (self.player_x - p.x) / d * BUILDING_RADIUS;
+                    self.player_z = p.z + (self.player_z - p.z) / d * BUILDING_RADIUS;
+                }
+            }
         }
     }
     pub fn nearest_interact(&self, range: f32) -> Option<&Place> {

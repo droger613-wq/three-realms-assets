@@ -1,49 +1,130 @@
-//! Miru Village scene with real Wave models (repo assets).
-//! Wave 4 art-matched buildings (models/buildings_art/bld_01..16) replace
-//! all building block fallbacks; paths align with repo materials area.
-use bevy::prelude::*;
-use game_core::{gather::NodeKind, state::GameState};
+//! 3D world: Miru Village and the battle lane (kept far apart in one scene).
+use crate::{
+    act::{visit, Press},
+    actors::{Actor, Clip},
+    input::Pointer,
+    ui::UiState,
+    Game, UiLocale,
+};
+use bevy::{light::CascadeShadowConfigBuilder, prelude::*};
+use game_core::{gather::NodeKind, state::GameState, world::INTERACT_RANGE};
+
+/// World x of the battle lane's base line.
+pub const LANE_X: f32 = 300.0;
+const GRASS: Color = Color::srgb(0.545, 0.722, 0.408);
+const EARTH: Color = Color::srgb(0.820, 0.706, 0.522);
+const SKY: Color = Color::srgb(0.690, 0.835, 0.878);
+const CAVE: Color = Color::srgb(0.255, 0.243, 0.322);
 
 #[derive(Component)]
 pub struct PlayerMarker;
 #[derive(Component)]
-pub struct NodeMarker(pub String);
-#[derive(Component)]
-pub struct EnemyMarker(pub usize);
-#[derive(Resource)]
-pub struct Game(pub GameState);
-#[derive(Resource, Default)]
-pub struct MoveTarget(pub Option<Vec3>);
-/// Last pointer position seen (debug line in HUD, touch diagnosis).
-#[derive(Resource, Default)]
-pub struct LastTap(pub Option<Vec2>);
-#[derive(Component)]
-pub struct HudText;
-
-fn block(
-    commands: &mut Commands,
-    meshes: &mut Assets<Mesh>,
-    mats: &mut Assets<StandardMaterial>,
-    size: Vec3,
-    pos: Vec3,
-    color: Color,
-) -> Entity {
-    commands
-        .spawn((
-            Mesh3d(meshes.add(Cuboid::new(size.x, size.y, size.z))),
-            MeshMaterial3d(mats.add(StandardMaterial {
-                base_color: color,
-                ..default()
-            })),
-            Transform::from_translation(pos),
-        ))
-        .id()
+pub struct NodeMarker {
+    index: usize,
+    size: Option<f32>,
 }
-fn model(commands: &mut Commands, assets: &AssetServer, path: &str, pos: Vec3, scale: f32) {
-    commands.spawn((
-        WorldAssetRoot(assets.load(format!("{path}#Scene0"))),
-        Transform::from_translation(pos).with_scale(Vec3::splat(scale)),
-    ));
+/// Lane scenery: shown for (true) dungeon fights or (false) village fights.
+#[derive(Component)]
+pub struct LaneSet {
+    cave: bool,
+}
+#[derive(Component)]
+pub struct LaneGround;
+/// Name tag floating over something in the village.
+#[derive(Component)]
+pub struct WorldLabel(pub Vec3);
+
+#[derive(Clone, Copy, PartialEq)]
+pub enum Spot {
+    Place(usize),
+    Npc(usize),
+}
+#[derive(Resource, Default)]
+pub struct Walk {
+    target: Option<Vec3>,
+    spot: Option<Spot>,
+}
+
+pub fn in_village(g: &GameState) -> bool {
+    g.battle.is_none() && g.dungeon.is_none()
+}
+
+/// Shared low-poly building blocks.
+struct Kit<'a, 'w, 's> {
+    commands: &'a mut Commands<'w, 's>,
+    meshes: &'a mut Assets<Mesh>,
+    mats: &'a mut Assets<StandardMaterial>,
+    assets: &'a AssetServer,
+}
+impl Kit<'_, '_, '_> {
+    fn mat(&mut self, color: Color) -> Handle<StandardMaterial> {
+        self.mats.add(StandardMaterial {
+            base_color: color,
+            perceptual_roughness: 0.95,
+            reflectance: 0.1,
+            ..default()
+        })
+    }
+    fn model(&mut self, path: &str, pos: Vec3, scale: f32, turn: f32) -> Entity {
+        self.commands
+            .spawn((
+                WorldAssetRoot(self.assets.load(format!("{path}#Scene0"))),
+                Transform::from_translation(pos)
+                    .with_scale(Vec3::splat(scale))
+                    .with_rotation(Quat::from_rotation_y(turn)),
+            ))
+            .id()
+    }
+}
+
+struct TreeParts {
+    trunk: (Handle<Mesh>, Handle<StandardMaterial>),
+    crown: Handle<Mesh>,
+    greens: [Handle<StandardMaterial>; 3],
+}
+impl TreeParts {
+    fn new(kit: &mut Kit) -> Self {
+        let faceted = |m: Mesh| m.with_duplicated_vertices().with_computed_flat_normals();
+        Self {
+            trunk: (
+                kit.meshes
+                    .add(Cylinder::new(0.18, 1.2).mesh().resolution(6)),
+                kit.mat(Color::srgb(0.47, 0.32, 0.22)),
+            ),
+            crown: kit
+                .meshes
+                .add(faceted(Sphere::new(1.0).mesh().ico(1).unwrap())),
+            greens: [
+                kit.mat(Color::srgb(0.42, 0.64, 0.33)),
+                kit.mat(Color::srgb(0.50, 0.70, 0.35)),
+                kit.mat(Color::srgb(0.36, 0.57, 0.34)),
+            ],
+        }
+    }
+    fn spawn(&self, kit: &mut Kit, pos: Vec3, size: f32, tone: usize) -> Entity {
+        kit.commands
+            .spawn((
+                Transform::from_translation(pos).with_scale(Vec3::splat(size)),
+                Visibility::default(),
+            ))
+            .with_children(|t| {
+                t.spawn((
+                    Mesh3d(self.trunk.0.clone()),
+                    MeshMaterial3d(self.trunk.1.clone()),
+                    Transform::from_xyz(0.0, 0.6, 0.0),
+                ));
+                for (y, r, dx) in [(1.7, 1.0, 0.0), (2.5, 0.7, 0.2)] {
+                    t.spawn((
+                        Mesh3d(self.crown.clone()),
+                        MeshMaterial3d(self.greens[tone % 3].clone()),
+                        Transform::from_xyz(dx, y, 0.0)
+                            .with_scale(Vec3::new(r, r * 0.9, r))
+                            .with_rotation(Quat::from_rotation_y(tone as f32)),
+                    ));
+                }
+            })
+            .id()
+    }
 }
 
 pub fn setup(
@@ -52,206 +133,450 @@ pub fn setup(
     mut mats: ResMut<Assets<StandardMaterial>>,
     assets: Res<AssetServer>,
     game: Res<Game>,
-    windows: Query<&Window>,
 ) {
-    let portrait = windows
-        .single()
-        .map(|w| w.height() >= w.width())
-        .unwrap_or(false);
-    let cam = if portrait { 24.0 } else { 20.0 };
-    commands.spawn((
-        Camera3d::default(),
-        Transform::from_xyz(cam, cam, cam).looking_at(Vec3::ZERO, Vec3::Y),
-    ));
-    commands.spawn((
-        DirectionalLight::default(),
-        Transform::from_rotation(Quat::from_euler(EulerRot::XYZ, -0.9, 0.6, 0.0)),
-    ));
-    block(
-        &mut commands,
-        &mut meshes,
-        &mut mats,
-        Vec3::new(28.0, 0.2, 28.0),
-        Vec3::new(0.0, -0.1, 0.0),
-        Color::srgb(0.45, 0.72, 0.38),
-    );
-    // Buildings: Wave 4 art-matched glb for every place (core Place.model),
-    // no block fallback. Hotspring keeps pool + bucket props beside ryokan.
-    for p in &game.0.village.places {
-        model(
-            &mut commands,
-            &assets,
-            &p.model,
-            Vec3::new(p.x, 0.0, p.z),
-            0.82,
-        );
-        if p.id == "hotspring" {
-            model(
-                &mut commands,
-                &assets,
-                "models/props/hotspring_pool.glb",
-                Vec3::new(p.x + 3.0, 0.0, p.z + 1.0),
-                1.0,
-            );
-            model(
-                &mut commands,
-                &assets,
-                "models/props/bath_bucket_towel.glb",
-                Vec3::new(p.x + 4.5, 0.0, p.z + 2.0),
-                1.0,
-            );
-        }
-        model(
-            &mut commands,
-            &assets,
-            "models/props/wooden_lantern.glb",
-            Vec3::new(p.x + 2.2, 0.0, p.z + 2.2),
-            1.0,
-        );
-    }
-    // NPCs: Lika/Baru real character glb, villager fallback sphere.
-    for npc in &game.0.village.npcs {
-        match npc.id.as_str() {
-            "lika" => model(
-                &mut commands,
-                &assets,
-                "models/characters/female_lika_slim.glb",
-                Vec3::new(npc.x, 0.0, npc.z),
-                1.0,
-            ),
-            "baru" => model(
-                &mut commands,
-                &assets,
-                "models/characters/tiger_beastman_baru.glb",
-                Vec3::new(npc.x, 0.0, npc.z),
-                1.0,
-            ),
-            _ => {
-                commands.spawn((
-                    Mesh3d(meshes.add(Sphere::new(0.45))),
-                    MeshMaterial3d(mats.add(StandardMaterial {
-                        base_color: Color::srgb(0.95, 0.8, 0.55),
-                        ..default()
-                    })),
-                    Transform::from_xyz(npc.x, 0.8, npc.z),
-                ));
-            }
-        }
-    }
-    // Gather nodes: crystal/slime real models, tree/herb shaped fallbacks.
-    for n in &game.0.gather.nodes {
-        let pos = Vec3::new(n.x, 0.0, n.z);
-        let e = match n.kind {
-            NodeKind::Rock => {
-                model(
-                    &mut commands,
-                    &assets,
-                    "models/props/mana_crystal_node.glb",
-                    pos,
-                    1.0,
-                );
-                block(
-                    &mut commands,
-                    &mut meshes,
-                    &mut mats,
-                    Vec3::new(0.3, 0.3, 0.3),
-                    pos + Vec3::Y * 0.15,
-                    Color::srgb(0.5, 0.5, 0.55),
-                )
-            }
-            NodeKind::Beast => {
-                model(
-                    &mut commands,
-                    &assets,
-                    "models/monsters/slime_water.glb",
-                    pos,
-                    1.0,
-                );
-                block(
-                    &mut commands,
-                    &mut meshes,
-                    &mut mats,
-                    Vec3::new(0.3, 0.3, 0.3),
-                    pos + Vec3::Y * 0.15,
-                    Color::srgb(0.4, 0.7, 0.9),
-                )
-            }
-            NodeKind::Tree => {
-                let t = block(
-                    &mut commands,
-                    &mut meshes,
-                    &mut mats,
-                    Vec3::new(0.4, 1.2, 0.4),
-                    pos + Vec3::Y * 0.6,
-                    Color::srgb(0.45, 0.3, 0.2),
-                );
-                commands.spawn((
-                    Mesh3d(meshes.add(Sphere::new(0.9))),
-                    MeshMaterial3d(mats.add(StandardMaterial {
-                        base_color: Color::srgb(0.25, 0.6, 0.3),
-                        ..default()
-                    })),
-                    Transform::from_translation(pos + Vec3::Y * 1.8),
-                ));
-                t
-            }
-            NodeKind::Herb => block(
-                &mut commands,
-                &mut meshes,
-                &mut mats,
-                Vec3::new(0.9, 0.6, 0.9),
-                pos + Vec3::Y * 0.3,
-                Color::srgb(0.35, 0.8, 0.4),
-            ),
-        };
-        commands.entity(e).insert(NodeMarker(n.id.clone()));
-    }
-    // Enemy slime preview near village edge + player marker.
-    model(
-        &mut commands,
-        &assets,
-        "models/monsters/slime_water.glb",
-        Vec3::new(9.0, 0.0, 6.0),
-        1.2,
-    );
-    // Player: bright orange pillar + floating marker so movement is
-    // obvious on a phone screen (the old pale-yellow block hid behind
-    // the HUD/orb board and looked like nothing moved).
-    let e = block(
-        &mut commands,
-        &mut meshes,
-        &mut mats,
-        Vec3::new(0.8, 1.6, 0.8),
-        Vec3::new(0.0, 0.8, 0.0),
-        Color::srgb(1.0, 0.45, 0.05),
-    );
-    commands.entity(e).insert(PlayerMarker).with_children(|p| {
-        p.spawn((
-            Mesh3d(meshes.add(Sphere::new(0.32))),
-            MeshMaterial3d(mats.add(StandardMaterial {
-                base_color: Color::srgb(1.0, 0.15, 0.1),
-                ..default()
-            })),
-            Transform::from_xyz(0.0, 1.35, 0.0),
-        ));
+    commands.insert_resource(ClearColor(SKY));
+    commands.insert_resource(GlobalAmbientLight {
+        color: Color::srgb(1.0, 0.96, 0.90),
+        brightness: 750.0,
+        ..default()
     });
     commands.spawn((
-        Text::new(""),
-        Node {
-            position_type: PositionType::Absolute,
-            left: Val::Px(12.0),
-            top: Val::Px(12.0),
-            max_width: Val::Percent(if portrait { 66.0 } else { 80.0 }),
-            padding: UiRect::all(Val::Px(8.0)),
+        Camera3d::default(),
+        Transform::from_xyz(16.0, 18.0, 16.0).looking_at(Vec3::ZERO, Vec3::Y),
+        DistanceFog {
+            color: SKY,
+            falloff: FogFalloff::Linear {
+                start: 45.0,
+                end: 85.0,
+            },
             ..default()
         },
-        BackgroundColor(Color::srgba(0.05, 0.08, 0.15, 0.72)),
-        TextColor(Color::WHITE),
-        TextFont {
-            font: bevy::text::FontSource::Handle(assets.load("fonts/noto-sans-tc-subset.ttf")),
-            font_size: FontSize::Px(20.0),
-            ..default()
-        },
-        HudText,
     ));
+    commands.spawn((
+        DirectionalLight {
+            illuminance: 11_500.0,
+            color: Color::srgb(1.0, 0.95, 0.85),
+            shadow_maps_enabled: true,
+            ..default()
+        },
+        // One cascade keeps phones fast.
+        CascadeShadowConfigBuilder {
+            num_cascades: 1,
+            maximum_distance: 60.0,
+            ..default()
+        }
+        .build(),
+        Transform::from_rotation(Quat::from_euler(EulerRot::YXZ, 0.35, -0.95, 0.0)),
+    ));
+    let mut kit = Kit {
+        commands: &mut commands,
+        meshes: &mut meshes,
+        mats: &mut mats,
+        assets: &assets,
+    };
+    let trees = TreeParts::new(&mut kit);
+    setup_village(&mut kit, &trees, &game.0);
+    setup_lane(&mut kit, &trees);
+}
+
+fn setup_village(kit: &mut Kit, trees: &TreeParts, g: &GameState) {
+    let ground = kit.meshes.add(Plane3d::default().mesh().size(220.0, 220.0));
+    let grass = kit.mat(GRASS);
+    kit.commands
+        .spawn((Mesh3d(ground), MeshMaterial3d(grass), Transform::IDENTITY));
+    // A small square with paths to every door.
+    let earth = kit.mat(EARTH);
+    let square = kit
+        .meshes
+        .add(Cylinder::new(3.6, 0.04).mesh().resolution(14));
+    kit.commands.spawn((
+        Mesh3d(square),
+        MeshMaterial3d(earth.clone()),
+        Transform::from_xyz(0.0, 0.02, 0.0),
+    ));
+    for p in &g.village.places {
+        let to = Vec3::new(p.x, 0.0, p.z);
+        let path = kit.meshes.add(Cuboid::new(1.3, 0.03, to.length()));
+        kit.commands.spawn((
+            Mesh3d(path),
+            MeshMaterial3d(earth.clone()),
+            Transform::from_translation(to / 2.0 + Vec3::Y * 0.015).looking_to(to, Vec3::Y),
+        ));
+        kit.model(&p.model, to, 0.82, 0.0);
+        if p.id == "hotspring" {
+            let bucket = to + Vec3::new(5.4, 0.12, 2.6);
+            kit.model(
+                "models/props/hotspring_pool.glb",
+                to + Vec3::new(4.4, 0.0, 0.4),
+                0.9,
+                0.0,
+            );
+            kit.model("models/props/bath_bucket_towel.glb", bucket, 1.0, 0.0);
+        }
+    }
+    for (x, z) in [(-3.0, 2.2), (3.0, -2.2), (3.4, 3.2), (-3.4, -1.6)] {
+        kit.model(
+            "models/props/wooden_lantern.glb",
+            Vec3::new(x, 0.1, z),
+            0.9,
+            0.0,
+        );
+    }
+    for npc in &g.village.npcs {
+        let file = match npc.id.as_str() {
+            "lika" => "female_lika_slim",
+            "baru" => "tiger_beastman_baru",
+            _ => "race_human_blacksmith_male",
+        };
+        kit.commands.spawn((
+            Actor::new(kit.assets, &format!("models/characters/{file}.glb")),
+            Transform::from_xyz(npc.x, 0.0, npc.z)
+                .with_scale(Vec3::splat(0.7))
+                .with_rotation(Quat::from_rotation_y(0.7)),
+            Visibility::default(),
+        ));
+    }
+    for (i, n) in g.gather.nodes.iter().enumerate() {
+        let pos = Vec3::new(n.x, 0.0, n.z);
+        let e = match n.kind {
+            NodeKind::Rock => kit.model("models/props/mana_crystal_node.glb", pos, 1.0, 0.0),
+            NodeKind::Beast => kit.model("models/monsters/slime_water.glb", pos, 1.0, 0.7),
+            NodeKind::Herb => kit.model(
+                "models/products/herb_bundle.glb",
+                pos + Vec3::Y * 0.3,
+                1.6,
+                0.4,
+            ),
+            NodeKind::Tree => trees.spawn(kit, pos, 1.0, i),
+        };
+        kit.commands.entity(e).insert(NodeMarker {
+            index: i,
+            size: None,
+        });
+    }
+    // Woods around the village: deterministic scatter, denser further out.
+    for i in 0..90 {
+        let a = i as f32 * 2.399; // golden angle
+        let r = 17.5 + (i as f32 * 0.37) + (i * 7 % 5) as f32 * 0.6;
+        let size = 1.0 + (i * 13 % 7) as f32 * 0.11;
+        trees.spawn(kit, Vec3::new(a.cos() * r, 0.0, a.sin() * r), size, i);
+    }
+    kit.commands.spawn((
+        Actor::new(kit.assets, "models/characters/female_knight_paladin.glb"),
+        Transform::from_scale(Vec3::splat(0.75)),
+        Visibility::default(),
+        PlayerMarker,
+    ));
+}
+
+fn setup_lane(kit: &mut Kit, trees: &TreeParts) {
+    let at = |x: f32, z: f32| Vec3::new(LANE_X + x, 0.0, z);
+    let ground = kit.meshes.add(Plane3d::default().mesh().size(160.0, 160.0));
+    let mat = kit.mat(GRASS);
+    kit.commands.spawn((
+        Mesh3d(ground),
+        MeshMaterial3d(mat),
+        Transform::from_translation(at(0.0, 0.0)),
+        LaneGround,
+    ));
+    let road = kit.meshes.add(Cuboid::new(60.0, 0.04, 3.2));
+    for cave in [false, true] {
+        let color = if cave {
+            Color::srgb(0.42, 0.40, 0.48)
+        } else {
+            EARTH
+        };
+        let mat = kit.mat(color);
+        kit.commands.spawn((
+            Mesh3d(road.clone()),
+            MeshMaterial3d(mat),
+            Transform::from_translation(at(12.0, 0.0) + Vec3::Y * 0.02),
+            LaneSet { cave },
+        ));
+    }
+    let mut meadow = vec![
+        kit.model("models/props/wooden_lantern.glb", at(1.2, -2.4), 1.0, 0.0),
+        kit.model(
+            "models/buildings_art/bld_07_farm_cottage.glb",
+            at(-2.8, -5.0),
+            0.8,
+            0.5,
+        ),
+    ];
+    let mut cavern = vec![];
+    for i in 0..16 {
+        let x = -9.0 + i as f32 * 2.6;
+        let back = -4.6 - (i * 5 % 4) as f32 * 1.4;
+        if i > 4 {
+            meadow.push(trees.spawn(kit, at(x, back), 1.0 + (i % 3) as f32 * 0.15, i));
+        }
+        let crystal = if i % 3 == 0 { "mana" } else { "black" };
+        cavern.push(kit.model(
+            &format!("models/props/{crystal}_crystal_node.glb"),
+            at(x, back),
+            1.4 + (i * 3 % 4) as f32 * 0.5,
+            i as f32,
+        ));
+    }
+    for (set, cave) in [(meadow, false), (cavern, true)] {
+        for e in set {
+            kit.commands.entity(e).insert(LaneSet { cave });
+        }
+    }
+}
+
+/// Tap the ground to walk, tap a building or villager to go there and use it.
+pub fn walk(
+    pointer: Res<Pointer>,
+    press: Res<Press>,
+    time: Res<Time>,
+    camera: Single<(&Camera, &GlobalTransform), With<Camera3d>>,
+    locale: Res<UiLocale>,
+    mut walk: ResMut<Walk>,
+    mut game: ResMut<Game>,
+    mut ui: ResMut<UiState>,
+) {
+    let g = &mut game.0;
+    if !in_village(g) || ui.covers_world(g) {
+        *walk = Walk::default();
+        return;
+    }
+    if (pointer.down || pointer.just_up) && !press.on_ui {
+        if let Ok(ray) = camera.0.viewport_to_world(camera.1, pointer.pos) {
+            let (o, d) = (ray.origin, *ray.direction);
+            let ground = o - d * (o.y / d.y);
+            let near = |x: f32, z: f32, y: f32, r: f32| {
+                let c = Vec3::new(x, y, z);
+                ((c - o).cross(d).length() < r).then(|| (c - o).dot(d))
+            };
+            let v = &g.village;
+            let places = v
+                .places
+                .iter()
+                .enumerate()
+                .filter_map(|(i, p)| Some((Spot::Place(i), near(p.x, p.z, 1.4, 2.0)?)));
+            let npcs = v
+                .npcs
+                .iter()
+                .enumerate()
+                .filter_map(|(i, n)| Some((Spot::Npc(i), near(n.x, n.z, 0.8, 1.0)?)));
+            let spot = places
+                .chain(npcs)
+                .min_by(|a, b| a.1.total_cmp(&b.1))
+                .map(|(s, _)| s);
+            let clicked = pointer.just_up && !pointer.dragged;
+            walk.spot = if clicked { spot } else { None };
+            walk.target = Some(match walk.spot {
+                Some(s) => spot_pos(g, s),
+                None => ground,
+            });
+        }
+    }
+    let Some(target) = walk.target else { return };
+    let (px, pz) = (g.village.player_x, g.village.player_z);
+    let left = Vec2::new(target.x - px, target.z - pz);
+    let arrive = match walk.spot {
+        Some(Spot::Place(_)) => INTERACT_RANGE,
+        Some(Spot::Npc(_)) => 1.6,
+        None => 0.2,
+    };
+    if left.length() < arrive {
+        let spot = walk.spot;
+        *walk = Walk::default();
+        match spot {
+            Some(Spot::Place(i)) => {
+                let interact = g.village.places[i].interact.clone();
+                visit(g, &mut ui, &locale, &interact);
+            }
+            Some(Spot::Npc(i)) => {
+                let id = g.village.npcs[i].id.clone();
+                g.talk_to(&id);
+            }
+            None => {}
+        }
+        return;
+    }
+    let dt = time.delta_secs().min(0.25).min(left.length() / 5.0);
+    g.village.move_player(left.x, left.y, dt);
+    let moved = Vec2::new(g.village.player_x - px, g.village.player_z - pz).length();
+    if moved < dt * 0.5 {
+        *walk = Walk::default(); // stopped by a wall or the village edge
+    }
+}
+fn spot_pos(g: &GameState, s: Spot) -> Vec3 {
+    let (x, z) = match s {
+        Spot::Place(i) => (g.village.places[i].x, g.village.places[i].z),
+        Spot::Npc(i) => (g.village.npcs[i].x, g.village.npcs[i].z),
+    };
+    Vec3::new(x, 0.0, z)
+}
+
+pub fn sync_player(
+    game: Res<Game>,
+    walk: Res<Walk>,
+    time: Res<Time>,
+    player: Single<(&mut Transform, &mut Actor), With<PlayerMarker>>,
+) {
+    let (mut t, mut actor) = player.into_inner();
+    let v = &game.0.village;
+    if !in_village(&game.0) {
+        return;
+    }
+    t.translation = Vec3::new(v.player_x, 0.0, v.player_z);
+    let mut face = |to: Vec3| {
+        let d = to - t.translation;
+        if d.xz().length() > 0.05 {
+            let turn = Quat::from_rotation_y(d.x.atan2(d.z));
+            t.rotation = t.rotation.slerp(turn, (time.delta_secs() * 12.0).min(1.0));
+        }
+    };
+    actor.base = if let Some(target) = walk.target {
+        face(target);
+        Clip::Walk
+    } else {
+        Clip::Idle
+    };
+    let near = game.0.gather.nodes.iter().find(|n| {
+        n.hp > 0.0 && Vec2::new(n.x - v.player_x, n.z - v.player_z).length() <= GATHER_REACH
+    });
+    if let (Some(n), Clip::Idle, false) = (near, actor.base, actor.busy()) {
+        face(Vec3::new(n.x, 0.0, n.z));
+        actor.play_once(Clip::Slice);
+    }
+}
+/// Same reach as `GameState::tick_village`.
+const GATHER_REACH: f32 = 3.0;
+
+/// Gathered nodes shrink away and pop back when they regrow.
+pub fn sync_nodes(
+    game: Res<Game>,
+    time: Res<Time>,
+    mut nodes: Query<(&mut NodeMarker, &mut Transform)>,
+) {
+    for (mut node, mut t) in &mut nodes {
+        let full = *node.size.get_or_insert(t.scale.x);
+        let alive = game
+            .0
+            .gather
+            .nodes
+            .get(node.index)
+            .is_some_and(|n| n.hp > 0.0);
+        let goal = if alive { full } else { 0.001 };
+        let k = (time.delta_secs() * 10.0).min(1.0);
+        let next = t.scale.x + (goal - t.scale.x) * k;
+        if (next - t.scale.x).abs() > 0.0005 {
+            t.scale = Vec3::splat(next);
+        }
+    }
+}
+
+/// Follows the player in the village; frames the lane in battle.
+pub fn camera_rig(
+    game: Res<Game>,
+    time: Res<Time>,
+    windows: Query<&Window>,
+    ui: Res<UiState>,
+    camera: Single<(&mut Transform, &mut DistanceFog), With<Camera3d>>,
+    mut clear: ResMut<ClearColor>,
+    mut was_village: Local<Option<bool>>,
+) {
+    let Ok(w) = windows.single() else { return };
+    let (mut t, mut fog) = camera.into_inner();
+    let aspect = w.width() / w.height().max(1.0);
+    let village = in_village(&game.0);
+    // Half of the vertical field of view (Bevy's default 45 degrees).
+    let half = (std::f32::consts::FRAC_PI_4 / 2.0).tan();
+    let look = |target: Vec3, back: Vec3, distance: f32, ndc: Vec2| {
+        let mut t =
+            Transform::from_translation(target + back * distance).looking_at(target, Vec3::Y);
+        let shift = t.right() * (ndc.x * half * aspect) + t.up() * (ndc.y * half);
+        t.translation -= shift * distance;
+        t
+    };
+    let goal = if village {
+        let v = &game.0.village;
+        let distance = if aspect < 1.0 { 25.0 } else { 21.0 };
+        look(
+            Vec3::new(v.player_x, 0.8, v.player_z),
+            Vec3::new(1.0, 1.15, 1.0).normalize(),
+            distance,
+            Vec2::ZERO,
+        )
+    } else {
+        // Fit 13 world units of lane into the part of the screen above/beside the board.
+        let field = ui.field(w.width(), w.height());
+        let share = field.width() / w.width();
+        let distance = 13.0 / (2.0 * half * aspect * share);
+        let c = field.center();
+        let ndc = Vec2::new(c.x / w.width() * 2.0 - 1.0, 1.0 - c.y / w.height() * 2.0);
+        look(
+            Vec3::new(LANE_X + 4.3, 1.5, 0.0),
+            Vec3::new(0.0, 0.5, 1.0).normalize(),
+            distance,
+            ndc,
+        )
+    };
+    let blend = if *was_village == Some(village) && village {
+        1.0 - (-time.delta_secs() * 7.0).exp()
+    } else {
+        1.0
+    };
+    *was_village = Some(village);
+    t.translation = t.translation.lerp(goal.translation, blend);
+    t.rotation = goal.rotation;
+    let sky = if game.0.dungeon.is_some() { CAVE } else { SKY };
+    if clear.0 != sky {
+        clear.0 = sky;
+        fog.color = sky;
+    }
+}
+
+pub fn dress_lane(
+    game: Res<Game>,
+    mut sets: Query<(&LaneSet, &mut Visibility)>,
+    ground: Single<&MeshMaterial3d<StandardMaterial>, With<LaneGround>>,
+    mut mats: ResMut<Assets<StandardMaterial>>,
+    mut last: Local<Option<bool>>,
+) {
+    let cave = game.0.dungeon.is_some();
+    if *last == Some(cave) {
+        return;
+    }
+    *last = Some(cave);
+    for (set, mut v) in &mut sets {
+        *v = if set.cave == cave {
+            Visibility::Inherited
+        } else {
+            Visibility::Hidden
+        };
+    }
+    if let Some(mut m) = mats.get_mut(&ground.0) {
+        m.base_color = if cave {
+            Color::srgb(0.33, 0.31, 0.40)
+        } else {
+            GRASS
+        };
+    }
+}
+
+pub fn place_labels(
+    game: Res<Game>,
+    ui: Res<UiState>,
+    camera: Single<(&Camera, &GlobalTransform), With<Camera3d>>,
+    mut labels: Query<(&WorldLabel, &mut Node, &mut Visibility)>,
+) {
+    let v = &game.0.village;
+    let show = in_village(&game.0) && !ui.covers_world(&game.0);
+    for (label, mut node, mut visible) in &mut labels {
+        let near = Vec2::new(label.0.x - v.player_x, label.0.z - v.player_z).length() < 13.0;
+        match camera.0.world_to_viewport(camera.1, label.0) {
+            // Not underneath the player card and item counters.
+            Ok(at) if show && near && at.y > 118.0 => {
+                *visible = Visibility::Inherited;
+                node.left = px(at.x);
+                node.top = px(at.y);
+            }
+            _ => *visible = Visibility::Hidden,
+        }
+    }
 }

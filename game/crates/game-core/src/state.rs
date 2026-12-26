@@ -1,7 +1,7 @@
 //! Integrated Phase 1 game state: village, gather, shop, battle,
 //! guild board (chapter 1), merge, dialogue flags. Pure logic, no IO.
 use crate::{
-    battle::Battle,
+    battle::{best_skills, Battle, EncounterDef, Loadout},
     dialogue::Dialogue,
     dungeon::{Dungeon, DungeonEvent},
     evolution::{EvolutionTree, Recipe},
@@ -13,6 +13,7 @@ use crate::{
     shop::Shop,
     skill::Skill,
     skill_catalog::SKILL_RECIPES,
+    weapon::WeaponKind,
     world::Village,
 };
 use serde::{Deserialize, Serialize};
@@ -51,7 +52,44 @@ pub struct GameState {
     pub battle_from_dungeon: bool,
     pub departed: bool,
     pub rng: Rng,
+    /// Rested at the tavern, hot spring, restaurant or a dungeon rest room.
+    #[serde(default)]
+    pub rested: bool,
+    /// Deepest dungeon floor the player may enter.
+    #[serde(default = "first_floor")]
+    pub max_floor: u32,
+    #[serde(default)]
+    pub last_outcome: Option<Outcome>,
 }
+fn first_floor() -> u32 {
+    1
+}
+
+/// Price of a meal at the restaurant.
+pub const MEAL_PRICE: u32 = 10;
+
+/// What visiting a village place opens.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Visit {
+    Guild,
+    Shop,
+    Skills,
+    Dungeon,
+    /// Now rested (the next battle starts with a shield).
+    Rested,
+    NotEnoughGold,
+    /// Just a view to enjoy; the client shows `visit.<interact>`.
+    Scenery,
+}
+
+/// How the last battle ended, so the client can tell the player.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Outcome {
+    Won,
+    /// Companions carried the player home; orb exp is kept.
+    CarriedHome,
+}
+
 impl GameState {
     pub fn new_game(seed: u64) -> Self {
         // Fixed starters: seven elemental initials + gymnastics.
@@ -98,15 +136,22 @@ impl GameState {
             battle: None,
             dialogue: Some(Dialogue::lika_baru_intro()),
             flags: vec![],
+            rested: false,
+            max_floor: 1,
+            last_outcome: None,
         }
     }
     pub fn tick_village(&mut self, dt: f32) {
+        self.shop.tick(&mut self.inventory, dt);
+        // Gathering needs the player in the field, not in a fight or dungeon.
+        if self.battle.is_some() || self.dungeon.is_some() {
+            return;
+        }
         let (x, z) = (self.village.player_x, self.village.player_z);
         for item in self.gather.tick(x, z, dt, 3.0, 20.0) {
             self.inventory.add(&item, 1);
             self.gain_exp(2, 1); // starter-village grinding always counts
         }
-        self.shop.tick(&mut self.inventory, dt);
         // Daily gather quest auto-completes when objective met.
         if self.inventory.count("herb") >= 3 {
             if let Some(q) = self.quests.iter_mut().find(|q| q.id == "daily_gather_herb") {
@@ -142,7 +187,33 @@ impl GameState {
     pub fn return_village(&mut self) {
         self.departed = false;
     }
+    /// Use a village place (`Place::interact`).
+    pub fn visit(&mut self, interact: &str) -> Visit {
+        match interact {
+            "quest_board" => Visit::Guild,
+            "shop" => Visit::Shop,
+            "craft" => Visit::Skills,
+            "dungeon" => Visit::Dungeon,
+            "eat" if self.inventory.gold < MEAL_PRICE => Visit::NotEnoughGold,
+            "rest" | "hotspring" | "eat" => {
+                if interact == "eat" {
+                    self.inventory.gold -= MEAL_PRICE;
+                }
+                self.rested = true;
+                Visit::Rested
+            }
+            _ => Visit::Scenery,
+        }
+    }
+    pub fn talk_to(&mut self, npc: &str) {
+        self.dialogue = Some(Dialogue::chat(
+            npc,
+            self.flags.iter().any(|f| f == "ch1_cleared"),
+        ));
+    }
     pub fn enter_dungeon(&mut self, floor: u32) {
+        let floor = floor.clamp(1, self.max_floor);
+        self.leave_village();
         self.dungeon = Some(Dungeon::generate(floor, &mut self.rng));
     }
     /// Advance to the next dungeon room; encounters start orb battles.
@@ -154,19 +225,15 @@ impl GameState {
         let ev = self.dungeon.as_mut()?.move_to(room);
         if let DungeonEvent::Encounter { boss } = ev {
             let d = self.dungeon.as_ref().unwrap();
-            let (count, hp) = if boss { (3, 160.0) } else { (4, 50.0) };
-            let lvl = d.enemy_level(boss);
-            let mut b = Battle::encounter(
-                &mut self.rng,
-                count,
-                hp + lvl as f32 * 8.0,
-                lvl,
-                if boss { 150 } else { 45 },
-                boss,
-            );
-            b.bonuses = crate::skill_tree::branch_bonus(&self.unlocked_nodes);
+            let def = EncounterDef::dungeon(d.floor, d.enemy_level(boss), boss);
+            let player = self.loadout();
+            let b = Battle::new(&mut self.rng, def, &player);
+            self.rested = false;
             self.battle = Some(b);
             self.battle_from_dungeon = true;
+        }
+        if ev == DungeonEvent::Rest {
+            self.rested = true;
         }
         Some(ev)
     }
@@ -180,11 +247,23 @@ impl GameState {
         }
         loot
     }
-    /// Retreat to the village: always allowed, keeps loot and exp.
-    pub fn retreat_dungeon(&mut self) {
+    /// Retreat to the village from a battle or dungeon: always allowed,
+    /// keeps loot and exp.
+    pub fn retreat(&mut self) {
+        if let Some(b) = self.battle.take() {
+            self.bank_orb_exp(&b);
+        }
+        self.go_home();
+    }
+    fn go_home(&mut self) {
         self.dungeon = None;
-        self.battle = None;
         self.battle_from_dungeon = false;
+        // The story waits: an unfinished main quest goes back on the board.
+        for q in &mut self.quests {
+            if q.kind == QuestKind::Main {
+                q.abandon();
+            }
+        }
         self.return_village();
     }
     pub fn accept_quest(&mut self, id: &str) -> bool {
@@ -200,53 +279,125 @@ impl GameState {
         ok
     }
     pub fn start_battle(&mut self) {
-        let mut b = Battle::chapter1(&mut self.rng);
-        b.bonuses = crate::skill_tree::branch_bonus(&self.unlocked_nodes);
+        let player = self.loadout();
+        let b = Battle::new(&mut self.rng, EncounterDef::CHAPTER1, &player);
+        self.rested = false;
         self.battle = Some(b);
     }
+    /// Skills, weapon and stats the player takes into battle.
+    pub fn loadout(&self) -> Loadout {
+        let art = self.chosen_weapon_art.as_deref();
+        Loadout {
+            skills: best_skills(&self.skills),
+            weapon: art
+                .and_then(crate::skill_catalog::skill_def)
+                .and_then(|d| d.weapon)
+                .unwrap_or(WeaponKind::Sword),
+            weapon_level: self.skill_level(art.unwrap_or("body_art")),
+            stats: self.progression.stats(),
+            rested: self.rested,
+            bonuses: crate::skill_tree::branch_bonus(&self.unlocked_nodes),
+        }
+    }
     pub fn tick_battle(&mut self, dt: f32) {
-        if let Some(b) = &mut self.battle {
-            b.tick(dt);
-            if b.finished && b.won {
-                // Element skills gain their color's exp; martial arts
-                // share one pool fed by clears of any color.
-                let (exp_by_color, martial_exp) = (b.skill_exp, b.martial_exp);
-                self.martial_exp += martial_exp;
-                for s in &mut self.skills {
-                    if let Some(c) = crate::skill_catalog::skill_def(&s.id).and_then(|d| d.element)
-                    {
-                        s.gain(exp_by_color[c as usize]);
-                    }
-                }
-                let (reward, src, boss) = (b.reward_exp, b.source_level, b.boss);
-                self.gain_exp(reward, src);
-                if self.battle_from_dungeon {
-                    if let Some(d) = &mut self.dungeon {
-                        d.mark_cleared();
-                    }
-                    if boss {
-                        self.inventory.gold += 200;
-                        if !self.flags.contains(&"dungeon_boss_cleared".into()) {
-                            self.flags.push("dungeon_boss_cleared".into());
-                        }
-                    }
-                } else {
-                    if let Some(q) = self
-                        .quests
-                        .iter_mut()
-                        .find(|q| q.id == "main_ch1_unregistered")
-                    {
-                        q.complete();
-                    }
-                    if !self.flags.contains(&"ch1_cleared".into()) {
-                        self.flags.push("ch1_cleared".into());
-                        self.dialogue = Some(Dialogue::hotspring_event());
-                    }
-                }
-                self.battle = None;
-                self.battle_from_dungeon = false;
+        let Some(b) = &mut self.battle else {
+            return;
+        };
+        b.tick(dt);
+        if !b.finished {
+            return;
+        }
+        let Some(b) = self.battle.take() else {
+            return;
+        };
+        self.bank_orb_exp(&b);
+        let from_dungeon = std::mem::take(&mut self.battle_from_dungeon);
+        if b.won {
+            self.last_outcome = Some(Outcome::Won);
+            self.win_battle(&b, from_dungeon);
+        } else {
+            self.last_outcome = Some(Outcome::CarriedHome);
+            self.go_home();
+        }
+    }
+    /// Element skills gain their colour's exp; martial arts share one pool.
+    /// Banked on every way out of a battle, so practice is never wasted.
+    fn bank_orb_exp(&mut self, b: &Battle) {
+        self.martial_exp += b.martial_exp;
+        for s in &mut self.skills {
+            if let Some(c) = crate::skill_catalog::skill_def(&s.id).and_then(|d| d.element) {
+                s.gain(b.skill_exp[c as usize]);
             }
         }
+    }
+    fn win_battle(&mut self, b: &Battle, from_dungeon: bool) {
+        self.gain_exp(b.reward_exp, b.source_level);
+        self.complete_quest("daily_calm_slime");
+        if from_dungeon {
+            if let Some(d) = &mut self.dungeon {
+                d.mark_cleared();
+                if b.boss {
+                    self.max_floor = self.max_floor.max(d.floor + 1);
+                }
+            }
+            if b.boss {
+                self.inventory.gold += 200;
+                self.set_flag("dungeon_boss_cleared");
+            }
+        } else {
+            self.complete_quest("main_ch1_unregistered");
+            if self.set_flag("ch1_cleared") {
+                self.dialogue = Some(Dialogue::hotspring_event());
+            }
+        }
+    }
+    fn complete_quest(&mut self, id: &str) {
+        if let Some(q) = self.quests.iter_mut().find(|q| q.id == id) {
+            q.complete();
+        }
+    }
+    /// Returns true the first time a flag is set.
+    fn set_flag(&mut self, flag: &str) -> bool {
+        if self.flags.iter().any(|f| f == flag) {
+            return false;
+        }
+        self.flags.push(flag.into());
+        true
+    }
+    /// Guild counter: hand in finished quests, pick up the daily ones.
+    /// Returns gold received.
+    pub fn visit_guild(&mut self) -> u32 {
+        let mut gold = 0;
+        for q in &mut self.quests {
+            if q.turn_in() {
+                gold += if q.kind == QuestKind::Main { 100 } else { 30 };
+            } else if q.kind == QuestKind::Daily {
+                q.accept();
+            }
+        }
+        self.inventory.gold += gold;
+        gold
+    }
+    /// Recipes whose two skills are both owned and whose result is new:
+    /// (a, b, result, both trained enough).
+    pub fn merge_offers(&self) -> Vec<(String, String, String, bool)> {
+        self.evolution
+            .recipes
+            .iter()
+            .filter(|r| {
+                self.skill_level(&r.a) > 0
+                    && self.skill_level(&r.b) > 0
+                    && self.skill_level(&r.result) == 0
+            })
+            .map(|r| {
+                let ready = self.merge_ready(&r.a) && self.merge_ready(&r.b);
+                (r.a.clone(), r.b.clone(), r.result.clone(), ready)
+            })
+            .collect()
+    }
+    fn merge_ready(&self, id: &str) -> bool {
+        let need = crate::skill_catalog::skill_def(id).map_or(4, |d| d.merge_threshold);
+        self.skill_level(id) >= need
     }
     /// Spend shared martial exp on a chosen weapon art. Cost is the
     /// exp needed for its next level; returns false if pool is short,
@@ -435,15 +586,7 @@ impl GameState {
     /// Merge two skills at their catalog merge threshold (weak Lv2+,
     /// element by tier) into the evolved skill.
     pub fn merge_skills(&mut self, a: &str, b: &str) -> Option<String> {
-        let ready = [a, b].iter().all(|id| {
-            self.skills
-                .iter()
-                .find(|s| s.id == *id)
-                .map(|s| {
-                    s.level >= crate::skill_catalog::skill_def(id).map_or(4, |d| d.merge_threshold)
-                })
-                .unwrap_or(false)
-        });
+        let ready = self.merge_ready(a) && self.merge_ready(b);
         if !ready {
             return None;
         }
@@ -461,201 +604,5 @@ impl GameState {
     }
 }
 #[cfg(test)]
-mod tests {
-    use super::*;
-    #[test]
-    fn chapter1_flow() {
-        let mut g = GameState::new_game(7);
-        assert!(g.accept_quest("main_ch1_unregistered"));
-        assert!(g.battle.is_some());
-        for _ in 0..3000 {
-            g.tick_battle(0.1);
-            if g.battle.is_none() {
-                break;
-            }
-        }
-        assert!(g.flags.contains(&"ch1_cleared".to_string()));
-        assert_eq!(g.dialogue.as_ref().unwrap().id, "hotspring");
-    }
-    #[test]
-    fn starter_fixed_initials() {
-        let g = GameState::new_game(7);
-        let ids: Vec<_> = g.skills.iter().map(|s| s.id.as_str()).collect();
-        assert_eq!(
-            ids,
-            [
-                "temperature_control",
-                "water_storage",
-                "packing_knot",
-                "pottery",
-                "swift_walk",
-                "keen_senses",
-                "puppet_play",
-                "gymnastics"
-            ]
-        );
-        assert!(g.progression.pending_choices.is_empty());
-        assert!(g.chosen_weapon_art.is_none());
-    }
-    #[test]
-    fn evolution_keeps_initial() {
-        let mut g = GameState::new_game(7);
-        use crate::orb::OrbColor;
-        assert!(g.evolve_element(OrbColor::Fire).is_none()); // Lv1 too low
-        g.skills
-            .iter_mut()
-            .find(|s| s.id == "temperature_control")
-            .unwrap()
-            .gain(50);
-        assert_eq!(
-            g.evolve_element(OrbColor::Fire).as_deref(),
-            Some("fireball")
-        );
-        // Initial ability retained alongside the evolved skill.
-        assert!(g.skills.iter().any(|s| s.id == "temperature_control"));
-        assert!(g.skills.iter().any(|s| s.id == "fireball"));
-    }
-    #[test]
-    fn merge_needs_level() {
-        let mut g = GameState::new_game(7);
-        g.skills.push(Skill::new("lukewarm_touch"));
-        g.skills.push(Skill::new("weight_feel"));
-        assert!(g.merge_skills("lukewarm_touch", "weight_feel").is_none());
-        for s in &mut g.skills {
-            s.gain(50);
-        } // weak threshold Lv2
-        assert_eq!(
-            g.merge_skills("lukewarm_touch", "weight_feel").as_deref(),
-            Some("forge_heat")
-        );
-    }
-    #[test]
-    fn dungeon_flow_and_retreat() {
-        let mut g = GameState::new_game(7);
-        g.enter_dungeon(1);
-        assert!(g.dungeon.is_some());
-        let ev = g.dungeon_advance().unwrap();
-        assert!(matches!(ev, DungeonEvent::Encounter { boss: false }));
-        assert!(g.battle.is_some() && g.battle_from_dungeon);
-        for _ in 0..6000 {
-            g.tick_battle(0.1);
-            if g.battle.is_none() {
-                break;
-            }
-        }
-        assert!(g.level() >= 2, "dungeon exp levels the player");
-        assert!(!g.progression.pending_choices.is_empty());
-        let before = g.skills.len();
-        assert!(g.choose_level_skill(0).is_some());
-        assert_eq!(g.skills.len(), before + 1);
-        g.retreat_dungeon();
-        assert!(g.dungeon.is_none() && !g.departed);
-    }
-    #[test]
-    fn leave_village_anytime() {
-        let mut g = GameState::new_game(7);
-        g.leave_village();
-        assert!(g.departed);
-        g.return_village();
-        assert!(!g.departed);
-    }
-    #[test]
-    fn martial_gymnastics_body_one_weapon() {
-        let mut g = GameState::new_game(7);
-        // Only gymnastics at start; no weapon art yet.
-        assert!(!g.skills.iter().any(|s| s.id == "sword_art"));
-        assert!(!g.evolve_martial()); // gymnastics Lv1
-        assert!(!g.choose_weapon_art("sword_art")); // no body art
-        g.martial_exp = 500;
-        assert!(g.upgrade_martial("gymnastics"));
-        assert!(g.upgrade_martial("gymnastics")); // Lv3
-        assert!(!g.upgrade_martial("sword_art")); // not chosen/owned
-        assert!(g.evolve_martial()); // -> body art, gymnastics kept
-        assert!(g.skills.iter().any(|s| s.id == "gymnastics"));
-        assert!(!g.choose_weapon_art("sword_art")); // body Lv1 < 3
-        assert!(g.upgrade_martial("body_art"));
-        assert!(g.upgrade_martial("body_art")); // body Lv3
-        assert!(g.choose_weapon_art("sword_art")); // specialize sword
-        assert!(!g.choose_weapon_art("bow_art")); // locked, one only
-        assert!(g.upgrade_martial("sword_art"));
-        assert!(!g.upgrade_martial("bow_art"));
-        assert!(!g.upgrade_martial("fireball"));
-    }
-    #[test]
-    fn skill_tree_unlocks() {
-        let mut g = GameState::new_game(7);
-        g.martial_exp = 500;
-        assert!(!g.unlock_tree_node("sword_combo")); // not specialized
-                                                     // Element tree root is the fixed initial, owned from start.
-        assert!(g.unlock_tree_node("temperature_control"));
-        assert!(!g.unlock_tree_node("fireball")); // root Lv1 < 2
-        g.skills
-            .iter_mut()
-            .find(|s| s.id == "temperature_control")
-            .unwrap()
-            .gain(50);
-        assert!(g.unlock_tree_node("fireball"));
-        assert!(g.skills.iter().any(|s| s.id == "temperature_control")); // kept
-                                                                         // Martial path: gymnastics -> body -> one weapon tree.
-        for _ in 0..2 {
-            assert!(g.upgrade_martial("gymnastics"));
-        }
-        assert!(g.evolve_martial());
-        for _ in 0..2 {
-            assert!(g.upgrade_martial("body_art"));
-        }
-        assert!(g.choose_weapon_art("sword_art"));
-        assert!(g.unlock_tree_node("sword_combo"));
-        assert!(!g.unlock_tree_node("sword_combo")); // already
-        assert!(g.unlock_tree_node("sword_mastery"));
-        assert!(!g.unlock_tree_node("bow_rapid"));
-    } // other weapon locked
-    #[test]
-    fn ui_queries_evolution_and_nodes() {
-        let mut g = GameState::new_game(7);
-        let offers = g.evolution_offers();
-        assert_eq!(offers.len(), 7);
-        assert!(offers.iter().all(|o| !o.4 && o.3 == 2)); // Lv1 initials
-        g.skills
-            .iter_mut()
-            .find(|s| s.id == "temperature_control")
-            .unwrap()
-            .gain(50);
-        let fire = g
-            .evolution_offers()
-            .into_iter()
-            .find(|o| o.0 == crate::orb::OrbColor::Fire)
-            .unwrap();
-        assert_eq!(
-            (fire.1, fire.2, fire.4),
-            ("temperature_control", "fireball", true)
-        );
-        assert_eq!(g.node_status("temperature_control"), NodeStatus::Available);
-        assert_eq!(g.node_status("fireball"), NodeStatus::Available);
-        assert_eq!(g.node_status("flame_arrow"), NodeStatus::Locked);
-        assert_eq!(g.node_status("sword_combo"), NodeStatus::Locked);
-        assert!(g.unlock_tree_node("temperature_control"));
-        assert_eq!(g.node_status("temperature_control"), NodeStatus::Unlocked);
-        assert!(!g.can_evolve_martial() && !g.can_choose_weapon());
-        // Battle snapshot carries branch bonuses.
-        g.martial_exp = 500;
-        for _ in 0..2 {
-            assert!(g.upgrade_martial("gymnastics"));
-        }
-        assert!(g.can_evolve_martial() && g.evolve_martial());
-        for _ in 0..2 {
-            assert!(g.upgrade_martial("body_art"));
-        }
-        assert!(g.can_choose_weapon() && g.choose_weapon_art("sword_art"));
-        assert!(g.unlock_tree_node("sword_combo"));
-        g.start_battle();
-        assert!(g.battle.as_ref().unwrap().bonuses.skill_damage_mult > 1.0);
-    }
-    #[test]
-    fn save_roundtrip() {
-        let g = GameState::new_game(7);
-        let back = GameState::from_json(&g.to_json()).unwrap();
-        assert_eq!(back.quests.len(), 3);
-        assert_eq!(back.inventory.gold, 100);
-    }
-}
+#[path = "state_tests.rs"]
+mod tests;

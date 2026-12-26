@@ -50,6 +50,12 @@ impl Quest {
             false
         }
     }
+    /// Put an unfinished quest back on the board.
+    pub fn abandon(&mut self) {
+        if self.state == QuestState::Accepted {
+            self.state = QuestState::Available;
+        }
+    }
     pub fn turn_in(&mut self) -> bool {
         if self.state == QuestState::Completed {
             self.state = QuestState::TurnedIn;

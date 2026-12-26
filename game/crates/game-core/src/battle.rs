@@ -1,25 +1,97 @@
-//! Horizontal lane defense x untimed orb matching (Phase 1).
-//! Enemies advance right-to-left; weapon sets basic attack; orb clears
-//! feed seven rune channels (fire/wood/water/earth/light/dark/wind); ReleaseMode Instant/Magazine per channel.
+//! Horizontal lane defense x untimed orb matching.
+//! Enemies advance right-to-left; the weapon sets the basic attack; dragging
+//! orbs fills one rune channel per element, and a full channel casts that
+//! element's equipped skill. ReleaseMode picks cast-now or store-for-later.
 use crate::{
+    level::Stats,
     orb::{Board, OrbColor},
     rng::Rng,
     rune::{ReleaseMode, RuneChannel},
-    skill_catalog::{skill_def, usable_with},
+    skill::Skill,
+    skill_catalog::{skill_def, EffectKind},
     skill_tree::BranchBonus,
 };
 use serde::{Deserialize, Serialize};
 
 pub use crate::weapon::WeaponKind;
 
+/// Orbs needed to fill a channel.
+pub const CHANNEL_THRESHOLD: u32 = 5;
+/// Battle speed while the player holds an orb: thinking is never punished.
+pub const DRAG_TIME_SCALE: f32 = 0.1;
+/// Damage every cast deals on top of its skill effect, at attack 10.
+const CAST_HIT: f32 = 12.0;
+const SPLASH_RANGE: f32 = 2.0;
+/// Share of the weapon's dps dealt without matching: buys time, never wins alone.
+const BASIC_SHARE: f32 = 0.4;
+/// Shield granted to a rested player.
+pub const RESTED_SHIELD: f32 = 30.0;
+
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Enemy {
     pub id: String,
     pub x: f32,
     pub hp: f32,
+    #[serde(default)]
+    pub max_hp: f32,
     pub speed: f32,
     pub calmed: bool,
 }
+
+/// Skill cast by one element's channel, copied from the player at battle start.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct EquippedSkill {
+    pub id: String,
+    pub level: u8,
+}
+
+/// What the player brings into battle.
+#[derive(Clone, Debug)]
+pub struct Loadout {
+    pub skills: [Option<EquippedSkill>; OrbColor::COUNT],
+    pub weapon: WeaponKind,
+    /// Slept, bathed or ate before the fight: starts with a shield.
+    pub rested: bool,
+    /// Level of the martial art that matches the weapon (0 = none).
+    pub weapon_level: u8,
+    pub stats: Stats,
+    pub bonuses: BranchBonus,
+}
+
+/// Size of an encounter, independent of who fights it.
+#[derive(Clone, Copy, Debug)]
+pub struct EncounterDef {
+    pub count: usize,
+    pub hp: f32,
+    pub source_level: u32,
+    pub reward_exp: u32,
+    pub boss: bool,
+    pub colors: usize,
+}
+impl EncounterDef {
+    /// Chapter 1 teaches with four colours.
+    pub const CHAPTER1: Self = Self {
+        count: 5,
+        hp: 70.0,
+        source_level: 3,
+        reward_exp: 60,
+        boss: false,
+        colors: 4,
+    };
+    pub fn dungeon(floor: u32, level: u32, boss: bool) -> Self {
+        let (count, hp) = if boss { (3, 110.0) } else { (4, 45.0) };
+        Self {
+            count,
+            hp: hp + level as f32 * 8.0,
+            source_level: level,
+            reward_exp: if boss { 150 } else { 45 },
+            boss,
+            // One more element per floor until all seven are in play.
+            colors: (4 + floor as usize).min(OrbColor::COUNT),
+        }
+    }
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Battle {
     pub board: Board,
@@ -27,12 +99,38 @@ pub struct Battle {
     pub enemies: Vec<Enemy>,
     pub weapon: WeaponKind,
     pub base_hp: f32,
+    #[serde(default = "default_base_hp")]
+    pub base_max_hp: f32,
+    /// Absorbs base damage before `base_hp`.
+    #[serde(default)]
+    pub shield: f32,
+    #[serde(default)]
+    pub skills: [Option<EquippedSkill>; OrbColor::COUNT],
+    #[serde(default = "one")]
+    pub attack_mult: f32,
+    #[serde(default = "one")]
+    pub base_damage_mult: f32,
+    #[serde(default = "one")]
+    pub basic_mult: f32,
+    #[serde(default)]
+    pub buff_left: f32,
+    #[serde(default = "one")]
+    pub buff_mult: f32,
+    #[serde(default)]
+    pub slow_left: f32,
+    /// Feedback for the last drag or release.
+    #[serde(default)]
+    pub last_combo: u32,
+    #[serde(default)]
+    pub last_casts: Vec<String>,
+    /// Skills cast so far this battle; the newest are at the end of `last_casts`.
+    #[serde(default)]
+    pub cast_count: usize,
     pub skill_exp: [u32; OrbColor::COUNT],
     /// Shared martial exp pool: any orb clear of any color feeds it;
     /// player later chooses which weapon art to spend it on.
     #[serde(default, alias = "body_exp")]
     pub martial_exp: u32,
-    /// Skill-tree branch bonuses snapshot at battle start.
     #[serde(default)]
     pub bonuses: BranchBonus,
     pub finished: bool,
@@ -41,250 +139,239 @@ pub struct Battle {
     pub source_level: u32,
     pub boss: bool,
 }
+fn one() -> f32 {
+    1.0
+}
+fn default_base_hp() -> f32 {
+    100.0
+}
+
 impl Battle {
-    pub fn chapter1(rng: &mut Rng) -> Self {
-        Self::encounter(rng, 5, 40.0, 3, 60, false)
-    }
-    /// Dungeon/field encounter: enemy count/hp and exp reward scale by level.
-    pub fn encounter(
-        rng: &mut Rng,
-        count: usize,
-        hp: f32,
-        source_level: u32,
-        reward_exp: u32,
-        boss: bool,
-    ) -> Self {
+    pub fn new(rng: &mut Rng, def: EncounterDef, player: &Loadout) -> Self {
+        let name = if def.boss { "boss" } else { "slime" };
         Self {
-            board: Board::new(Board::DEFAULT_WIDTH, Board::DEFAULT_HEIGHT, rng),
+            board: Board::with_colors(Board::DEFAULT_WIDTH, Board::DEFAULT_HEIGHT, def.colors, rng),
             channels: (0..OrbColor::COUNT)
-                .map(|_| RuneChannel::new(5, ReleaseMode::Instant))
+                .map(|_| RuneChannel::new(CHANNEL_THRESHOLD, ReleaseMode::Instant))
                 .collect(),
-            enemies: (0..count)
+            enemies: (0..def.count)
                 .map(|i| Enemy {
-                    id: format!("{}{i}", if boss { "boss" } else { "slime" }),
+                    id: format!("{name}{i}"),
                     x: 10.0 + i as f32 * 3.0,
-                    hp,
+                    hp: def.hp,
+                    max_hp: def.hp,
                     speed: 0.5,
                     calmed: false,
                 })
                 .collect(),
-            weapon: WeaponKind::Sword,
-            base_hp: 100.0,
+            weapon: player.weapon,
+            base_hp: player.stats.max_hp,
+            base_max_hp: player.stats.max_hp,
+            shield: if player.rested { RESTED_SHIELD } else { 0.0 },
+            skills: player.skills.clone(),
+            // Level 1 has attack 10 and defense 5: both multipliers start at 1.
+            attack_mult: player.stats.attack / 10.0,
+            base_damage_mult: 100.0 / (95.0 + player.stats.defense),
+            basic_mult: 1.0 + 0.08 * player.weapon_level.saturating_sub(1) as f32,
+            buff_left: 0.0,
+            buff_mult: 1.0,
+            slow_left: 0.0,
+            last_combo: 0,
+            last_casts: vec![],
+            cast_count: 0,
             skill_exp: [0; OrbColor::COUNT],
             martial_exp: 0,
-            bonuses: BranchBonus::default(),
+            bonuses: player.bonuses,
             finished: false,
             won: false,
-            reward_exp,
-            source_level,
-            boss,
+            reward_exp: def.reward_exp,
+            source_level: def.source_level,
+            boss: def.boss,
         }
     }
-    /// Equip a basic weapon: sets basic-attack baseline and usable martial skills.
-    pub fn equip_weapon(&mut self, weapon: WeaponKind) {
-        self.weapon = weapon;
+    pub fn magazine(&self) -> bool {
+        matches!(self.channels[0].mode, ReleaseMode::Magazine { .. })
     }
-    pub fn can_use_skill(&self, skill_id: &str) -> bool {
-        skill_def(skill_id).map_or(false, |d| usable_with(d, self.weapon))
-    }
-    /// Skill power with equipped weapon: martial match boosts 20%,
-    /// wrong weapon cannot use it (None), plain skills unchanged.
-    pub fn martial_skill_power(&self, skill_id: &str) -> Option<f32> {
-        let d = skill_def(skill_id)?;
-        if !usable_with(d, self.weapon) {
-            return None;
-        }
-        Some(if d.weapon.is_some() {
-            d.power * 1.2
-        } else {
-            d.power
-        })
+    pub fn stored_charges(&self) -> u32 {
+        self.channels.iter().map(|c| c.charges as u32).sum()
     }
     pub fn set_mode(&mut self, mode: ReleaseMode) {
+        // Switching back to Instant must not strand stored charges.
+        if mode == ReleaseMode::Instant {
+            self.release_stored();
+        }
         for c in &mut self.channels {
             c.mode = mode;
         }
     }
-    /// Player swapped orbs: resolve clears, feed channels, fire skills.
-    pub fn resolve_board(&mut self, rng: &mut Rng) -> u32 {
-        let r = self.board.resolve(rng);
-        let mut fires = 0;
-        let mut cleared = 0;
-        for (i, color) in OrbColor::ALL.iter().enumerate() {
-            let n = r.counts[*color as usize];
-            cleared += n;
-            self.skill_exp[i] += n;
-            fires += self.channels[i].feed(n);
-        }
-        // Body art is basic: any connected clear, any color, grants exp.
-        self.martial_exp += cleared;
-        for _ in 0..fires {
-            self.skill_hit(25.0);
-        }
-        fires
+    /// Player let go of the orb: a new combo starts.
+    pub fn begin_resolve(&mut self) {
+        self.last_combo = 0;
+        self.last_casts.clear();
     }
+    /// Clear one round of matches, gain exp, cast skills. The client calls this
+    /// once per falling animation; false means the board has settled.
+    /// Exp depends only on orbs cleared, so both release modes train equally.
+    pub fn resolve_pass(&mut self, rng: &mut Rng) -> bool {
+        let Some(pass) = self.board.resolve_pass(rng) else {
+            return false;
+        };
+        self.last_combo += pass.combos;
+        if self.finished {
+            return true;
+        }
+        let combo_mult = 1.0 + 0.15 * self.last_combo.saturating_sub(1) as f32;
+        for (i, n) in pass.counts.iter().enumerate() {
+            self.skill_exp[i] += n;
+            self.martial_exp += n;
+            for _ in 0..self.channels[i].feed(*n) {
+                self.cast(i, combo_mult);
+            }
+        }
+        true
+    }
+    /// Resolve everything at once (tests, simulations).
+    pub fn resolve_board(&mut self, rng: &mut Rng) -> u32 {
+        self.begin_resolve();
+        while self.resolve_pass(rng) {}
+        self.last_combo
+    }
+    /// Cast everything stored in Magazine mode; returns casts made.
     pub fn release_stored(&mut self) -> u32 {
+        self.last_casts.clear();
         let mut total = 0;
         for i in 0..self.channels.len() {
-            let c = self.channels[i].release();
-            self.skill_exp[i] += c as u32;
-            total += c as u32;
-            for _ in 0..c {
-                self.skill_hit(25.0);
+            for _ in 0..self.channels[i].release() {
+                self.cast(i, 1.0);
+                total += 1;
             }
         }
         total
     }
-    fn skill_hit(&mut self, dmg: f32) {
-        if let Some(e) = self
-            .enemies
-            .iter_mut()
-            .filter(|e| e.hp > 0.0)
-            .min_by(|a, b| a.x.partial_cmp(&b.x).unwrap())
-        {
-            e.hp -= dmg * self.bonuses.skill_damage_mult;
-            e.x += 0.8 + self.bonuses.knockback_add;
-            if e.hp <= 0.0 {
-                e.calmed = true;
+    /// One full channel: a small hit, plus what the equipped skill does.
+    fn cast(&mut self, element: usize, combo_mult: f32) {
+        let mult = combo_mult * self.attack_mult * self.bonuses.skill_damage_mult;
+        let mut hit = CAST_HIT * mult;
+        let mut splash = 0.0;
+        if let Some(skill) = self.skills[element].clone() {
+            if let Some(def) = skill_def(&skill.id) {
+                let power = def.power * (1.0 + 0.1 * skill.level.saturating_sub(1) as f32);
+                match def.effect {
+                    EffectKind::Damage => {
+                        hit += power * mult;
+                        splash = power * mult * 0.4;
+                    }
+                    EffectKind::Heal => {
+                        self.base_hp = (self.base_hp + power * combo_mult).min(self.base_max_hp);
+                    }
+                    EffectKind::Shield => {
+                        self.shield = (self.shield + power * combo_mult).min(self.base_max_hp);
+                    }
+                    EffectKind::Control => {
+                        self.slow_left = self.slow_left.max(2.0 + power / 20.0);
+                        for e in self.enemies.iter_mut().filter(|e| e.hp > 0.0) {
+                            e.x += 0.4 + power / 60.0;
+                        }
+                    }
+                    EffectKind::Buff => {
+                        self.buff_left = 5.0;
+                        self.buff_mult = self.buff_mult.max(1.3 + power / 100.0);
+                    }
+                }
+                self.last_casts.push(skill.id);
+                self.cast_count += 1;
             }
         }
+        let Some(front) = self.front_enemy() else {
+            return;
+        };
+        let front_x = self.enemies[front].x;
+        let push = 0.8 + self.bonuses.knockback_add;
+        for (i, e) in self.enemies.iter_mut().enumerate() {
+            if e.hp <= 0.0 {
+                continue;
+            }
+            if i == front {
+                e.hp -= hit;
+                e.x += push;
+            } else if e.x - front_x <= SPLASH_RANGE {
+                e.hp -= splash;
+            }
+            e.calmed = e.hp <= 0.0;
+        }
+    }
+    fn front_enemy(&self) -> Option<usize> {
+        (0..self.enemies.len())
+            .filter(|i| self.enemies[*i].hp > 0.0)
+            .min_by(|a, b| self.enemies[*a].x.total_cmp(&self.enemies[*b].x))
     }
     pub fn tick(&mut self, dt: f32) {
         if self.finished {
             return;
         }
         let (dps, range, kb) = self.weapon.stats();
-        let dps = dps * self.bonuses.basic_dps_mult;
+        let buff = if self.buff_left > 0.0 {
+            self.buff_mult
+        } else {
+            1.0
+        };
+        let dps = dps
+            * BASIC_SHARE
+            * self.attack_mult
+            * self.basic_mult
+            * self.bonuses.basic_dps_mult
+            * buff;
         let kb = kb + self.bonuses.knockback_add;
-        if let Some(e) = self
-            .enemies
-            .iter_mut()
-            .filter(|e| e.hp > 0.0 && e.x <= range)
-            .min_by(|a, b| a.x.partial_cmp(&b.x).unwrap())
-        {
-            e.hp -= dps * dt;
-            e.x += kb * dt;
-            if e.hp <= 0.0 {
-                e.calmed = true;
+        if let Some(i) = self.front_enemy() {
+            let e = &mut self.enemies[i];
+            if e.x <= range {
+                e.hp -= dps * dt;
+                e.x += kb * dt;
+                e.calmed = e.hp <= 0.0;
             }
         }
-        for e in &mut self.enemies {
-            if e.hp > 0.0 {
-                e.x -= e.speed * self.bonuses.enemy_speed_mult * dt;
-                if e.x <= 0.0 {
-                    self.base_hp -= 10.0 * self.bonuses.base_damage_mult * dt;
-                    e.x = 0.0;
-                }
+        let slow = if self.slow_left > 0.0 { 0.4 } else { 1.0 };
+        let mut damage = 0.0;
+        for e in self.enemies.iter_mut().filter(|e| e.hp > 0.0) {
+            e.x -= e.speed * self.bonuses.enemy_speed_mult * slow * dt;
+            if e.x <= 0.0 {
+                e.x = 0.0;
+                damage += 10.0 * self.bonuses.base_damage_mult * self.base_damage_mult * dt;
             }
         }
-        if self.enemies.iter().all(|e| e.hp <= 0.0) {
+        let absorbed = damage.min(self.shield);
+        self.shield -= absorbed;
+        self.base_hp -= damage - absorbed;
+        self.slow_left = (self.slow_left - dt).max(0.0);
+        self.buff_left = (self.buff_left - dt).max(0.0);
+        if self.buff_left == 0.0 {
+            self.buff_mult = 1.0;
+        }
+        if self.front_enemy().is_none() {
             self.finished = true;
             self.won = true;
-        }
-        if self.base_hp <= 0.0 {
+        } else if self.base_hp <= 0.0 {
+            self.base_hp = 0.0;
             self.finished = true;
         }
     }
 }
-#[cfg(test)]
-mod tests {
-    use super::*;
-    #[test]
-    fn weapon_and_orbs_win() {
-        let mut rng = Rng::new(3);
-        let mut b = Battle::chapter1(&mut rng);
-        b.board.cells[0] = OrbColor::Fire;
-        b.board.cells[1] = OrbColor::Fire;
-        b.board.cells[2] = OrbColor::Fire;
-        b.board.cells[3] = OrbColor::Fire;
-        b.board.cells[4] = OrbColor::Fire;
-        assert!(b.resolve_board(&mut rng) >= 1);
-        for _ in 0..3000 {
-            b.tick(0.1);
-            if b.finished {
-                break;
-            }
-        }
-        assert!(b.won);
-    }
-    #[test]
-    fn seven_channels() {
-        let mut rng = Rng::new(3);
-        let mut b = Battle::chapter1(&mut rng);
-        assert_eq!(b.channels.len(), 7);
-        assert_eq!(b.skill_exp.len(), 7);
-        assert_eq!(
-            (b.board.width, b.board.height, b.board.cells.len()),
-            (6, 5, 30)
-        );
-        // Earth (yellow) and Dark (black) clears feed their own channels.
-        for x in 0..3 {
-            b.board.cells[x] = OrbColor::Earth;
-            b.board.cells[6 + x] = OrbColor::Dark;
-        }
-        b.resolve_board(&mut rng);
-        assert!(b.skill_exp[OrbColor::Earth as usize] >= 3);
-        assert!(b.skill_exp[OrbColor::Dark as usize] >= 3);
-    }
-    #[test]
-    fn martial_exp_any_color_including_wind() {
-        let mut rng = Rng::new(3);
-        let mut b = Battle::chapter1(&mut rng);
-        // Dark-only and wind clears both feed the shared martial pool.
-        for x in 0..3 {
-            b.board.cells[x] = OrbColor::Dark;
-        }
-        b.resolve_board(&mut rng);
-        assert!(b.martial_exp >= 3);
-        for x in 0..3 {
-            b.board.cells[x] = OrbColor::Wind;
-        }
-        b.resolve_board(&mut rng);
-        assert!(b.skill_exp[OrbColor::Wind as usize] >= 3);
-        assert!(b.martial_exp >= 6);
-    }
-    #[test]
-    fn magazine_toggle() {
-        let mut rng = Rng::new(3);
-        let mut b = Battle::chapter1(&mut rng);
-        b.set_mode(ReleaseMode::Magazine { max_charges: 3 });
-        assert!(matches!(b.channels[0].mode, ReleaseMode::Magazine { .. }));
-    }
-    #[test]
-    fn branch_bonus_applies_in_battle() {
-        let mut rng = Rng::new(3);
-        let mut plain = Battle::chapter1(&mut rng);
-        let mut boosted = Battle::chapter1(&mut rng);
-        boosted.bonuses =
-            crate::skill_tree::branch_bonus(&["sword_combo".into(), "sword_mastery".into()]);
-        for b in [&mut plain, &mut boosted] {
-            b.enemies[0].x = 2.0;
-            b.enemies[0].hp = 1000.0;
-            for x in 0..5 {
-                b.board.cells[x] = OrbColor::Fire;
-            }
-            b.resolve_board(&mut rng);
-            b.tick(1.0);
-        }
-        assert!(
-            boosted.enemies[0].hp < plain.enemies[0].hp,
-            "branch nodes must increase battle damage"
-        );
-        assert!(
-            boosted.enemies[0].x > plain.enemies[0].x,
-            "mastery knockback pushes enemies back"
-        );
-    }
-    #[test]
-    fn equipped_weapon_gates_martial_skills() {
-        let mut rng = Rng::new(3);
-        let mut b = Battle::chapter1(&mut rng); // sword equipped
-        assert!(b.can_use_skill("sword_art") && b.can_use_skill("cooking"));
-        assert!(!b.can_use_skill("bow_art")); // bow art needs a bow
-        assert_eq!(b.martial_skill_power("bow_art"), None);
-        assert!(b.martial_skill_power("sword_art").unwrap() > 16.0);
-        b.equip_weapon(WeaponKind::Whip);
-        assert!(b.can_use_skill("whip_art") && !b.can_use_skill("sword_art"));
-        assert_eq!(b.weapon.stats(), WeaponKind::Whip.stats());
-    }
+
+/// Strongest owned skill of each element (tier first, then power).
+pub fn best_skills(owned: &[Skill]) -> [Option<EquippedSkill>; OrbColor::COUNT] {
+    OrbColor::ALL.map(|color| {
+        owned
+            .iter()
+            .filter_map(|s| skill_def(&s.id).map(|d| (s, d)))
+            .filter(|(_, d)| d.element == Some(color))
+            .max_by(|(_, a), (_, b)| (a.tier, a.power).partial_cmp(&(b.tier, b.power)).unwrap())
+            .map(|(s, _)| EquippedSkill {
+                id: s.id.clone(),
+                level: s.level,
+            })
+    })
 }
+
+#[cfg(test)]
+#[path = "battle_tests.rs"]
+mod tests;

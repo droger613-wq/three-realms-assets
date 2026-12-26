@@ -16,9 +16,12 @@ self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
   const code = /\.(html|js|wasm)$/.test(new URL(e.request.url).pathname)
     || e.request.mode === 'navigate';
-  const store = res => { const copy = res.clone();
+  const store = res => { if (!res.ok) return res; const copy = res.clone();
     caches.open(CACHE).then(c => c.put(e.request, copy)); return res; };
   e.respondWith(code
     ? fetch(e.request).then(store).catch(() => caches.match(e.request))
-    : caches.match(e.request).then(hit => hit || fetch(e.request).then(store)));
+    // Only this build's cache, and past the browser's own cache: an asset from
+    // an older build must never be mixed with new code.
+    : caches.open(CACHE).then(c => c.match(e.request)).then(hit => hit
+      || fetch(new Request(e.request, { cache: 'no-cache' })).then(store)));
 });

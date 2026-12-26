@@ -1,35 +1,28 @@
-//! Phase 1 client: Miru Village vertical slice.
-//! Locked isometric camera, portrait/landscape layout, touch+mouse+keys.
-mod ads;
+//! Client of 轉生戰記：三界天秤. Phone first (portrait, touch); on a computer
+//! the same screens are played by clicking and dragging with the mouse.
+mod act;
+mod actors;
+mod board;
+mod hud;
 mod i18n;
 mod input;
-mod layout;
+mod lane;
+mod modals;
+mod save;
 mod scene;
-mod skill_ui;
-mod systems;
-mod touch_ui;
+mod theme;
 mod ui;
 
-use bevy::prelude::*;
+use bevy::{input::InputSystems, prelude::*};
 use game_core::state::GameState;
-use layout::{Layout, Orientation};
 
 #[derive(Resource)]
-struct UiLayout(Layout);
+pub struct Game(pub GameState);
+#[derive(Resource)]
+pub struct UiLocale(pub i18n::Locale);
 
 fn main() {
     let locale = i18n::Locale::zh_tw();
-    println!("{} [{}]", locale.t("game.title"), locale.code);
-    let content = game_content::Content::embedded();
-    println!(
-        "content: {} races, {} buildings",
-        content.races.len(),
-        content.buildings.len()
-    );
-    let ad = ads::MockAdProvider { available: false };
-    use ads::AdProvider;
-    println!("ads available: {}", ad.is_available());
-
     App::new()
         .add_plugins(
             DefaultPlugins
@@ -42,59 +35,71 @@ fn main() {
                     }),
                     ..default()
                 })
-                // Trial assets ship without .meta sidecars; don't 404 each one.
+                // Assets ship without .meta sidecars; don't 404 each one.
                 .set(AssetPlugin {
                     meta_check: bevy::asset::AssetMetaCheck::Never,
                     ..default()
                 }),
         )
-        .insert_resource(UiLayout(Layout::from_window(1280.0, 720.0)))
-        .insert_resource(scene::Game(GameState::new_game(7)))
-        .insert_resource(scene::MoveTarget::default())
-        .insert_resource(scene::LastTap::default())
-        .insert_resource(systems::UiLocale(locale))
-        .insert_resource(systems::StatusMsg::default())
-        .insert_resource(skill_ui::SkillUi::default())
-        .insert_resource(ui::OrbPreview::default())
+        .insert_resource(Game(GameState::new_game(7)))
+        .insert_resource(UiLocale(locale))
+        .init_resource::<input::Pointer>()
+        .init_resource::<act::Press>()
+        .init_resource::<board::BoardPlay>()
+        .init_resource::<scene::Walk>()
+        .init_resource::<ui::UiState>()
+        .add_message::<act::DoAct>()
         .add_systems(
             Startup,
             (
+                theme::setup_theme,
                 scene::setup,
+                lane::setup,
                 ui::setup_ui,
-                skill_ui::setup_skill_ui,
-                touch_ui::setup_touch_ui,
+                ui::spawn_labels,
             ),
         )
+        .add_systems(PreUpdate, input::read_pointer.after(InputSystems))
         .add_systems(
             Update,
             (
-                track_resize,
-                skill_ui::skill_ui_input,
-                systems::gameplay,
-                systems::sync_player,
-                systems::hud,
-                ui::sync_ui,
-                skill_ui::skill_ui_system,
-                touch_ui::touch_ui_system,
-                touch_ui::touch_input,
-                skill_ui::skill_button_input,
-            ),
+                (
+                    act::press_ui,
+                    act::carry_out,
+                    ui::scroll,
+                    scene::walk,
+                    board::play_board,
+                    ui::tick_game,
+                )
+                    .chain(),
+                (
+                    ui::build_ui,
+                    ui::show_toast,
+                    (ui::live, act::sink_pressed, board::draw_orbs),
+                )
+                    .chain(),
+                (
+                    scene::camera_rig,
+                    scene::dress_lane,
+                    scene::sync_player,
+                    scene::sync_nodes,
+                    scene::place_labels,
+                    lane::stage_hero,
+                    lane::sync_enemies,
+                    lane::sync_enemy_bars,
+                    lane::show_casts,
+                    lane::fade_effects,
+                )
+                    .chain(),
+                (
+                    actors::spawn_actor_models,
+                    actors::rig_actors,
+                    actors::hold_weapons,
+                    actors::animate_actors,
+                )
+                    .chain(),
+            )
+                .chain(),
         )
         .run();
-}
-
-fn track_resize(windows: Query<&Window>, mut layout: ResMut<UiLayout>) {
-    if let Ok(window) = windows.single() {
-        let next = Layout::from_window(window.width(), window.height());
-        if next.orientation != layout.0.orientation {
-            layout.0 = next;
-            println!(
-                "layout -> {:?}",
-                match next.orientation {
-                    Orientation::Portrait => "portrait: orb board bottom",
-                    Orientation::Landscape => "landscape: orb board side",
-                }
-            );
-        }
-    }
 }
