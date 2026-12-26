@@ -1,4 +1,5 @@
 //! Item inventory with quality/trait-ready stacks (Phase 1 minimal).
+use crate::armory::Refusal;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
@@ -24,6 +25,16 @@ impl Inventory {
             self.items.remove(id);
         }
         true
+    }
+    /// Take all of these, or none if anything is short.
+    pub fn pay(&mut self, needs: &[(&str, u32)]) -> Result<(), Refusal> {
+        if needs.iter().any(|(item, n)| self.count(item) < *n) {
+            return Err(Refusal::Material);
+        }
+        for (item, n) in needs {
+            self.take(item, *n);
+        }
+        Ok(())
     }
     pub fn total(&self) -> u32 {
         self.items.values().sum()

@@ -63,13 +63,21 @@ for (const j of jobs) {
   const url = await page.evaluate(o => shot(o), j);
   fs.writeFileSync(path.join(out, j.n + '.png'), Buffer.from(url.split(',')[1], 'base64'));
 }
-// All forged weapons on one sheet: a row for each element, a column for each kind.
-const cells = elements.flatMap((e, y) => kinds.map((k, x) => ({ p: `weapons_elem/${k}_${e}.glb`, w: 96, yaw: 60, x, y })));
-const sheet = await page.evaluate(async cells => {
-  const c = Object.assign(document.createElement('canvas'), { width: 960, height: 672 }), g = c.getContext('2d');
-  for (const o of cells) { const i = new Image(); i.src = await shot(o); await i.decode(); g.drawImage(i, o.x * 96, o.y * 96); }
-  return c.toDataURL('image/png');
-}, cells);
-fs.writeFileSync(path.join(out, 'forged.png'), Buffer.from(sheet.split(',')[1], 'base64'));
+// Sheets of 96 px pictures, one row for each entry of the outer list.
+async function sheet(name, rows) {
+  const url = await page.evaluate(async rows => {
+    const c = Object.assign(document.createElement('canvas'), { width: rows[0].length * 96, height: rows.length * 96 });
+    const g = c.getContext('2d');
+    for (const [y, row] of rows.entries()) for (const [x, o] of row.entries()) {
+      const i = new Image(); i.src = await shot({ w: 96, ...o }); await i.decode(); g.drawImage(i, x * 96, y * 96);
+    }
+    return c.toDataURL('image/png');
+  }, rows);
+  fs.writeFileSync(path.join(out, name + '.png'), Buffer.from(url.split(',')[1], 'base64'));
+}
+await sheet('forged', elements.map(e => kinds.map(k => ({ p: `weapons_elem/${k}_${e}.glb`, yaw: 60 }))));
+// Copper, iron, mithril, orichalcum; same order as Metal and Slot.
+await sheet('armor', ['#c8743f', '#8f99a5', '#9fd0ec', '#f2b030'].map(metal =>
+  ['helm', 'chest', 'pauldron', 'boots'].map(k => ({ p: `armor/${k}_fire.glb`, yaw: 25, pitch: 15, metal }))));
 await browser.close(); server.close();
 console.log(jobs.length, 'icons ->', out);

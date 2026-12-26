@@ -417,3 +417,31 @@ fn weapons_change_freely_and_the_specialty_favours_its_own() {
         (2, WeaponKind::Whip)
     );
 }
+#[test]
+fn armor_protects_in_battle_and_survives_saving() {
+    use crate::{armor::Slot, metal::Metal};
+    let mut g = GameState::new_game(7);
+    let bare = g.loadout().stats;
+    g.inventory.add("ore_copper", 99);
+    g.inventory.add("ingot", 99);
+    for s in Slot::ALL {
+        let inv = &mut g.inventory;
+        assert!(g.armory.armor.forge(inv, s, Metal::Copper).is_ok());
+    }
+    let clad = g.loadout().stats;
+    assert_eq!(
+        (clad.max_hp - bare.max_hp, clad.defense - bare.defense),
+        (40.0, 8.0)
+    );
+    assert_eq!(clad.attack, bare.attack);
+    g.start_battle();
+    let b = g.battle.as_ref().unwrap();
+    assert!(b.base_max_hp == clad.max_hp && b.base_damage_mult < 1.0);
+    let back = GameState::from_json(&g.to_json()).unwrap();
+    assert_eq!(back.armory.armor, g.armory.armor);
+    // Saves from before armour existed.
+    let mut json: serde_json::Value = serde_json::from_str(&g.to_json()).unwrap();
+    json["armory"].as_object_mut().unwrap().remove("armor");
+    let old = GameState::from_json(&json.to_string()).unwrap();
+    assert_eq!(old.armory.armor.bonus(), (0.0, 0.0));
+}

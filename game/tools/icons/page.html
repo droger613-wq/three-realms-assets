@@ -59,6 +59,12 @@ window.shot = async o => {
     const idle = f.animations.find(a => a.name === (o.pose || 'Idle'));
     if (idle) { const m = new T.AnimationMixer(g); m.clipAction(idle).play(); m.setTime(o.t ?? .4); }
   }
+  // Armour comes with an element's crest; plain metal pieces leave it out.
+  if (o.metal) { const off = []; g.traverse(m => { if (!m.isMesh) return;
+    if (m.material.name === 'wp_glow') return off.push(m);
+    const shade = { wp_met: .5, wp_sec: 1.25 }[m.material.name] ?? 1;
+    m.material = new T.MeshStandardMaterial({ color: o.metal, roughness: .5, metalness: .25, flatShading: true });
+    m.material.color.multiplyScalar(shade); }); off.forEach(m => m.removeFromParent()); }
   s.add(g); g.updateMatrixWorld(true);
   const box = new T.Box3().setFromObject(g, true), c = box.getCenter(new T.Vector3()), z = box.getSize(new T.Vector3());
   const a = (o.yaw ?? 35) * rad, e = (o.pitch ?? 28) * rad, D = 20;

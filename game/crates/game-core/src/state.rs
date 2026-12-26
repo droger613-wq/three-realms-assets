@@ -401,6 +401,7 @@ impl GameState {
         let art = self.chosen_weapon_art.as_deref().filter(|_| mastered);
         let mut stats = self.progression.stats();
         stats.attack *= self.armory.attack_mult();
+        self.armory.armor.protect(&mut stats);
         Loadout {
             skills: best_skills(&self.skills),
             weapon: make.kind,

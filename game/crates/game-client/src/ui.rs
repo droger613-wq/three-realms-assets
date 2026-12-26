@@ -22,6 +22,7 @@ pub enum Modal {
     Shop,
     Smithy,
     Forge,
+    Armor,
     Skills,
     Dungeon,
     Menu,
