@@ -48,7 +48,7 @@ const jobs = [
     ['axe', 'axe_woodcutter'], ['hammer', 'warhammer_forge'], ['shield', 'shield_oak_crest'],
     ['fist', 'gauntlet_iron'], ['whip', 'whip_leather'], ['dagger', 'dagger_scout']]
     .map(([n, f]) => icon('weapon_' + n, `weapons/${f}.glb`, { yaw: 60 })),
-  ...elements.map(e => icon('ore_' + e, `ores/ore_${e}.glb`)),
+  ...[...elements, 'copper', 'iron', 'mithril', 'orichalcum'].map(e => icon('ore_' + e, `ores/ore_${e}.glb`)),
   icon('goblin', 'catalog_d01/d01_07_goblin_war.glb', { head: .78, y: 1.22, yaw: 18, pitch: 4 }),
   icon('bat', 'catalog_d02/d02_07_bat_fiend.glb', { head: .9, y: 1.4, yaw: 18, pitch: 4 }),
   head('hero', '../characters_art/char_25_blonde_coat_hero', { head: 1.0, y: 1.55 }), head('lika', '../characters_art/char_29_lika', { head: 1.0, y: 1.55 }),

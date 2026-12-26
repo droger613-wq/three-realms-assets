@@ -127,3 +127,17 @@ fn a_few_runs_bring_enough_ore_to_forge() {
         assert!((1.0..4.5).contains(&each), "{area:?} {each}");
     }
 }
+#[test]
+fn better_metals_take_more_runs() {
+    let mut found = [0u32; 4];
+    for seed in 1..=40 {
+        let (mut run, mut rng) = start(Area::Quarry, 5, seed);
+        beginner(&mut run, &mut rng, true);
+        for m in Metal::ALL {
+            found[m as usize] += run.report.items.get(m.ore()).copied().unwrap_or(0);
+        }
+    }
+    println!("metal ore in 40 quarry runs {found:?}");
+    assert!(found.windows(2).all(|w| w[0] > w[1]), "{found:?}");
+    assert!(found[3] >= 8, "{found:?}");
+}

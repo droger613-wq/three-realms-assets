@@ -9,24 +9,26 @@ use crate::{
 };
 use bevy::prelude::*;
 use game_core::{
-    armory::{materials, Make, Weapon, FOR_SALE, SAME_ELEMENT},
+    armory::{materials, Make, Weapon, FOR_SALE},
     harvest::Area,
+    metal::{Metal, Source},
     orb::OrbColor,
     weapon::WeaponKind,
 };
 
 fn weapon_icon(make: Make) -> String {
-    match make.element {
-        Some(e) => forged_icon(make.kind, e),
+    match make.forged {
+        Some((e, _)) => forged_icon(make.kind, e),
         None => make.kind.name_key().replace('.', "_"),
     }
 }
 /// Name in the player's language; `t` looks a key up.
 pub fn name(t: impl Fn(&str) -> String, make: Make) -> String {
     let kind = t(&make.kind.name_key());
-    match make.element {
+    match make.forged {
         None => kind,
-        Some(e) => t("smithy.forged_name")
+        Some((e, m)) => t("smithy.forged_name")
+            .replace("{m}", &t(m.name_key()))
             .replace("{e}", &t(e.name_key()))
             .replace("{k}", &kind),
     }
@@ -45,11 +47,11 @@ fn title(v: &View, w: &Weapon) -> String {
 fn about(v: &View, w: &Weapon) -> String {
     let make = w.make;
     let mut s = v.t(&format!("{}.note", make.kind.name_key()));
-    if let Some(e) = make.element {
+    if let Some((e, more)) = make.boost() {
         s = format!(
             "{} +{:.0}%",
             v.t("smithy.element").replace("{}", &v.t(e.name_key())),
-            (SAME_ELEMENT - 1.0) * 100.0
+            (more - 1.0) * 100.0
         );
     }
     format!(
@@ -133,29 +135,44 @@ pub fn shop(b: &mut ChildSpawnerCommands, v: &View) {
     }
 }
 
-/// Every kind of weapon in the chosen element, never sold.
+/// Every kind of weapon in the chosen element and metal, never sold.
 pub fn forge(b: &mut ChildSpawnerCommands, v: &View) {
-    let element = OrbColor::ALL[v.ui.forge % OrbColor::COUNT];
-    b.spawn(Node {
-        justify_content: JustifyContent::SpaceBetween,
+    let element = OrbColor::ALL[v.ui.forge.0 % OrbColor::COUNT];
+    let metal = Metal::ALL[v.ui.forge.1 % Metal::ALL.len()];
+    let chip = |open: bool, act: Act| {
+        let color = if open { ROOF_ORANGE } else { PLASTER_DARK };
+        let node = Node {
+            flex_grow: 1.0,
+            flex_basis: px(0),
+            min_width: px(1),
+            flex_direction: FlexDirection::Column,
+            ..default()
+        };
+        button_bundle(act, color, node)
+    };
+    let line = || Node {
         flex_shrink: 0.0,
         ..row(4.0)
-    })
-    .with_children(|r| {
+    };
+    b.spawn(line()).with_children(|r| {
         for (i, e) in OrbColor::ALL.into_iter().enumerate() {
-            let color = if e == element {
-                ROOF_ORANGE
-            } else {
-                PLASTER_DARK
-            };
-            let node = Node {
-                flex_grow: 1.0,
-                flex_basis: px(0),
-                min_width: px(1),
-                ..default()
-            };
-            r.spawn(button_bundle(Act::ForgeTab(e), color, node))
+            r.spawn(chip(e == element, Act::ForgeTab(e, metal)))
                 .with_children(|b| icon(b, v.art, element_icon(i), 32.0));
+        }
+    });
+    b.spawn(line()).with_children(|r| {
+        for m in Metal::ALL {
+            let ink = if m == metal { Color::WHITE } else { INK };
+            r.spawn(chip(m == metal, Act::ForgeTab(element, m)))
+                .with_children(|b| {
+                    icon(b, v.art, m.ore(), 30.0);
+                    // Names may be wider than the padded button on small phones.
+                    b.spawn(text_bundle(v.t(m.name_key()), 13.0, ink))
+                        .insert(TextLayout {
+                            linebreak: LineBreak::NoWrap,
+                            ..default()
+                        });
+                });
         }
     });
     let found = Area::ALL.iter().find(|a| a.elements().contains(&element));
@@ -163,10 +180,12 @@ pub fn forge(b: &mut ChildSpawnerCommands, v: &View) {
     let note = v
         .t("smithy.forge.note")
         .replace("{ore}", &v.t(&format!("item.{}", element.ore())))
-        .replace("{place}", &place);
+        .replace("{place}", &place)
+        .replace("{metal}", &v.t(&format!("item.{}", metal.ore())))
+        .replace("{chance}", &metal.chance(Source::Rock).to_string());
     text(b, note, 14.0, INK_SOFT);
     for kind in WeaponKind::ALL {
-        let make = Make::forged(kind, element);
+        let make = Make::forged(kind, element, metal);
         if let Some(w) = v.g.armory.weapon(make) {
             if make == v.g.armory.in_hand {
                 entry(b, v, &weapon_icon(make), title(v, w), about(v, w), |r| {
@@ -178,16 +197,20 @@ pub fn forge(b: &mut ChildSpawnerCommands, v: &View) {
             continue;
         }
         let new = Weapon { make, plus: 0 };
-        let needs = materials(kind, element);
+        let needs = materials(kind, element, metal);
         let ready = needs.iter().all(|(i, n)| v.g.inventory.count(i) >= *n);
-        let needs = needs.map(|(i, n)| need(v, i, n)).join("　");
+        // Break lines between materials, never inside one.
+        let per_line = if v.w < 420.0 { 1 } else { 2 };
+        let needs = needs.map(|(i, n)| need(v, i, n));
+        let needs: Vec<_> = needs.chunks(per_line).map(|c| c.join("　")).collect();
+        let needs = needs.join("\n");
         let note = format!("{}\n{needs}", about(v, &new));
         entry(b, v, &weapon_icon(make), title(v, &new), note, |p| {
             if ready {
                 button(
                     p,
                     &v.t("smithy.make"),
-                    Act::Forge(kind, element),
+                    Act::Forge(kind, element, metal),
                     ROOF_ORANGE,
                 );
             } else {

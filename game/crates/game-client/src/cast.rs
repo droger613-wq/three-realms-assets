@@ -209,9 +209,9 @@ pub fn weapon(make: Make) -> String {
         WeaponKind::Shield => ("models/weapons/shield_oak_crest.glb", "shield"),
         WeaponKind::Dagger => ("models/weapons/dagger_scout.glb", "dagger"),
     };
-    match make.element {
+    match make.forged {
         None => plain.into(),
-        Some(e) => format!("models/weapons_elem/{forged}_{}.glb", e.id()),
+        Some((e, _)) => format!("models/weapons_elem/{forged}_{}.glb", e.id()),
     }
 }
 
@@ -235,7 +235,7 @@ pub const KEEPERS: [(&str, &str); 4] = [
 #[cfg(test)]
 mod tests {
     use super::*;
-    use game_core::orb::OrbColor;
+    use game_core::{metal::Metal, orb::OrbColor};
 
     #[test]
     fn every_model_exists() {
@@ -257,9 +257,10 @@ mod tests {
         let mut weapons = vec![];
         for kind in WeaponKind::ALL {
             weapons.push(weapon(Make::plain(kind)));
-            weapons.extend(OrbColor::ALL.map(|e| weapon(Make::forged(kind, e))));
+            weapons.extend(OrbColor::ALL.map(|e| weapon(Make::forged(kind, e, Metal::Iron))));
         }
         weapons.extend(OrbColor::ALL.map(|e| format!("models/ores/{}.glb", e.ore())));
+        weapons.extend(Metal::ALL.map(|m| format!("models/ores/{}.glb", m.ore())));
         for m in all.into_iter().map(String::from).chain(weapons) {
             let file = format!("{}/../../../{m}", env!("CARGO_MANIFEST_DIR"));
             assert!(std::path::Path::new(&file).exists(), "{m}");

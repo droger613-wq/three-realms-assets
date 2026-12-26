@@ -491,8 +491,8 @@ pub fn show_strikes(
             let hero = FIELD + Vec3::new(run.x, 0.55, run.z);
             flash(
                 &art.arc,
-                match run.element {
-                    Some(e) => art.glow[e as usize].clone(),
+                match run.boost {
+                    Some((e, _)) => art.glow[e as usize].clone(),
                     None => art.slash.clone(),
                 },
                 hero,

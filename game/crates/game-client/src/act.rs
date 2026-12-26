@@ -13,6 +13,7 @@ use bevy::{
 use game_core::{
     armory::{self, Make},
     harvest::Area,
+    metal::Metal,
     orb::OrbColor,
     rune::ReleaseMode,
     state::{GameState, Visit},
@@ -46,9 +47,9 @@ pub enum Act {
     ChooseWeapon(String),
     UpgradeMartial(String),
     BuyWeapon(WeaponKind),
-    /// Show what can be forged with this element.
-    ForgeTab(OrbColor),
-    Forge(WeaponKind, OrbColor),
+    /// Show what can be forged with this element and metal.
+    ForgeTab(OrbColor, Metal),
+    Forge(WeaponKind, OrbColor, Metal),
     Equip(Make),
     Strengthen(Make),
     Merge(String, String),
@@ -265,9 +266,9 @@ fn run(g: &mut GameState, ui: &mut UiState, loc: &UiLocale, act: &Act) -> Option
                 Err(why) => t(weapon_refusal(why)),
             });
         }
-        Act::ForgeTab(element) => ui.show_forge(*element),
-        Act::Forge(kind, element) => {
-            let forged = g.armory.forge(&mut g.inventory, *kind, *element);
+        Act::ForgeTab(element, metal) => ui.show_forge(*element, *metal),
+        Act::Forge(kind, element, metal) => {
+            let forged = g.armory.forge(&mut g.inventory, *kind, *element, *metal);
             return Some(match forged {
                 Ok(()) => format!("{} {}", t("ui.forged"), smithy::name(&t, g.armory.in_hand)),
                 Err(why) => t(weapon_refusal(why)),

@@ -12,7 +12,7 @@ use crate::{
     Game, UiLocale,
 };
 use bevy::{prelude::*, ui::UiGlobalTransform};
-use game_core::{harvest, level::exp_for_next, orb::OrbColor, state::GameState};
+use game_core::{harvest, level::exp_for_next, metal::Metal, orb::OrbColor, state::GameState};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Modal {
@@ -40,8 +40,8 @@ pub struct UiState {
     pub modal: Modal,
     pub tab: usize,
     pub tree: usize,
-    /// Element whose weapons the forge shows, as an index.
-    pub forge: usize,
+    /// Element and metal whose weapons the forge shows, as indices.
+    pub forge: (usize, usize),
     /// Name and level of the saved game, for the title screen.
     pub saved: Option<(String, u32)>,
     /// How far the settlement is dragged on wide screens: 0 = back rows, 1 = front.
@@ -73,8 +73,8 @@ impl UiState {
         self.tree = i;
         self.scroll = 0.0;
     }
-    pub fn show_forge(&mut self, e: OrbColor) {
-        self.forge = e as usize;
+    pub fn show_forge(&mut self, e: OrbColor, m: Metal) {
+        self.forge = (e as usize, m as usize);
         self.scroll = 0.0;
     }
     pub fn toast(&mut self, message: String) {

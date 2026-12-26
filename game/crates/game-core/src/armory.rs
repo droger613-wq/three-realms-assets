@@ -2,7 +2,7 @@
 //! Any owned weapon may be used at any time; the weapon art specialized in
 //! only adds its level while a matching weapon is in hand. Weapons with an
 //! element are never sold: they are forged from what the settlement makes.
-use crate::{inventory::Inventory, orb::OrbColor, weapon::WeaponKind};
+use crate::{inventory::Inventory, metal::Metal, orb::OrbColor, weapon::WeaponKind};
 use serde::{Deserialize, Serialize};
 
 /// Weapons on sale with their price in gold.
@@ -27,15 +27,11 @@ pub const STRENGTHEN: [(u32, &str, u32); 5] = [
 ];
 /// Attack gained per strengthening.
 const PLUS_ATTACK: f32 = 0.08;
-/// Attack of a forged weapon compared with the one on sale.
-pub const FORGED_ATTACK: f32 = 1.2;
-/// Strength of skills that share the element of the weapon in hand.
-pub const SAME_ELEMENT: f32 = 1.3;
 
-/// What forging takes: metal by weapon, ore of the element from harvest runs,
-/// and something the settlement makes.
-pub fn materials(kind: WeaponKind, element: OrbColor) -> [(&'static str, u32); 3] {
-    let ingots = match kind {
+/// What forging takes: ore of the metal, more for heavier weapons; ore of the
+/// element; and ingots and goods from the settlement.
+pub fn materials(kind: WeaponKind, element: OrbColor, metal: Metal) -> [(&'static str, u32); 4] {
+    let weight = match kind {
         WeaponKind::Fist | WeaponKind::Dagger => 2,
         WeaponKind::Bow | WeaponKind::Staff | WeaponKind::Whip | WeaponKind::Shield => 3,
         WeaponKind::Sword | WeaponKind::Spear => 4,
@@ -50,27 +46,33 @@ pub fn materials(kind: WeaponKind, element: OrbColor) -> [(&'static str, u32); 3
         OrbColor::Dark => ("meat", 10),
         OrbColor::Wind => ("pumpkin", 8),
     };
-    [("ingot", ingots), (element.ore(), 5), goods]
+    [
+        (metal.ore(), weight),
+        (element.ore(), 5),
+        ("ingot", 2),
+        goods,
+    ]
 }
 
-/// Which weapon: its kind, and its element if it was forged.
+/// Which weapon: its kind, and what it was forged from unless it was bought.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Make {
     pub kind: WeaponKind,
-    pub element: Option<OrbColor>,
+    pub forged: Option<(OrbColor, Metal)>,
 }
 impl Make {
     pub const fn plain(kind: WeaponKind) -> Self {
+        Self { kind, forged: None }
+    }
+    pub const fn forged(kind: WeaponKind, element: OrbColor, metal: Metal) -> Self {
         Self {
             kind,
-            element: None,
+            forged: Some((element, metal)),
         }
     }
-    pub const fn forged(kind: WeaponKind, element: OrbColor) -> Self {
-        Self {
-            kind,
-            element: Some(element),
-        }
+    /// Element whose skills it strengthens, and how much.
+    pub fn boost(self) -> Option<(OrbColor, f32)> {
+        self.forged.map(|(e, m)| (e, m.skill()))
     }
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -82,7 +84,7 @@ pub struct Weapon {
 impl Weapon {
     /// Attack multiplier over a plain weapon of the same kind.
     fn mult(&self) -> f32 {
-        let forged = self.make.element.map_or(1.0, |_| FORGED_ATTACK);
+        let forged = self.make.forged.map_or(1.0, |(_, m)| m.attack());
         forged * (1.0 + PLUS_ATTACK * self.plus as f32)
     }
     pub fn attack(&self) -> f32 {
@@ -167,12 +169,13 @@ impl Armory {
         inv: &mut Inventory,
         kind: WeaponKind,
         element: OrbColor,
+        metal: Metal,
     ) -> Result<(), Refusal> {
-        let make = Make::forged(kind, element);
+        let make = Make::forged(kind, element, metal);
         if self.weapon(make).is_some() {
             return Err(Refusal::Impossible);
         }
-        let needs = materials(kind, element);
+        let needs = materials(kind, element, metal);
         if needs.iter().any(|(item, n)| inv.count(item) < *n) {
             return Err(Refusal::Material);
         }
@@ -238,26 +241,36 @@ mod tests {
     fn forging_uses_goods_and_no_gold() {
         let (mut a, mut inv) = (Armory::default(), Inventory::default());
         let (sword, dark) = (WeaponKind::Sword, OrbColor::Dark);
-        inv.add("ingot", 9);
-        inv.add("meat", 21);
-        assert_eq!(a.forge(&mut inv, sword, dark), Err(Refusal::Material));
-        assert_eq!(inv.total(), 30, "nothing is lost");
-        inv.add("ore_dark", 10);
-        assert_eq!(a.forge(&mut inv, sword, dark), Ok(()));
-        assert_eq!((inv.count("ingot"), inv.count("ore_dark")), (5, 5));
-        assert_eq!(a.in_hand, Make::forged(sword, dark));
+        for (item, n) in [("ore_iron", 9), ("ore_dark", 11), ("ingot", 4)] {
+            inv.add(item, n);
+        }
+        let iron = Metal::Iron;
+        let before = inv.total();
+        assert_eq!(a.forge(&mut inv, sword, dark, iron), Err(Refusal::Material));
+        assert_eq!(inv.total(), before, "nothing is lost");
+        inv.add("meat", 20);
+        assert_eq!(a.forge(&mut inv, sword, dark, iron), Ok(()));
+        assert_eq!((inv.count("ore_iron"), inv.count("ore_dark")), (5, 6));
+        assert_eq!(a.in_hand, Make::forged(sword, dark, iron));
         assert!(a.weapon(SWORD).is_some(), "the plain sword is kept");
-        assert_eq!(a.attack_mult(), FORGED_ATTACK);
-        assert_eq!(a.forge(&mut inv, sword, dark), Err(Refusal::Impossible));
-        assert_eq!(a.forge(&mut inv, WeaponKind::Axe, dark), Ok(()));
+        assert_eq!(a.attack_mult(), iron.attack());
+        let again = a.forge(&mut inv, sword, dark, iron);
+        assert_eq!(again, Err(Refusal::Impossible));
+        // The same weapon in a better metal is another, stronger weapon.
+        inv.add("ore_mithril", 4);
+        assert_eq!(a.forge(&mut inv, sword, dark, Metal::Mithril), Ok(()));
+        assert_eq!((a.owned.len(), a.attack_mult()), (3, 1.35));
+        assert_eq!(a.in_hand.boost(), Some((dark, 1.45)));
     }
     #[test]
     fn everything_forging_needs_can_be_found() {
         use crate::{harvest::Area, shop::GOODS};
         for e in OrbColor::ALL {
             assert!(Area::ALL.iter().any(|a| a.elements().contains(&e)));
-            for (item, _) in materials(WeaponKind::Sword, e) {
-                assert!(GOODS.iter().any(|g| g.0 == item), "{item}");
+            for m in Metal::ALL {
+                for (item, _) in materials(WeaponKind::Sword, e, m) {
+                    assert!(GOODS.iter().any(|g| g.0 == item), "{item}");
+                }
             }
         }
     }

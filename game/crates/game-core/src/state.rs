@@ -404,7 +404,7 @@ impl GameState {
         Loadout {
             skills: best_skills(&self.skills),
             weapon: make.kind,
-            element: make.element,
+            boost: make.boost(),
             weapon_level: self.skill_level("body_art") + art.map_or(0, |a| self.skill_level(a)),
             stats,
             rested: self.rested,

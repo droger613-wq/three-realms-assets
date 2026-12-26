@@ -9,6 +9,7 @@ pub mod gather;
 pub mod harvest;
 pub mod inventory;
 pub mod level;
+pub mod metal;
 pub mod orb;
 pub mod quest;
 pub mod rng;
