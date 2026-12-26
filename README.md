@@ -163,7 +163,7 @@ bash web/build_wasm.sh     # 打包 WASM 試玩版到 web/dist
 
 ## 素材與授權致謝
 
-- 遊戲內 3D 模型（`models/`，158 個 GLB：角色、建築、怪物、地牢、道具）以
+- 遊戲內 3D 模型（`models/`，398 個 GLB：含角色圖鑑 240 隻精簡 3 動畫角色 `catalog_a01..f04/`、立繪角色、建築、怪物、地牢、道具）以
   Headless Blender 腳本自產（`scripts/`，`.blend` 範例在 `blend/`），
   骨架與畫風參考 [KayKit](https://github.com/KayKit-Game-Assets)（CC0）。
 - 外部素材包（KayKit、Quaternius、Kenney 等）僅作參考與備援，
@@ -175,11 +175,11 @@ bash web/build_wasm.sh     # 打包 WASM 試玩版到 web/dist
 
 ```text
 ├── game/        # 遊戲程式（Rust workspace：core / content / client + web 打包）
-├── models/      # 自產 GLB 模型（characters / characters_art / buildings_art / monsters / dungeon / props）
+├── models/      # 自產 GLB 模型（catalog_a01..f04 / characters / characters_art / buildings_art / monsters / dungeon / props）
 ├── blend/       # Blender 範例檔（貼圖內嵌，Blender 4.0+ 直接開啟）
 ├── scripts/     # Headless Blender 建模與驗證腳本
 ├── portraits/   # 厚塗對話立繪
-├── previews/    # 展示圖（含 23/24 全 54 位人物縮圖總覽）
+├── previews/    # 展示圖（含 23/24 全 54 位人物縮圖總覽與 catalog A01–F04 共 24 張縮圖表）
 ├── icons/ sprites/ textures/
 └── .github/workflows/pages.yml   # 試玩版自動部署
 ```
