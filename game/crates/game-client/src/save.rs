@@ -6,10 +6,16 @@ use crate::{
     Game, UiLocale,
 };
 use bevy::prelude::*;
-use game_core::{save::SaveData, state::GameState};
+use game_core::{
+    save::{Problem, SaveData},
+    state::GameState,
+};
 
 #[cfg(target_arch = "wasm32")]
 const KEY: &str = "three-realms-save";
+/// Copy of a save this version could not use whole.
+#[cfg(target_arch = "wasm32")]
+const KEPT: &str = "three-realms-save-kept";
 const EVERY: f32 = 5.0;
 
 pub fn store(g: &GameState) -> bool {
@@ -19,8 +25,16 @@ pub fn store(g: &GameState) -> bool {
     save.state = Some(g.clone());
     write(&save.to_json())
 }
-pub fn load() -> Option<GameState> {
-    SaveData::from_json(&read()?).ok()?.resume(now())
+/// The saved game, if there is one. Whatever does not fit this version is
+/// copied aside first, because the next save replaces it.
+pub fn load() -> Option<Result<GameState, Problem>> {
+    let text = read()?;
+    let data = SaveData::from_json(&text);
+    if !data.as_ref().is_ok_and(|d| !d.mended) {
+        keep(&text);
+    }
+    let game = data.and_then(|d| d.resume(now()).ok_or(Problem::Unreadable));
+    Some(game)
 }
 
 pub fn autosave(
@@ -69,12 +83,22 @@ fn write(text: &str) -> bool {
     storage().is_some_and(|s| s.set_item(KEY, text).is_ok())
 }
 #[cfg(target_arch = "wasm32")]
+fn keep(text: &str) {
+    if let Some(s) = storage() {
+        let _ = s.set_item(KEPT, text);
+    }
+}
+#[cfg(target_arch = "wasm32")]
 fn read() -> Option<String> {
     storage()?.get_item(KEY).ok().flatten()
 }
 #[cfg(not(target_arch = "wasm32"))]
 fn write(text: &str) -> bool {
     std::fs::write("save.json", text).is_ok()
+}
+#[cfg(not(target_arch = "wasm32"))]
+fn keep(text: &str) {
+    let _ = std::fs::write("save.kept.json", text);
 }
 #[cfg(not(target_arch = "wasm32"))]
 fn read() -> Option<String> {
