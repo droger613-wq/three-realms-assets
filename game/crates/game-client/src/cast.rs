@@ -23,6 +23,7 @@ const fn look(model: &'static str, size: f32, tall: f32, walk: Option<Clip>) -> 
         lift: 0.0,
     }
 }
+pub const HERO: &str = "models/characters_art/char_25_blonde_coat_hero.glb";
 const MARCH: Option<Clip> = Some(Clip::March);
 const WADDLE: Option<Clip> = Some(Clip::Waddle);
 

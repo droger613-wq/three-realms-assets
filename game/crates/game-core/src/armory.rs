@@ -2,7 +2,7 @@
 //! Any owned weapon may be used at any time; the weapon art specialized in
 //! only adds its level while a matching weapon is in hand. Weapons with an
 //! element are never sold: they are forged from what the settlement makes.
-use crate::{inventory::Inventory, metal::Metal, orb::OrbColor, weapon::WeaponKind};
+use crate::{armor::Armor, inventory::Inventory, metal::Metal, orb::OrbColor, weapon::WeaponKind};
 use serde::{Deserialize, Serialize};
 
 /// Weapons on sale with their price in gold.
@@ -95,6 +95,8 @@ impl Weapon {
 pub struct Armory {
     pub owned: Vec<Weapon>,
     pub in_hand: Make,
+    #[serde(default)]
+    pub armor: Armor,
 }
 impl Default for Armory {
     fn default() -> Self {
@@ -102,6 +104,7 @@ impl Default for Armory {
         Self {
             owned: vec![Weapon { make, plus: 0 }],
             in_hand: make,
+            armor: Armor::default(),
         }
     }
 }
@@ -175,13 +178,7 @@ impl Armory {
         if self.weapon(make).is_some() {
             return Err(Refusal::Impossible);
         }
-        let needs = materials(kind, element, metal);
-        if needs.iter().any(|(item, n)| inv.count(item) < *n) {
-            return Err(Refusal::Material);
-        }
-        for (item, n) in needs {
-            inv.take(item, n);
-        }
+        inv.pay(&materials(kind, element, metal))?;
         self.receive(make);
         Ok(())
     }

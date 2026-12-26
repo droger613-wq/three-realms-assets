@@ -121,7 +121,7 @@ pub fn open(root: &mut ChildSpawnerCommands, v: &View) {
     match v.ui.modal {
         Modal::None => {}
         Modal::Guild => guild(root, v),
-        Modal::Shop | Modal::Smithy | Modal::Forge => shop(root, v),
+        Modal::Shop | Modal::Smithy | Modal::Forge | Modal::Armor => shop(root, v),
         Modal::Skills => skills(root, v),
         Modal::Dungeon => gate(root, v),
         Modal::Harvest => modes::harvest_gate(root, v),
@@ -191,14 +191,16 @@ fn shop(root: &mut ChildSpawnerCommands, v: &View) {
     sheet(root, v, &v.t("ui.nav.shop"), true, |p| {
         let tab = |key, m| (key, Act::Open(m), now == m);
         let list = [
-            tab("building.shop", Modal::Shop),
-            tab("smithy.shop", Modal::Smithy),
-            tab("smithy.forge", Modal::Forge),
+            tab("smithy.tab.goods", Modal::Shop),
+            tab("smithy.tab.weapons", Modal::Smithy),
+            tab("smithy.tab.forge", Modal::Forge),
+            tab("smithy.tab.armor", Modal::Armor),
         ];
         tabs(p, v, &list);
         body(p, |b| match now {
             Modal::Smithy => smithy::shop(b, v),
             Modal::Forge => smithy::forge(b, v),
+            Modal::Armor => smithy::armor(b, v),
             _ => goods(b, v),
         });
     });

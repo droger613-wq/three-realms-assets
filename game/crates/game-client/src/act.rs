@@ -11,6 +11,7 @@ use bevy::{
     ui::{CalculatedClip, ComputedStackIndex, UiGlobalTransform},
 };
 use game_core::{
+    armor::Slot,
     armory::{self, Make},
     harvest::Area,
     metal::Metal,
@@ -50,6 +51,7 @@ pub enum Act {
     /// Show what can be forged with this element and metal.
     ForgeTab(OrbColor, Metal),
     Forge(WeaponKind, OrbColor, Metal),
+    ForgeArmor(Slot, Metal),
     Equip(Make),
     Strengthen(Make),
     Merge(String, String),
@@ -271,6 +273,17 @@ fn run(g: &mut GameState, ui: &mut UiState, loc: &UiLocale, act: &Act) -> Option
             let forged = g.armory.forge(&mut g.inventory, *kind, *element, *metal);
             return Some(match forged {
                 Ok(()) => format!("{} {}", t("ui.forged"), smithy::name(&t, g.armory.in_hand)),
+                Err(why) => t(weapon_refusal(why)),
+            });
+        }
+        Act::ForgeArmor(slot, metal) => {
+            let forged = g.armory.armor.forge(&mut g.inventory, *slot, *metal);
+            return Some(match forged {
+                Ok(()) => format!(
+                    "{} {}",
+                    t("ui.forged"),
+                    smithy::armor_name(&t, *slot, *metal)
+                ),
                 Err(why) => t(weapon_refusal(why)),
             });
         }

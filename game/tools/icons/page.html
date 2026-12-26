@@ -56,9 +56,16 @@ window.shot = async o => {
   if (o.rune) g = rune(o.rune);
   else {
     const f = await new GLTFLoader().loadAsync('/models/' + o.p); g = f.scene;
+    if (o.pair) { // the same thing for the other side
+      const other = (await new GLTFLoader().loadAsync('/models/' + o.pair)).scene, both = new T.Group();
+      g.position.x = o.gap; other.position.x = -o.gap; both.add(g, other); g = both; }
     const idle = f.animations.find(a => a.name === (o.pose || 'Idle'));
     if (idle) { const m = new T.AnimationMixer(g); m.clipAction(idle).play(); m.setTime(o.t ?? .4); }
   }
+  // Armour models are plain grey, to be tinted for each metal (as in wear.rs).
+  if (o.metal) g.traverse(m => { if (!m.isMesh) return; const part = m.material.name;
+    m.material = new T.MeshStandardMaterial({ color: part === 'wa_leather' ? 0x5c402e : o.metal, roughness: .5, metalness: .25, flatShading: true });
+    if (part === 'wa_trim') m.material.color.multiplyScalar(.6); });
   s.add(g); g.updateMatrixWorld(true);
   const box = new T.Box3().setFromObject(g, true), c = box.getCenter(new T.Vector3()), z = box.getSize(new T.Vector3());
   const a = (o.yaw ?? 35) * rad, e = (o.pitch ?? 28) * rad, D = 20;

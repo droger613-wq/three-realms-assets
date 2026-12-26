@@ -19,6 +19,7 @@ mod sound;
 mod theme;
 mod town_view;
 mod ui;
+mod wear;
 
 use bevy::{input::InputSystems, prelude::*};
 use game_core::state::GameState;
@@ -73,6 +74,7 @@ fn main() {
                 theme::setup_theme,
                 scene::setup,
                 lane::setup,
+                wear::setup,
                 harvest_view::setup,
                 town_view::setup,
                 ui::setup_ui,
@@ -139,6 +141,7 @@ fn main() {
                     actors::spawn_actor_models,
                     actors::rig_actors,
                     actors::hold_weapons,
+                    wear::dress_hero,
                     actors::animate_actors,
                 )
                     .chain(),

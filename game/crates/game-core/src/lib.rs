@@ -1,5 +1,6 @@
 //! Pure simulation logic. No rendering, no Bevy, no IO.
 //! Dependency rule: game-client -> game-content -> game-core (one way).
+pub mod armor;
 pub mod armory;
 pub mod battle;
 pub mod dialogue;

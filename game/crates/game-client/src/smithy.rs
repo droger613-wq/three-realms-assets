@@ -1,5 +1,5 @@
-//! The two smithy tabs of the shop sheet: weapons bought with gold, and
-//! elemental weapons forged from what the settlement and the harvest bring in.
+//! The smithy tabs of the shop sheet: weapons bought with gold, and elemental
+//! weapons and armour forged from what settlement and harvest bring in.
 use crate::{
     act::Act,
     board::element_icon,
@@ -9,6 +9,7 @@ use crate::{
 };
 use bevy::prelude::*;
 use game_core::{
+    armor::Slot,
     armory::{materials, Make, Weapon, FOR_SALE},
     harvest::Area,
     metal::{Metal, Source},
@@ -135,31 +136,25 @@ pub fn shop(b: &mut ChildSpawnerCommands, v: &View) {
     }
 }
 
-/// Every kind of weapon in the chosen element and metal, never sold.
-pub fn forge(b: &mut ChildSpawnerCommands, v: &View) {
-    let element = OrbColor::ALL[v.ui.forge.0 % OrbColor::COUNT];
-    let metal = Metal::ALL[v.ui.forge.1 % Metal::ALL.len()];
-    let chip = |open: bool, act: Act| {
-        let color = if open { ROOF_ORANGE } else { PLASTER_DARK };
-        let node = Node {
-            flex_grow: 1.0,
-            flex_basis: px(0),
-            min_width: px(1),
-            flex_direction: FlexDirection::Column,
-            ..default()
-        };
-        button_bundle(act, color, node)
+/// One of a row of choices that share the width.
+fn chip(open: bool, act: Act) -> impl Bundle {
+    let color = if open { ROOF_ORANGE } else { PLASTER_DARK };
+    let node = Node {
+        flex_grow: 1.0,
+        flex_basis: px(0),
+        min_width: px(1),
+        flex_direction: FlexDirection::Column,
+        ..default()
     };
-    let line = || Node {
+    button_bundle(act, color, node)
+}
+fn line() -> Node {
+    Node {
         flex_shrink: 0.0,
         ..row(4.0)
-    };
-    b.spawn(line()).with_children(|r| {
-        for (i, e) in OrbColor::ALL.into_iter().enumerate() {
-            r.spawn(chip(e == element, Act::ForgeTab(e, metal)))
-                .with_children(|b| icon(b, v.art, element_icon(i), 32.0));
-        }
-    });
+    }
+}
+fn metals(b: &mut ChildSpawnerCommands, v: &View, element: OrbColor, metal: Metal) {
     b.spawn(line()).with_children(|r| {
         for m in Metal::ALL {
             let ink = if m == metal { Color::WHITE } else { INK };
@@ -175,6 +170,34 @@ pub fn forge(b: &mut ChildSpawnerCommands, v: &View) {
                 });
         }
     });
+}
+fn chosen(v: &View) -> (OrbColor, Metal) {
+    let (e, m) = v.ui.forge;
+    (
+        OrbColor::ALL[e % OrbColor::COUNT],
+        Metal::ALL[m % Metal::ALL.len()],
+    )
+}
+/// Every material with what is owned and needed, and whether it is enough.
+fn needs(v: &View, list: &[(&str, u32)]) -> (String, bool) {
+    // Break lines between materials, never inside one.
+    let per_line = if v.w < 420.0 { 1 } else { 2 };
+    let words: Vec<_> = list.iter().map(|(i, n)| need(v, i, *n)).collect();
+    let lines: Vec<_> = words.chunks(per_line).map(|c| c.join("　")).collect();
+    let enough = list.iter().all(|(i, n)| v.g.inventory.count(i) >= *n);
+    (lines.join("\n"), enough)
+}
+
+/// Every kind of weapon in the chosen element and metal, never sold.
+pub fn forge(b: &mut ChildSpawnerCommands, v: &View) {
+    let (element, metal) = chosen(v);
+    b.spawn(line()).with_children(|r| {
+        for (i, e) in OrbColor::ALL.into_iter().enumerate() {
+            r.spawn(chip(e == element, Act::ForgeTab(e, metal)))
+                .with_children(|b| icon(b, v.art, element_icon(i), 32.0));
+        }
+    });
+    metals(b, v, element, metal);
     let found = Area::ALL.iter().find(|a| a.elements().contains(&element));
     let place = found.map_or(String::new(), |a| v.t(&format!("area.{}", a.id())));
     let note = v
@@ -197,13 +220,7 @@ pub fn forge(b: &mut ChildSpawnerCommands, v: &View) {
             continue;
         }
         let new = Weapon { make, plus: 0 };
-        let needs = materials(kind, element, metal);
-        let ready = needs.iter().all(|(i, n)| v.g.inventory.count(i) >= *n);
-        // Break lines between materials, never inside one.
-        let per_line = if v.w < 420.0 { 1 } else { 2 };
-        let needs = needs.map(|(i, n)| need(v, i, n));
-        let needs: Vec<_> = needs.chunks(per_line).map(|c| c.join("　")).collect();
-        let needs = needs.join("\n");
+        let (needs, ready) = needs(v, &materials(kind, element, metal));
         let note = format!("{}\n{needs}", about(v, &new));
         entry(b, v, &weapon_icon(make), title(v, &new), note, |p| {
             if ready {
@@ -215,6 +232,54 @@ pub fn forge(b: &mut ChildSpawnerCommands, v: &View) {
                 );
             } else {
                 disabled(p, &v.t("ui.not_enough"));
+            }
+        });
+    }
+}
+
+pub fn armor_name(t: impl Fn(&str) -> String, slot: Slot, metal: Metal) -> String {
+    format!("{}{}", t(metal.name_key()), t(slot.name_key()))
+}
+/// The four pieces of armour in the chosen metal, next to what is worn.
+pub fn armor(b: &mut ChildSpawnerCommands, v: &View) {
+    let armor = &v.g.armory.armor;
+    let (element, metal) = chosen(v);
+    let numbers = |(hp, defense): (f32, f32)| {
+        let (life, guard) = (v.t("armor.hp"), v.t("armor.defense"));
+        format!("{life} +{hp:.0}　{guard} +{defense:.0}")
+    };
+    metals(b, v, element, metal);
+    text(b, v.t("armor.note"), 14.0, INK_SOFT);
+    heading(
+        b,
+        format!("{}　{}", v.t("armor.total"), numbers(armor.bonus())),
+    );
+    for slot in Slot::ALL {
+        let worn = armor.worn(slot);
+        let mut note = numbers(slot.bonus(metal));
+        let better = armor.improves(slot, metal);
+        let (needs, ready) = needs(v, &slot.materials(metal));
+        if better {
+            if let Some(old) = worn {
+                let now = numbers(slot.bonus(old));
+                note += &format!("\n{}{}　{now}", v.t("armor.now"), v.t(old.name_key()));
+            }
+            note += &format!("\n{needs}");
+        }
+        let title = armor_name(|k| v.t(k), slot, metal);
+        entry(b, v, &armor_icon(slot, metal), title, note, |p| {
+            if better && ready {
+                let act = Act::ForgeArmor(slot, metal);
+                button(p, &v.t("smithy.make"), act, ROOF_ORANGE);
+            } else {
+                disabled(
+                    p,
+                    &v.t(match (better, worn == Some(metal)) {
+                        (true, _) => "ui.not_enough",
+                        (_, true) => "armor.wearing",
+                        _ => "armor.have_better",
+                    }),
+                );
             }
         });
     }

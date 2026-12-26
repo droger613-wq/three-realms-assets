@@ -79,6 +79,10 @@ impl Actor {
         self.once = Some(clip);
         self.playing = None;
     }
+    /// The model is there, with its bones.
+    pub fn ready(&self) -> bool {
+        self.hand.is_some()
+    }
     pub fn busy(&self) -> bool {
         self.once.is_some()
     }
