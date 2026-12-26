@@ -503,14 +503,14 @@ pub fn camera_rig(
             Vec2::ZERO,
         )
     } else {
-        // Fit 13 world units of lane into the part of the screen above/beside the board.
+        // Fit 14 world units of lane into the part of the screen above/beside the board.
         let field = ui.field(w.width(), w.height());
         let share = field.width() / w.width();
-        let distance = 13.0 / (2.0 * half * aspect * share);
+        let distance = 14.0 / (2.0 * half * aspect * share);
         let c = field.center();
         let ndc = Vec2::new(c.x / w.width() * 2.0 - 1.0, 1.0 - c.y / w.height() * 2.0);
         look(
-            Vec3::new(LANE_X + 4.3, 1.5, 0.0),
+            Vec3::new(LANE_X + 3.8, 1.5, 0.0),
             Vec3::new(0.0, 0.5, 1.0).normalize(),
             distance,
             ndc,

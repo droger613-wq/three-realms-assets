@@ -127,7 +127,12 @@ impl Dungeon {
         let mut out = vec![];
         for room in self.rooms.iter().filter(|r| !side(r)) {
             out.push(room);
-            out.extend(self.rooms.iter().filter(side).filter(|s| room.links.contains(&s.id)));
+            out.extend(
+                self.rooms
+                    .iter()
+                    .filter(side)
+                    .filter(|s| room.links.contains(&s.id)),
+            );
         }
         out
     }

@@ -34,12 +34,13 @@ impl Geometry {
                 field: Rect::new(0.0, 64.0, w, origin.y - 62.0),
             }
         } else {
-            let cell = ((h - 170.0) / Self::ROWS)
+            // Charge bars need 66 above the board, the mode buttons 66 below.
+            let cell = ((h - 132.0) / Self::ROWS)
                 .min(w * 0.42 / Self::COLS)
                 .min(96.0);
             let origin = Vec2::new(
                 w - 30.0 - cell * Self::COLS,
-                (h - cell * Self::ROWS) / 2.0 - 2.0,
+                66.0 + (h - 132.0 - cell * Self::ROWS) / 2.0,
             );
             Self {
                 origin,
@@ -307,6 +308,28 @@ pub fn draw_orbs(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn board_fits_phones_tablets_and_desktops() {
+        for (w, h) in [
+            (360., 640.),
+            (411., 700.),
+            (844., 390.),
+            (667., 375.),
+            (1024., 768.),
+            (1920., 1080.),
+        ] {
+            let g = Geometry::new(w, h);
+            let end = g.origin + Vec2::new(Geometry::COLS, Geometry::ROWS) * g.cell;
+            assert!(g.cell >= 40.0, "{w}x{h}: orbs too small to touch");
+            assert!(g.origin.x >= 10.0 && end.x + 10.0 <= w, "{w}x{h}");
+            assert!(g.origin.y >= 66.0 && end.y + 66.0 <= h, "{w}x{h}");
+            assert!(
+                g.field.height() > 120.0 && g.field.width() > 250.0,
+                "{w}x{h}"
+            );
+        }
+    }
     #[test]
     fn board_fits_phones_and_desktops() {
         for (w, h) in [

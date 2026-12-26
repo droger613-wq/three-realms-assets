@@ -324,7 +324,8 @@ pub fn battle(root: &mut ChildSpawnerCommands, v: &View) {
     root.spawn(Node {
         position_type: PositionType::Absolute,
         left: px(10),
-        right: px(10),
+        // Beside the board in landscape, above it in portrait.
+        right: px(v.w - geo.field.max.x + 10.0),
         top: px(10),
         justify_content: JustifyContent::SpaceBetween,
         ..row(8.0)
@@ -336,7 +337,7 @@ pub fn battle(root: &mut ChildSpawnerCommands, v: &View) {
         }))
         .with_children(|p| {
             icon(p, v.art, "guild", 34.0);
-            let width = px((v.w * 0.28).min(240.0));
+            let width = px((geo.field.width() * 0.28).min(240.0));
             let fills = [(Meter::BaseHp, LEAF), (Meter::Shield, SHIELD)];
             meter(p, width, 16.0, &fills);
             p.spawn((text_bundle("", 15.0, INK), LiveText::BaseHp));
