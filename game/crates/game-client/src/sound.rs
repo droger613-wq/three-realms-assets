@@ -444,7 +444,7 @@ mod tests {
         ui.open(Modal::Title);
         assert_eq!(scene(&g, &ui), "title,village");
         let list = include_str!("../assets/music/list.json");
-        for name in ["base", "gather", "battle"] {
+        for name in ["village", "night", "base", "gather", "battle", "boss"] {
             assert!(list.contains(&format!("\"{name}\"")));
         }
     }

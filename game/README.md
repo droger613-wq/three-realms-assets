@@ -16,7 +16,7 @@
 - 打輸由夥伴帶回村，練到的經驗保留，可以再試。
 
 - 音效：選單可調靜音、小、中、大。瀏覽器要等玩家碰過畫面才准許出聲。素材來自 Kenney（CC0），由 `tools/build_sounds.py` 產生。
-- 背景音樂：原始檔放 `audio/bgm/bgm_<場景>.*`，名字加進 `tools/build_music.py` 的 `USED` 後執行即可；同一場景可以有多首（`battle_2`、`battle_3`…），每場戰鬥輪流換下一首。場景有 title、village、night、base、gather、dungeon、battle、boss，沒有檔案的場景會用替代曲或保持安靜。
+- 背景音樂：原始檔放 `audio/bgm/`，加進 `tools/build_music.py` 的 `TRACKS` 後執行即可，有收尾的歌會自動接成循環；同一場景可以有多首（`battle_2`、`battle_3`…），每場戰鬥輪流換下一首。場景有 title、village、night、base、gather、dungeon、battle、boss，沒有檔案的場景會用替代曲或保持安靜。
 - 存檔：每 5 秒自動存在瀏覽器的 localStorage（戰鬥和採集途中不存），開場可選繼續或新遊戲。主角名字由玩家輸入。
 
 ## 模組

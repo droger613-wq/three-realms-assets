@@ -3,13 +3,13 @@
 
 usage: build_music.py            (needs ffmpeg and numpy)
 
-bgm_<scene>.<wav|mp3|ogg|flac|m4a> becomes assets/music/<scene>.mp3. Scenes are
-listed in `sound.rs`. Several files for one scene take turns: bgm_battle.wav,
-bgm_battle_2.wav, ... Only names in USED are built.
+TRACKS maps our name to the source file. Names are the scenes in `sound.rs`;
+several tunes for one scene take turns: battle, battle_2, battle_3, ...
 
-MP3 adds silence at both ends, so the start is repeated after the end and the
-end before the start; the page then loops any stretch of exactly the track's
-length and the seam cannot be heard. `list.json` holds those lengths.
+Loops run on as they are. Songs with an ending start again while their last
+notes still ring: the file holds the song up to there, then once more its start
+with the ringing mixed in. `list.json` tells the page where to jump back to and
+how long one round is; the jump lands on identical sound, so it is not heard.
 """
 import json, pathlib, subprocess
 import numpy as np
@@ -17,26 +17,46 @@ import numpy as np
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SOURCE = ROOT.parent / "audio/bgm"
 OUT = ROOT / "crates/game-client/assets/music"
-USED = ["base", "gather", "battle"]
-RATE, EDGE, LOUD = 44100, 0.3, 0.12
+TRACKS = {
+    "village": "bgm_village.mp3", "night": "bgm_night.mp3",
+    "base": "bgm_base.wav", "gather": "bgm_gather.wav",
+    "battle": "bgm_battle.wav", "battle_2": "bgm_battle_2.mp3", "battle_3": "bgm_battle_3.mp3",
+    "battle_4": "bgm_battle_4.mp3", "battle_5": "bgm_battle_5.mp3", "boss": "bgm_boss.mp3",
+}
+RATE, LOUD = 44100, 0.12
+SPARE = 0.3  # MP3 shifts everything by a few hundredths of a second
+FADED = 0.2  # quieter than this share of the song counts as ringing out
+
+
+def loudness(x, step):
+    return np.array([np.sqrt((x[i:i + step] ** 2).mean()) for i in range(0, len(x) - step, step)])
 
 
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
-    lengths = {}
-    for name in USED:
-        [source] = [f for f in SOURCE.glob(f"bgm_{name}.*")]
-        raw = subprocess.run(["ffmpeg", "-v", "error", "-i", source, "-ac", "2", "-ar", str(RATE),
+    rounds = {}
+    for name, file in TRACKS.items():
+        raw = subprocess.run(["ffmpeg", "-v", "error", "-i", SOURCE / file, "-ac", "2", "-ar", str(RATE),
                               "-f", "f32le", "-"], check=True, capture_output=True).stdout
         x = np.frombuffer(raw, np.float32).reshape(-1, 2)
-        x = x * min(LOUD / np.sqrt((x * x).mean()), 0.95 / abs(x).max())
-        n = int(EDGE * RATE)
-        padded = np.concatenate([x[-n:], x, x[:n]]).astype(np.float32)
+        level = np.sqrt((x * x).mean())
+        x = x * min(LOUD / level, 0.95 / abs(x).max())
+        step, tail = RATE // 20, x[:0]
+        now = loudness(x, step) / np.sqrt((x * x).mean())
+        if now[-6:].max() < 0.02:  # silent at the end: a song, not a loop
+            first = max(0, np.where(now > 0.02)[0][0] - 1) * step
+            end = (np.where(now > FADED)[0][-1] + 1) * step
+            x, tail = x[first:end], x[end:]
+        again = x[:len(tail) + int(SPARE * RATE)].copy()
+        again[:len(tail)] += tail
+        whole = np.concatenate([x, again]).astype(np.float32)
         subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", str(RATE), "-ac", "2", "-i", "-",
-                        "-b:a", "96k", OUT / f"{name}.mp3"], input=padded.tobytes(), check=True)
-        lengths[name] = round(len(x) / RATE, 5)
-        print(f"{name:10} {lengths[name]:.1f}s")
-    (OUT / "list.json").write_text(json.dumps(lengths, indent=1) + "\n")
+                        "-b:a", "96k", OUT / f"{name}.mp3"], input=whole.tobytes(), check=True)
+        back = (len(again) / RATE) - SPARE / 2
+        rounds[name] = [round(back, 5), round(len(x) / RATE, 5)]
+        print(f"{name:10} {len(x) / RATE:6.1f}s, rings {len(tail) / RATE:.1f}s, "
+              f"peak {abs(whole).max():.2f} rms {np.sqrt((whole * whole).mean()):.3f}")
+    (OUT / "list.json").write_text(json.dumps(rounds, indent=1) + "\n")
 
 
 main()
