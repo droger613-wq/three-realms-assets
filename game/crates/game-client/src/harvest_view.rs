@@ -33,6 +33,7 @@ pub struct FieldArt {
     charcoal: Handle<StandardMaterial>,
     berry: Handle<StandardMaterial>,
     root: Handle<StandardMaterial>,
+    bamboo: Handle<StandardMaterial>,
 }
 /// Everything that belongs to the current run.
 #[derive(Component)]
@@ -93,6 +94,7 @@ pub fn setup(
         charcoal: kit.mat(Color::srgb(0.20, 0.18, 0.22)),
         berry: kit.mat(Color::srgb(0.88, 0.20, 0.16)),
         root: kit.mat(Color::srgb(0.72, 0.60, 0.34)),
+        bamboo: kit.mat(Color::srgb(0.46, 0.70, 0.28)),
         trees,
     };
     commands.insert_resource(art);
@@ -410,8 +412,8 @@ pub fn sync_drops(
         let (path, size) = match d.item.as_str() {
             "wood" => ("models/products/timber_bundle.glb", 0.9),
             "ore" => ("models/props/mana_crystal_node.glb", 0.42),
-            "stone" => ("models/props/prop_rock_cluster.glb", 0.28),
-            "sand" | "charcoal" | "fireberry" | "bitter_root" => ("", 1.2),
+            "stone" | "flat_stone" => ("models/props/prop_rock_cluster.glb", 0.28),
+            "sand" | "charcoal" | "fireberry" | "bitter_root" | "bamboo" => ("", 1.2),
             "mushroom" => (cast::MUSHROOM.model, 0.2),
             i if i.starts_with("ore_") => (ore.as_str(), 0.55),
             _ => ("models/products/herb_bundle.glb", 0.95),
@@ -429,6 +431,7 @@ pub fn sync_drops(
             "charcoal" => Some(&art.charcoal),
             "fireberry" => Some(&art.berry),
             "bitter_root" => Some(&art.root),
+            "bamboo" => Some(&art.bamboo),
             _ => None,
         };
         if let Some(color) = lump {

@@ -24,10 +24,14 @@ const fn look(model: &'static str, size: f32, tall: f32, walk: Option<Clip>) -> 
     }
 }
 pub const HERO: &str = "models/characters_art/char_25_blonde_coat_hero.glb";
-/// The hero, human or one of the four monsters.
+/// The hero: human, one of the four monsters, or whoever acts for the god.
+/// Without an agent the god has no body, and this one stays hidden.
 pub fn hero(form: Option<Form>) -> Look {
     let (model, size) = match form {
-        None => (HERO, 0.75),
+        None | Some(Form::Lamp) => (HERO, 0.75),
+        Some(Form::Noah) => (NOAH, 0.8),
+        Some(Form::Guru) => (GURU, 0.8),
+        Some(Form::Mira) => (MIRA, 0.8),
         Some(Form::Slime) => ("models/catalog_d01/d01_02_slime_blue.glb", 1.3),
         Some(Form::Goblin) => ("models/characters_art/char_21_goblin_adventurer.glb", 0.86),
         Some(Form::Skeleton) => ("models/monsters/skeleton_minion.glb", 0.75),
@@ -43,6 +47,10 @@ pub fn hero_face(form: Option<Form>) -> &'static str {
         Some(Form::Goblin) => "face_me_goblin",
         Some(Form::Skeleton) => "face_me_skeleton",
         Some(Form::Dragon) => "face_me_dragon",
+        Some(Form::Lamp) => "face_me_lamp",
+        Some(Form::Noah) => "face_noah",
+        Some(Form::Guru) => "face_guru",
+        Some(Form::Mira) => "face_mira",
     }
 }
 const MARCH: Option<Clip> = Some(Clip::March);
@@ -239,6 +247,16 @@ pub const NEST_RESIDENTS: [&str; 6] = [
     MUSHROOM.model,
 ];
 
+/// Around the shrine everybody walks past everybody.
+pub const HILL_RESIDENTS: [&str; 6] = [
+    "models/catalog_a03/a03_04_child.glb",
+    SMALL_GOBLIN.model,
+    "models/characters_art/char_07_village_medic.glb",
+    GREEN_SLIME.model,
+    "models/characters_art/char_01_wolf_archer.glb",
+    SMALL_WOLF.model,
+];
+
 /// Model of a weapon; forged ones have one for every element.
 pub fn weapon(make: Make) -> String {
     let (plain, forged) = match make.kind {
@@ -261,6 +279,10 @@ pub fn weapon(make: Make) -> String {
 
 pub const LIKA: &str = "models/characters_art/char_29_lika.glb";
 pub const BARU: &str = "models/characters_art/char_28_baru_and_dragon.glb";
+/// The three who can act for the god.
+const NOAH: &str = "models/catalog_c01/c01_08_paladin.glb";
+const GURU: &str = "models/characters_art/char_08_guru_goblin_elder.glb";
+const MIRA: &str = "models/characters_art/char_16_mira_elf_chef.glb";
 const SHAMAN: &str = "models/catalog_d01/d01_09_goblin_sham.glb";
 /// The first follower, once he has a name.
 pub const BUDDY: &str = GOBLIN.model;
@@ -277,6 +299,10 @@ pub fn person(id: &str) -> Look {
         "sephia" => human("models/characters_art/char_09_goddess_sephia.glb"),
         "ryan" => human("models/characters_art/char_10_hero_ryan.glb"),
         "taxman" => human("models/catalog_c01/c01_01_noble_m.glb"),
+        "koyuki" => human("models/characters_art/char_17_koyuki_miko.glb"),
+        "noah" => human(NOAH),
+        "guru" => human(GURU),
+        "mira" => human(MIRA),
         "gob" => Look {
             size: 1.05,
             ..SMALL_GOBLIN
@@ -314,11 +340,14 @@ mod tests {
         all.extend(KEEPERS.map(|k| k.1));
         let people = [
             "sephia", "lika", "baru", "villager", "chief", "fio", "ryan", "taxman", "wolf",
-            "beast", "slime0", "gob0", "buddy", "shaman", "kid0", "hunter0", "envoy",
+            "beast", "slime0", "gob0", "buddy", "shaman", "kid0", "hunter0", "envoy", "koyuki",
+            "noah", "guru", "mira",
         ];
         all.extend(people.map(|id| person(id).model));
         all.extend(NEST_RESIDENTS);
+        all.extend(HILL_RESIDENTS);
         all.extend(Form::ALL.map(|f| hero(Some(f)).model));
+        all.extend(Form::AGENTS.map(|f| hero(Some(f)).model));
         for nest in [false, true] {
             all.extend(Kind::ALL.into_iter().filter_map(|k| worker(k, nest)));
         }

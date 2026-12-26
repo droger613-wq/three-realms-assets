@@ -69,6 +69,11 @@ const jobs = [
   head('shaman', '../catalog_d01/d01_09_goblin_sham', { head: 1.05, y: 1.5, pose: 'Idle_Rig' }), head('hunter', '../catalog_a01/a01_03_hunter_m', { head: 1.0, y: 1.6, pose: 'Idle_Rig' }),
   head('envoy', '../catalog_d02/d02_10_gargoyle', { head: 1.2, y: 1.8, pose: 'Idle_Rig' }),
   ...['mushroom', 'fireberry', 'bitter_root'].map(n => ({ n, rune: n, w: 128, pitch: 15, yaw: 20 })), { n: 'flag_pot', rune: 'flag_pot', w: 256, pitch: 0, yaw: 0 },
+  // The god's story.
+  head('koyuki', '../characters_art/char_17_koyuki_miko', { head: .9, y: 1.32 }), head('noah', '../catalog_c01/c01_08_paladin', { head: 1.25, y: 1.6, pose: 'Idle_Rig' }),
+  head('guru', '../characters_art/char_08_guru_goblin_elder', { head: 1.0, y: 1.42 }), head('mira', '../characters_art/char_16_mira_elf_chef', { head: .9, y: 1.22 }),
+  ...['bamboo', 'flat_stone', 'water_grass'].map(n => ({ n, rune: n, w: 128, pitch: 15, yaw: 20 })), { n: 'flag_lamp', rune: 'flag_lamp', w: 256, pitch: 0, yaw: 0 },
+  { n: 'face_me_lamp', rune: 'spirit', w: 256, pitch: 6, yaw: 0 },
 ].filter(j => !process.argv[2] || process.argv.slice(2).includes(j.n)); // names as arguments: only those
 const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
 const page = await browser.newPage();

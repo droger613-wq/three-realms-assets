@@ -329,6 +329,7 @@ pub fn stroll(
         let folk = match g.story.side() {
             Side::Human => cast::RESIDENTS,
             Side::Beast => cast::NEST_RESIDENTS,
+            Side::God => cast::HILL_RESIDENTS,
         };
         // The small monsters have models of their own size.
         let size = match folk[index] {

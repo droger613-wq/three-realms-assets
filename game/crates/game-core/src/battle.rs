@@ -169,6 +169,12 @@ pub struct Battle {
     /// A skeleton that falls stands up once more.
     #[serde(default)]
     pub second_wind: bool,
+    /// Share of the health that comes back with every calmed opponent.
+    #[serde(default)]
+    pub snack: f32,
+    /// Opponents that were already counted for it.
+    #[serde(default)]
+    fed: usize,
     pub finished: bool,
     pub won: bool,
     pub reward_exp: u32,
@@ -225,6 +231,8 @@ impl Battle {
             martial_exp: 0,
             bonuses: player.bonuses,
             second_wind: player.form == Some(Form::Skeleton),
+            snack: player.form.map_or(0.0, Form::snack),
+            fed: 0,
             finished: false,
             won: false,
             reward_exp: def.reward_exp,
@@ -393,6 +401,13 @@ impl Battle {
         self.buff_left = (self.buff_left - dt).max(0.0);
         if self.buff_left == 0.0 {
             self.buff_mult = 1.0;
+        }
+        let calm = self.enemies.iter().filter(|e| e.hp <= 0.0).count();
+        let bites = calm.saturating_sub(self.fed) as f32;
+        self.fed = calm;
+        if self.base_hp > 0.0 {
+            let more = self.base_max_hp * self.snack * bites;
+            self.base_hp = (self.base_hp + more).min(self.base_max_hp);
         }
         if self.front_enemy().is_none() {
             self.finished = true;

@@ -308,6 +308,7 @@ pub fn spawn_labels(mut commands: Commands, locale: Res<UiLocale>) {
     for (base, home) in [
         (Vec3::ZERO, Village::miru()),
         (crate::den::DEN, Village::den()),
+        (crate::shrine::HILL, Village::hill()),
     ] {
         for p in &home.places {
             let at = base + Vec3::new(p.x, 3.9, p.z);

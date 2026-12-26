@@ -173,6 +173,9 @@ pub struct Harvest {
     pub boost: Option<(OrbColor, f32)>,
     stats: Stats,
     bonuses: BranchBonus,
+    /// Health that comes back with every calmed monster.
+    #[serde(default)]
+    snack: f32,
     pub plants: Vec<Plant>,
     pub tufts: Vec<Tuft>,
     pub foes: Vec<Foe>,
@@ -263,6 +266,8 @@ impl Harvest {
                 * (1.0 + 0.1 * player.weapon_level.saturating_sub(1) as f32),
             stats: player.stats,
             bonuses: player.bonuses,
+            // There are many more of them than in a battle.
+            snack: player.form.map_or(0.0, |f| f.snack() * 0.05) * player.stats.max_hp,
             plants: vec![],
             tufts: vec![],
             foes: vec![],
@@ -623,6 +628,7 @@ impl Harvest {
             }
             if f.hp <= 0.0 {
                 self.report.kills += 1;
+                self.hp = (self.hp + self.snack).min(self.max_hp);
                 self.exp += if f.elite {
                     // Like a chest: always brings the next choice.
                     exp_for_next(self.level)

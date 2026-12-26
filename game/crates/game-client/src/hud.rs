@@ -12,7 +12,7 @@ use game_core::{
     dungeon::RoomKind,
     orb::OrbColor,
     quest::{QuestKind, QuestState},
-    story::{Naming as Named, ERRAND_NEED},
+    story::{Naming as Named, Side, ERRAND_NEED},
 };
 
 pub fn meter(parent: &mut ChildSpawnerCommands, width: Val, height: f32, fills: &[(Meter, Color)]) {
@@ -293,10 +293,11 @@ pub fn dialogue(root: &mut ChildSpawnerCommands, v: &View) {
 }
 
 fn face(c: &mut ChildSpawnerCommands, v: &View, who: &str) {
-    let name = if who == "hero" {
-        v.hero_face().into()
-    } else {
-        format!("face_{who}")
+    let name = match who {
+        // The god speaks as a light, the agent with the hero's face.
+        "hero" if v.g.story.side() == Side::God => "face_me_lamp".into(),
+        "hero" | "agent" => v.hero_face().into(),
+        _ => format!("face_{who}"),
     };
     c.spawn((
         ImageNode::new(v.art.icon(&name)),
@@ -385,7 +386,8 @@ pub fn question(root: &mut ChildSpawnerCommands, v: &View) {
                     text(b, v.t(&ask.title), 18.0, INK);
                     // Low screens show many answers in two columns, to leave
                     // room for what is asked about.
-                    let pairs = v.h <= 480.0 && ask.options.len() > 3;
+                    let short = ask.options.iter().all(|o| v.t(&o.0).chars().count() < 6);
+                    let pairs = v.h <= 480.0 && ask.options.len() > 2 && short;
                     b.spawn(Node {
                         flex_wrap: FlexWrap::Wrap,
                         justify_content: JustifyContent::SpaceBetween,

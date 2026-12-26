@@ -34,15 +34,27 @@ function rune(kind) {
     if (kind === 'sand') { lump(.5, 0xe6cd8e, 0, 0, 0, .55); lump(.34, 0xf0dca6, .1, .16, .05, .6); for (const [x, z] of [[.5, .3], [-.5, .3], [.1, .58]]) lump(.09, 0xd9bb76, x, 0, z); }
     else for (const [r, x, y, z] of [[.28, -.26, 0, .1], [.25, .27, 0, .12], [.24, 0, 0, -.25], [.22, .02, .06, .4], [.25, 0, .3, .05]]) lump(r, y ? 0x4a4550 : 0x35313a, x, y, z);
     return g; }
-  if (['mushroom', 'fireberry', 'bitter_root'].includes(kind)) { // what the camp eats
+  if (['mushroom', 'fireberry', 'bitter_root', 'bamboo', 'flat_stone', 'water_grass'].includes(kind)) { // what the camp eats
     const part = (geo, c, x, y, z = 0, turn = 0) => { const m = new T.Mesh(geo, mat(c, .6)); m.material.flatShading = true; m.position.set(x, y, z); m.rotation.z = turn; g.add(m); return m; };
     if (kind === 'mushroom') for (const [x, z, s] of [[-.12, 0, 1], [.34, .22, .6]]) {
       part(new T.CylinderGeometry(.13 * s, .17 * s, .5 * s, 9), 0xf3e4c8, x, .25 * s, z); part(new T.SphereGeometry(.38 * s, 11, 5, 0, 7, 0, 1.57), 0xa8663a, x, .42 * s, z); }
     else if (kind === 'fireberry') { for (const [x, y, z] of [[-.22, 0, .1], [.22, .02, .1], [0, .3, 0]]) part(new T.IcosahedronGeometry(.25, 1), 0xdc3428, x, y, z);
       for (const s of [-1, 1]) part(new T.ConeGeometry(.12, .42, 5), 0x4f9a3e, s * .2, .58, 0, -s * 1); }
+    else if (kind === 'bamboo') { for (const [x, h, t] of [[-.22, 1.15, .12], [.08, 1.35, -.05], [.34, 1, -.2]]) for (let i = 0; i < 3; i++) { const y = (i - 1) * h / 3, s = Math.sin(-t), k = Math.cos(t);
+        part(new T.CylinderGeometry(.1, .1, h / 3 - .02, 9), 0x7fb548, x + s * y, .3 + k * y, 0, t); part(new T.CylinderGeometry(.115, .115, .04, 9), 0x5a8f33, x + s * (y + h / 6), .3 + k * (y + h / 6), 0, t); } }
+    else if (kind === 'flat_stone') for (const [x, y, z, r, c] of [[0, 0, 0, .52, 0x8d9196], [-.05, .2, .02, .42, 0xa6abb0], [.06, .38, 0, .3, 0xbfc4c8]]) part(new T.CylinderGeometry(r * .92, r, .17, 9), c, x, y, z);
+    else if (kind === 'water_grass') { for (const [a, h, c] of [[-.55, .75, 0x3f9f86], [-.25, 1, 0x57bb98], [.05, 1.15, 0x3f9f86], [.32, .95, 0x57bb98], [.6, .7, 0x3f9f86]]) part(new T.ConeGeometry(.09, h, 5), c, Math.sin(a) * h / 2, h / 2 - .15, 0, -a);
+      part(new T.CylinderGeometry(.16, .13, .14, 8), 0xd8b878, 0, -.02); part(new T.IcosahedronGeometry(.1, 1), 0x7fd0f2, .3, .02, .25); }
     else { part(new T.ConeGeometry(.24, .95, 8), 0xc7a35c, 0, 0, 0, Math.PI - .15); part(new T.ConeGeometry(.08, .4, 6), 0xb08c48, .22, -.02, 0, 2.2);
       for (const a of [-.5, 0, .5]) part(new T.ConeGeometry(.08, .42, 5), 0x5da04a, -.08 - a * .4, .62, 0, a); }
     return g; }
+  if (kind === 'spirit') { // the god: a paper lantern nobody carries
+    const add = (geo, m, y) => { const o = new T.Mesh(geo, m); o.position.y = y; g.add(o); return o; };
+    const paper = mat(0xffe6a0, .8); paper.emissive.set(0xffb84a); paper.emissiveIntensity = .55;
+    add(new T.SphereGeometry(.5, 32, 20), paper, 0).scale.y = .92;
+    for (const y of [-.28, 0, .28]) { const r = add(new T.TorusGeometry(Math.sqrt(.25 - (y / .92) ** 2) + .003, .012, 8, 40), mat(0xd8a04a, .7), y); r.rotation.x = Math.PI / 2; }
+    for (const s of [-1, 1]) add(new T.CylinderGeometry(.24, .24, .1, 20), mat(0x5c3d2b, .7), s * .47);
+    add(new T.TorusGeometry(.1, .02, 8, 24), mat(0x5c3d2b, .7), .6); return g; }
   if (kind.startsWith('flag_') || kind === 'great_scale') { // emblems and the scale of the story, facing the viewer
     const flat = (shape, m, z = 0) => { const o = new T.Mesh(new T.ExtrudeGeometry(shape, { depth: .06, bevelEnabled: true, bevelSize: .015, bevelThickness: .015, bevelSegments: 3, curveSegments: 40 }), m); o.position.z = z; g.add(o); return o; };
     const cream = mat(0xfdf3d8, .6);
@@ -50,6 +62,9 @@ function rune(kind) {
     if (kind === 'flag_water') { const s = new T.Shape(); s.moveTo(0, .55); s.bezierCurveTo(.08, .3, .36, .08, .36, -.16); s.absarc(0, -.16, .36, 0, Math.PI, true); s.bezierCurveTo(-.36, .08, -.08, .3, 0, .55); flat(s, cream);
       const glint = new T.Shape(); glint.absellipse(-.15, -.2, .05, .13, 0, 7, false, -.35); flat(glint, mat(0x8fb8dc, .5), .05); return g; }
     if (kind === 'flag_paw') { oval(0, -.17, .29, .23); oval(-.36, .1, .1, .15, .35); oval(-.13, .3, .11, .17, .1); oval(.13, .3, .11, .17, -.1); oval(.36, .1, .1, .15, -.35); return g; }
+    if (kind === 'flag_lamp') { const bar = (x, y, w, h) => { const s = new T.Shape(); s.moveTo(x - w / 2, y); s.lineTo(x + w / 2, y); s.lineTo(x + w / 2, y + h); s.lineTo(x - w / 2, y + h); s.closePath(); flat(s, cream); };
+      const paper = new T.Shape(); paper.absellipse(0, 0, .36, .36, 0, 2 * Math.PI); flat(paper, cream); bar(0, .33, .36, .1); bar(0, -.43, .36, .1); bar(0, .42, .05, .16); bar(0, -.6, .05, .18);
+      const fire = new T.Shape(); fire.moveTo(0, .24); fire.bezierCurveTo(.05, .1, .17, .02, .15, -.1); fire.absarc(0, -.1, .15, 0, Math.PI, true); fire.bezierCurveTo(-.17, .02, -.05, .1, 0, .24); flat(fire, mat(0xe8a33c, .5), .05); return g; }
     if (kind === 'flag_pot') { const pot = new T.Shape(); pot.moveTo(-.4, .06); pot.bezierCurveTo(-.46, -.5, -.2, -.5, 0, -.5); pot.bezierCurveTo(.2, -.5, .46, -.5, .4, .06); flat(pot, cream);
       const rim = new T.Shape(); rim.absellipse(0, .1, .48, .07, 0, 2 * Math.PI); flat(rim, cream, .03);
       for (const x of [-.2, 0, .2]) { const c = new T.CatmullRomCurve3([.24, .34, .44, .56].map((y, i) => new T.Vector3(x + (i % 2 ? .05 : -.05), y, .05))); g.add(new T.Mesh(new T.TubeGeometry(c, 24, .03, 8), cream)); }
