@@ -151,6 +151,7 @@ const CHAPTERS: [&Chapter; 6] = [&HUMAN, &BEAST, &SHRINE, &HUMAN2, &BEAST2, &GOD
 /// The chapter in order. Saves remember the name of the step: when one is
 /// renamed or removed, `Story::repair` finds the way back into the chapter.
 const HUMAN_STEPS: &[(&str, Step)] = &[
+    ("past", Step::Say),
     ("temple", Step::Say),
     ("door", Step::Door),
     ("wake", Step::Say),
@@ -218,6 +219,7 @@ const LETTERS: [&str; 4] = ["a", "b", "c", "d"];
 /// "flag" do the same with a picture.
 #[rustfmt::skip]
 const HUMAN_SCENES: &[(&str, &[&str])] = &[
+    ("past", &["note", "note", "note", "note", "note", "note", "note"]),
     ("temple", &["note", "sephia", "hero", "sephia", "system", "sephia", "scale", "sephia", "note", "sephia"]),
     ("door.a", &["sephia", "note"]),
     ("door.b", &["note", "sephia"]),
@@ -502,6 +504,10 @@ impl Story {
     }
     fn picked(&self, question: &str, option: u8) -> bool {
         self.picks.get(question) == Some(&option)
+    }
+    /// The end of the life before this one, told in the dark.
+    pub fn past_life(&self) -> bool {
+        self.step == "past"
     }
     /// Before the first life here has begun.
     pub fn in_temple(&self) -> bool {

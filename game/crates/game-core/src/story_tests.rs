@@ -289,6 +289,9 @@ fn story_fights_are_fair_for_beginners() {
 #[test]
 fn the_seat_makes_a_god_without_a_body() {
     let mut g = GameState::new_story(1);
+    assert!(g.story.past_life());
+    play_to(&mut g, "temple", &|_| 0);
+    assert!(!g.story.past_life());
     assert!(g.story.ground() == Ground::Temple && g.story.sky() == Sky::Temple);
     play_to(&mut g, "door", &|_| 0);
     // Someone who looked at the seat before it could be taken still may.

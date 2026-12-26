@@ -14,7 +14,7 @@ const fn near(at: (f32, f32)) -> Step {
 pub(super) const SHRINE: Chapter = Chapter {
     prefix: "g1",
     steps: &[
-        ("temple", Say), ("door", Door),
+        ("past", Say), ("temple", Say), ("door", Door),
         ("wake", Say), ("lantern", near(LANTERN)), ("lit", Say),
         ("rain", Say), ("agent", Form), ("sure", Pick), ("bond", Say),
         ("growl", Say), ("stray", Pick), ("stray_fight", Fight(Fight::Wolf)), ("stray_after", Say),

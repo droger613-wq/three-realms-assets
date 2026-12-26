@@ -286,7 +286,7 @@ pub fn build_ui(
                 return;
             } else if g.in_town {
                 modes::town(root, &v);
-            } else {
+            } else if !g.story.past_life() {
                 hud::village(root, &v);
             }
             if g.last_outcome.is_some() {

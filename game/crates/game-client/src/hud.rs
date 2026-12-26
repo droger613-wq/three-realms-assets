@@ -263,7 +263,11 @@ pub fn dialogue(root: &mut ChildSpawnerCommands, v: &View) {
             padding: UiRect::all(px(12)),
             ..default()
         },
-        BackgroundColor(Color::srgba(0.15, 0.09, 0.05, 0.25)),
+        BackgroundColor(if v.g.story.past_life() {
+            Color::srgb(0.04, 0.04, 0.08)
+        } else {
+            Color::srgba(0.15, 0.09, 0.05, 0.25)
+        }),
         Tap(Act::NextLine),
     ))
     .with_children(|screen| {

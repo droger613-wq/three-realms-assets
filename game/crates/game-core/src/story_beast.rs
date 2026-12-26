@@ -15,7 +15,7 @@ const fn near(at: (f32, f32)) -> Step {
 pub(super) const BEAST: Chapter = Chapter {
     prefix: "m1",
     steps: &[
-        ("temple", Say), ("door", Door),
+        ("past", Say), ("temple", Say), ("door", Door),
         ("pool", Form), ("sure", Pick),
         ("wake", Say), ("berry", near(BERRY)), ("taste", Say),
         ("stray", Pick), ("stray_fight", Fight(Fight::Wolf)), ("stray_after", Say),
