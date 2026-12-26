@@ -8,31 +8,35 @@ pub enum Clip {
     Idle,
     Walk,
     March,
+    Waddle,
     Slice,
     Shoot,
     Cast,
     Cheer,
 }
 impl Clip {
-    const ALL: [Self; 7] = [
+    const ALL: [Self; 8] = [
         Self::Idle,
         Self::Walk,
         Self::March,
+        Self::Waddle,
         Self::Slice,
         Self::Shoot,
         Self::Cast,
         Self::Cheer,
     ];
-    /// Clip names inside the models; `web/copy_models.py` keeps exactly these.
-    fn name(self) -> &'static str {
+    /// Clip names inside the models, first match wins (creatures have their own
+    /// names); `web/copy_models.py` keeps exactly these.
+    fn names(self) -> &'static [&'static str] {
         match self {
-            Self::Idle => "Idle",
-            Self::Walk => "Running_A",
-            Self::March => "Walking_D_Skeletons",
-            Self::Slice => "1H_Melee_Attack_Slice_Horizontal",
-            Self::Shoot => "2H_Ranged_Shoot",
-            Self::Cast => "Spellcast_Shoot",
-            Self::Cheer => "Cheer",
+            Self::Idle => &["Idle", "Idle_Bounce"],
+            Self::Walk => &["Running_A"],
+            Self::March => &["Walking_D_Skeletons", "Walking_A"],
+            Self::Waddle => &["Walk", "Hop_Move"],
+            Self::Slice => &["1H_Melee_Attack_Slice_Horizontal"],
+            Self::Shoot => &["2H_Ranged_Shoot"],
+            Self::Cast => &["Spellcast_Shoot"],
+            Self::Cheer => &["Cheer", "Cheer_Squish"],
         }
     }
 }
@@ -45,6 +49,8 @@ pub struct Actor {
     held: Option<(&'static str, Entity)>,
     /// Looping clip to return to.
     pub base: Clip,
+    /// Speed of the looping clip.
+    pub pace: f32,
     once: Option<Clip>,
     playing: Option<Clip>,
     rig: Option<(Entity, HashMap<Clip, AnimationNodeIndex>)>,
@@ -58,15 +64,12 @@ impl Actor {
             hand: None,
             held: None,
             base: Clip::Idle,
+            pace: 1.0,
             once: None,
             playing: None,
             rig: None,
             spawned: false,
         }
-    }
-    pub fn with_weapon(mut self, path: &'static str) -> Self {
-        self.weapon = Some(path);
-        self
     }
     /// Play a clip once, then go back to `base`.
     pub fn play_once(&mut self, clip: Clip) {
@@ -118,7 +121,8 @@ pub fn rig_actors(
         let nodes = Clip::ALL
             .into_iter()
             .filter_map(|c| {
-                let clip = gltf.named_animations.get(c.name())?.clone();
+                let find = |n: &&str| gltf.named_animations.get(*n);
+                let clip = c.names().iter().find_map(find)?.clone();
                 Some((c, graph.add_clip(clip, 1.0, graph.root)))
             })
             .collect();
@@ -190,7 +194,7 @@ pub fn animate_actors(
         if let Some(node) = nodes.get(&want) {
             let active = transitions.play(&mut player, *node, Duration::from_millis(150));
             if actor.once.is_none() {
-                active.repeat();
+                active.repeat().set_speed(actor.pace);
             } else {
                 active.set_speed(1.4);
             }

@@ -13,6 +13,7 @@ CORE = (GAME / "crates/game-core/src/world.rs").read_text("utf-8")
 def wanted_models():
     paths = set(re.findall(r'"models/([\w/]+\.glb)', CLIENT + CORE))
     paths |= {f"characters/{n}.glb" for n in re.findall(r'"((?:female|tiger|race|hero)_\w+)"', CLIENT)}
+    paths |= {f"characters_art/{n}.glb" for n in re.findall(r'"(char_\w+)"', CLIENT)}
     paths |= {f"monsters/{n}.glb" for n in re.findall(r'"(slime_\w+)"', CLIENT)}
     paths |= {f"props/{c}_crystal_node.glb" for c in ("mana", "black")}
     return sorted(paths)
@@ -20,9 +21,10 @@ def wanted_models():
 
 def clip_names():
     actors = (GAME / "crates/game-client/src/actors.rs").read_text("utf-8")
-    names = set(re.findall(r'Self::\w+ => "(\w+)"', actors))
-    if len(names) != 7:
-        raise SystemExit(f"expected 7 clip names in actors.rs, found {names}")
+    lists = re.findall(r'Self::\w+ => &\[([^\]]+)\]', actors)
+    names = set(re.findall(r'"(\w+)"', "".join(lists)))
+    if len(lists) != 8:
+        raise SystemExit(f"expected 8 clip names in actors.rs, found {names}")
     return names
 
 

@@ -45,11 +45,60 @@ const ICONS: &[&str] = &[
     "slime",
     "boss",
     "skeleton",
+    "meat",
+    "ingot",
+    "pumpkin",
+    "bread",
+    "harvest",
+    "town",
+    "house",
+    "farm",
+    "garden",
+    "apothecary",
+    "restaurant",
+    "smelter",
     "face_hero",
     "face_lika",
     "face_baru",
     "face_villager",
 ];
+
+/// Can the interface font draw this character?
+pub fn can_show(c: char) -> bool {
+    static KNOWN: std::sync::OnceLock<std::collections::HashSet<u32>> = std::sync::OnceLock::new();
+    KNOWN.get_or_init(|| glyphs(FONT)).contains(&(c as u32))
+}
+/// Characters in a font's own character map.
+pub fn glyphs(f: &[u8]) -> std::collections::HashSet<u32> {
+    let u16at = |i: usize| u16::from_be_bytes([f[i], f[i + 1]]) as usize;
+    let u32at = |i: usize| (u16at(i) << 16) | u16at(i + 2);
+    let cmap = (0..u16at(4))
+        .map(|i| 12 + i * 16)
+        .find(|t| &f[*t..*t + 4] == b"cmap")
+        .map(|t| u32at(t + 8))
+        .expect("cmap table");
+    let mut out = std::collections::HashSet::new();
+    for i in 0..u16at(cmap + 2) {
+        let t = cmap + u32at(cmap + 4 + i * 8 + 4);
+        match u16at(t) {
+            4 => {
+                let n = u16at(t + 6) / 2;
+                for s in 0..n {
+                    let (end, start) = (u16at(t + 14 + s * 2), u16at(t + 16 + (n + s) * 2));
+                    out.extend((start..=end).filter(|c| *c != 0xFFFF).map(|c| c as u32));
+                }
+            }
+            12 => {
+                for g in 0..u32at(t + 12) {
+                    let at = t + 16 + g * 12;
+                    out.extend((u32at(at)..=u32at(at + 4)).map(|c| c as u32));
+                }
+            }
+            _ => {}
+        }
+    }
+    out
+}
 
 /// Icon handles, kept alive so screens never flicker while rebuilding.
 #[derive(Resource)]
@@ -74,7 +123,7 @@ pub fn setup_theme(
 /// Icon of an inventory item.
 pub fn item_icon(id: &str) -> &str {
     match id {
-        "medicinal_food" | "meat" => "food",
+        "medicinal_food" | "stew" => "food",
         other => other,
     }
 }

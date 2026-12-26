@@ -29,7 +29,8 @@ impl Locale {
 mod tests {
     use super::*;
     use game_core::{
-        skill_catalog::SKILL_CATALOG, skill_tree::SKILL_TREES, state::GameState, world::Village,
+        harvest::Area, skill_catalog::SKILL_CATALOG, skill_tree::SKILL_TREES, state::GameState,
+        town::Kind, world::Village,
     };
 
     /// Every key written in the source, plus the ones built from game data.
@@ -40,6 +41,10 @@ mod tests {
             include_str!("lane.rs"),
             include_str!("main.rs"),
             include_str!("modals.rs"),
+            include_str!("modes.rs"),
+            include_str!("naming.rs"),
+            include_str!("save.rs"),
+            include_str!("town_view.rs"),
         ]
         .concat();
         let prefixes = [
@@ -54,11 +59,21 @@ mod tests {
             "martial.",
             "dungeon.",
             "building.",
+            "harvest.",
+            "town.",
+            "title.",
+            "hero.",
+            "shape.",
         ];
         let mut keys: Vec<String> = source
             .split('"')
             .filter(|s| prefixes.iter().any(|p| s.starts_with(p)))
-            .filter(|s| s.len() < 40 && !s.contains([' ', '{', '\n']) && !s.ends_with('.'))
+            .filter(|s| {
+                s.len() < 40
+                    && !s.ends_with(".rs")
+                    && !s.contains([' ', '{', '\n'])
+                    && !s.ends_with('.')
+            })
             .map(String::from)
             .collect();
         assert!(keys.len() > 60, "the scan found the screens");
@@ -84,7 +99,8 @@ mod tests {
             keys.push(n.name_key.clone());
             keys.extend(["before", "after"].map(|w| format!("dialogue.chat.{}.{w}", n.id)));
         }
-        keys.extend(["pray", "farm", "walk"].map(|p| format!("visit.{p}")));
+        keys.extend([Area::ALL.map(|a| format!("area.{}", a.id()))].concat());
+        keys.extend(Kind::ALL.map(|k| format!("town.kind.{}", k.id())));
         keys
     }
 
@@ -100,7 +116,7 @@ mod tests {
     #[test]
     fn font_has_every_character() {
         let font = include_bytes!("../assets/fonts/ui.ttf");
-        let covered = glyphs(font);
+        let covered = crate::theme::glyphs(font);
         let mut missing: Vec<char> = Locale::zh_tw()
             .table
             .values()
@@ -114,36 +130,5 @@ mod tests {
             missing.is_empty(),
             "run tools/build_font.py; font lacks {missing:?}"
         );
-    }
-
-    fn glyphs(f: &[u8]) -> std::collections::HashSet<u32> {
-        let u16at = |i: usize| u16::from_be_bytes([f[i], f[i + 1]]) as usize;
-        let u32at = |i: usize| (u16at(i) << 16) | u16at(i + 2);
-        let cmap = (0..u16at(4))
-            .map(|i| 12 + i * 16)
-            .find(|t| &f[*t..*t + 4] == b"cmap")
-            .map(|t| u32at(t + 8))
-            .expect("cmap table");
-        let mut out = std::collections::HashSet::new();
-        for i in 0..u16at(cmap + 2) {
-            let t = cmap + u32at(cmap + 4 + i * 8 + 4);
-            match u16at(t) {
-                4 => {
-                    let n = u16at(t + 6) / 2;
-                    for s in 0..n {
-                        let (end, start) = (u16at(t + 14 + s * 2), u16at(t + 16 + (n + s) * 2));
-                        out.extend((start..=end).filter(|c| *c != 0xFFFF).map(|c| c as u32));
-                    }
-                }
-                12 => {
-                    for g in 0..u32at(t + 12) {
-                        let at = t + 16 + g * 12;
-                        out.extend((u32at(at)..=u32at(at + 4)).map(|c| c as u32));
-                    }
-                }
-                _ => {}
-            }
-        }
-        out
     }
 }

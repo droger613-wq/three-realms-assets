@@ -5,20 +5,26 @@
 
 ## 怎麼玩
 - 村莊：點地面走路，點房子或村民就會走過去使用。站在樹、礦、藥草旁邊會自動採集。
+- 採集：限時兩分鐘的割草模式。拖動畫面走路，武器和目前最強的各元素技能會自動出手；升級時喚醒或強化技能。素材可以帶回去，也可以當場全部換成金幣。
+- 據點：在空地蓋民房、農田和工坊，把素材加工成貨品，完成訂單換金幣和名聲，名聲會開放新土地。離開遊戲後最多繼續生產 8 小時。
 - 戰鬥：按住一顆符石拖動，經過的符石會交換，放手後三顆連線就消除並連鎖。不限時，按住時戰場放慢到一成。
 - 每種元素集滿 5 顆就施放該元素目前最強的技能。「滿了就放」或「先存起來」可隨時切換，兩種練到的經驗一樣。
 - 打輸由夥伴帶回村，練到的經驗保留，可以再試。
 
+- 音效：選單可調靜音、小、中、大。瀏覽器要等玩家碰過畫面才准許出聲。素材來自 Kenney（CC0），由 `tools/build_sounds.py` 產生。
+- 存檔：每 5 秒自動存在瀏覽器的 localStorage（戰鬥和採集途中不存），開場可選繼續或新遊戲。主角名字由玩家輸入。
+
 ## 模組
-- `crates/game-core`：純規則，沒有畫面也不讀寫檔案。技能、配方、進化鏈、技能樹只定義在這裡。
+- `crates/game-core`：純規則，沒有畫面也不讀寫檔案。技能、配方、進化鏈、技能樹只定義在這裡。`harvest` 採集模式、`town` 據點經營。
 - `crates/game-content`：種族、武器、建築的模型對照。
 - `crates/game-client`：Bevy 0.20.1 畫面。
   - `input` 觸控與滑鼠合成同一個指標；`act` 所有可點的動作；`ui`／`hud`／`modals` 介面；`theme` 配色、字型與元件
   - `board` 轉珠盤；`lane` 戰場；`scene` 村莊與鏡頭；`actors` 角色動作與手持武器；`save` 存檔
+  - `modes` 採集與據點的面板；`harvest_view`、`town_view` 對應的 3D 場景；`sound` 比對前後狀態決定播放哪個音效；`naming` 主角命名（用網頁的輸入欄，才能打中文）
 
 ## 規範
 - 單檔不超過 1200 行；提交前跑 `cargo fmt`。
-- 玩家看得到的字都放 `assets/i18n/zh-TW.json`。加字後執行 `python3 tools/build_font.py` 重建字型；缺字或缺 key 時測試會失敗。
+- 玩家看得到的字都放 `assets/i18n/zh-TW.json`。加字後執行 `python3 tools/build_font.py` 重建字型；字型另含 5401 個常用字供玩家取名；缺字或缺 key 時測試會失敗。
 - 介面圖示由遊戲模型算圖，不另外畫：`cd tools/icons && npm i && npm run render`。
 - 直式、橫式都要能玩；不顯示鍵盤提示。
 - 平衡以「玩家模擬」測試把關（`state_tests.rs`）：完全不操作會輸，新手隨手拖第一章要會贏。
@@ -36,3 +42,4 @@ python3 -m http.server --directory web/dist 8000
 ## 授權
 介面字型 Huninn（粉圓）採 SIL Open Font License 1.1，見 `crates/game-client/assets/fonts/README.md`。
 迷宮場景與骷髏來自 KayKit（Kay Lousberg，CC0），授權原文在 `models/licenses/`。
+蘑菇怪與蘑菇王來自 Quaternius Ultimate Monsters（CC0），授權原文同樣在 `models/licenses/`。

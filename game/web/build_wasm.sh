@@ -38,7 +38,7 @@ done
 printf '{"commit":"%s"}\n' "$BUILD_COMMIT" > "$DIST/version.json"
 # Exactly the models named in the client and village data, checked to exist.
 # Characters lose the ~70 animation clips the game never plays.
-cp -r crates/game-client/assets/ui "$DIST/assets/"
+cp -r crates/game-client/assets/ui crates/game-client/assets/sounds "$DIST/assets/"
 python3 web/copy_models.py ../models "$DIST/assets/models"
 echo "dist size:"; du -sh "$DIST"; find "$DIST" -type f | sort
 echo "serve: python3 -m http.server --directory $DIST 8000"

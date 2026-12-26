@@ -12,7 +12,7 @@ use game_core::{
     quest::{QuestKind, QuestState},
 };
 
-fn meter(parent: &mut ChildSpawnerCommands, width: Val, height: f32, fills: &[(Meter, Color)]) {
+pub fn meter(parent: &mut ChildSpawnerCommands, width: Val, height: f32, fills: &[(Meter, Color)]) {
     parent
         .spawn((
             Node {
@@ -44,7 +44,7 @@ fn meter(parent: &mut ChildSpawnerCommands, width: Val, height: f32, fills: &[(M
         });
 }
 
-fn chip(parent: &mut ChildSpawnerCommands, v: &View, name: &str, amount: u32) {
+pub fn chip(parent: &mut ChildSpawnerCommands, v: &View, name: &str, amount: u32) {
     parent
         .spawn((
             Node {
@@ -57,6 +57,23 @@ fn chip(parent: &mut ChildSpawnerCommands, v: &View, name: &str, amount: u32) {
         .with_children(|c| {
             icon(c, v.art, name, 24.0);
             text(c, amount.to_string(), 15.0, INK);
+        });
+}
+
+/// Chip whose number follows the game without rebuilding the screen.
+pub fn live_chip(parent: &mut ChildSpawnerCommands, v: &View, name: &str, what: LiveText) {
+    parent
+        .spawn((
+            Node {
+                padding: UiRect::new(px(4), px(9), px(1), px(1)),
+                border_radius: BorderRadius::all(px(14)),
+                ..row(3.0)
+            },
+            BackgroundColor(PLASTER.with_alpha(0.94)),
+        ))
+        .with_children(|c| {
+            icon(c, v.art, name, 24.0);
+            c.spawn((text_bundle("0", 15.0, INK), what));
         });
 }
 
@@ -81,7 +98,12 @@ pub fn village(root: &mut ChildSpawnerCommands, v: &View) {
             .with_children(|p| {
                 icon(p, v.art, "face_hero", 50.0);
                 p.spawn(column(4.0)).with_children(|c| {
-                    text(c, format!("Lv {}", v.g.level()), 17.0, INK);
+                    text(
+                        c,
+                        format!("{} Lv{}", v.loc.with_name("hero.card", v.g), v.g.level()),
+                        16.0,
+                        INK,
+                    );
                     meter(c, px(96), 11.0, &[(Meter::Exp, HONEY)]);
                 });
             });
@@ -135,15 +157,17 @@ pub fn village(root: &mut ChildSpawnerCommands, v: &View) {
                 ..row(6.0)
             }))
             .with_children(|bar| {
-                let side = ((v.w - 60.0) / 4.0).min(92.0);
-                for (name, key, modal) in [
-                    ("guild", "ui.nav.guild", Modal::Guild),
-                    ("dungeon", "ui.nav.dungeon", Modal::Dungeon),
-                    ("shop", "ui.nav.shop", Modal::Shop),
-                    ("skill", "ui.nav.skills", Modal::Skills),
+                let side = ((v.w - 66.0) / 6.0).min(84.0);
+                for (name, key, act) in [
+                    ("harvest", "ui.nav.harvest", Act::Open(Modal::Harvest)),
+                    ("town", "ui.nav.town", Act::EnterTown),
+                    ("guild", "ui.nav.guild", Act::Open(Modal::Guild)),
+                    ("dungeon", "ui.nav.dungeon", Act::Open(Modal::Dungeon)),
+                    ("shop", "ui.nav.shop", Act::Open(Modal::Shop)),
+                    ("skill", "ui.nav.skills", Act::Open(Modal::Skills)),
                 ] {
                     bar.spawn(button_bundle(
-                        Act::Open(modal),
+                        act,
                         PLASTER,
                         Node {
                             width: px(side),
@@ -152,7 +176,7 @@ pub fn village(root: &mut ChildSpawnerCommands, v: &View) {
                         },
                     ))
                     .with_children(|b| {
-                        icon(b, v.art, name, (side * 0.6).min(52.0));
+                        icon(b, v.art, name, (side * 0.72).min(52.0));
                         text(b, v.t(key), 15.0, INK);
                     });
                 }

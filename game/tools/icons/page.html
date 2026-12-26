@@ -22,6 +22,12 @@ function rune(kind) {
     const ring = poly(48, .47); ring.holes.push(new T.Path(poly(48, .37).getPoints()));
     const top = slab(star, .04, mat(0xfff0b8, .4), .02); top.position.y = .13;
     g.add(slab(poly(48, .45), .1, gold), slab(ring, .16, mat(0xd98f1f, .35, .2)), top); return g; }
+  if (kind === 'meat') { // a leg of meat, as food models have none
+    const part = (geo, c, x, y, sx = 1) => { const m = new T.Mesh(geo, mat(c, .6)); m.material.flatShading = true; m.position.set(x, y, 0); m.scale.x = sx; g.add(m); return m; };
+    part(new T.IcosahedronGeometry(.34, 1), 0xb5553a, -.12, .1, 1.25);
+    part(new T.CylinderGeometry(.06, .07, .4, 8), 0xf6ead2, .38, .1).rotation.z = Math.PI / 2;
+    for (const y of [.04, .17]) part(new T.IcosahedronGeometry(.09, 1), 0xf6ead2, .6, y);
+    g.rotation.z = .6; return g; }
   const [sides, turn, bezel, dome] = kind === 'earth'
     ? [6, 0, mat(0x6b5a4a, .7), mat(0x8c5a1e, .25)] : [48, 0, mat(0xf2ead8, .3, .1), mat(0x12b5a0, .2)];
   const ring = poly(sides, .47, turn); ring.holes.push(new T.Path(poly(sides, .37, turn).getPoints()));

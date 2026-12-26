@@ -95,6 +95,16 @@ impl BoardPlay {
     pub fn holding(&self) -> bool {
         matches!(self.phase, Phase::Held { .. })
     }
+    /// Cell of the orb in the player's hand.
+    pub fn held(&self) -> Option<usize> {
+        match self.phase {
+            Phase::Held { cell, .. } => Some(cell),
+            _ => None,
+        }
+    }
+    pub fn popping(&self) -> bool {
+        matches!(self.phase, Phase::Popping(..))
+    }
     fn settle(&mut self, board: &Board) {
         let matched = matched_cells(board);
         self.phase = if matched.is_empty() {

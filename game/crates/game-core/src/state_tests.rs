@@ -126,10 +126,7 @@ fn every_village_place_leads_somewhere() {
     let mut g = GameState::new_game(7);
     for p in g.village.places.clone() {
         let v = g.visit(&p.interact);
-        assert_eq!(
-            v == Visit::Scenery,
-            ["pray", "farm", "walk"].contains(&p.interact.as_str())
-        );
+        assert_eq!(v == Visit::Scenery, p.interact == "pray");
     }
 }
 #[test]
@@ -330,4 +327,56 @@ fn save_roundtrip() {
     let back = GameState::from_json(&g.to_json()).unwrap();
     assert_eq!(back.quests.len(), 3);
     assert_eq!(back.inventory.gold, 100);
+}
+
+#[test]
+fn harvest_pays_for_the_settlement() {
+    use crate::{harvest::Area, town::Kind};
+    let mut g = GameState::new_game(11);
+    assert!(!g.start_harvest(Area::Woods));
+    assert!(g.start_harvest(Area::Meadow));
+    let mut t = 0.0f32;
+    while let Some(run) = &mut g.harvest {
+        run.choose(0);
+        let (a, r) = (t * 0.45, 5.0 + 11.0 * (t * 0.12).sin().abs());
+        let steer = (a.cos() * r - run.x, a.sin() * r - run.z);
+        g.tick_harvest(0.05, steer.0, steer.1);
+        t += 0.05;
+    }
+    let report = g.harvest_report.clone().unwrap();
+    assert!(report.full_time && report.opened);
+    assert!(g.area_open(Area::Woods) && !g.area_open(Area::Quarry));
+    assert_eq!(g.inventory.count("herb"), report.items["herb"]);
+    // One run is enough for the first workplace, or a fair pile of gold.
+    let value = g.haul_value();
+    println!("bag worth {value}: {report:?}");
+    assert!((200..900).contains(&value), "worth {value}");
+    assert_eq!(g.town.can_build(&g.inventory, 1, Kind::Farm), Ok(()));
+    let gold = g.inventory.gold;
+    assert_eq!(g.sell_haul(), value);
+    assert_eq!(g.inventory.gold, gold + value);
+    assert_eq!(g.inventory.count("herb"), 0);
+    assert_eq!(g.sell_haul(), 0);
+}
+#[test]
+fn old_save_gets_a_settlement_and_new_goods() {
+    let mut save = crate::save::SaveData::new("x", 1);
+    save.state.as_mut().unwrap().shop.prices.remove("ingot");
+    let mut v: serde_json::Value = serde_json::from_str(&save.to_json()).unwrap();
+    let state = v["state"].as_object_mut().unwrap();
+    for new in [
+        "harvest",
+        "harvest_report",
+        "areas_opened",
+        "town",
+        "in_town",
+    ] {
+        state.remove(new).expect(new);
+    }
+    let g = crate::save::SaveData::from_json(&v.to_string())
+        .unwrap()
+        .state
+        .unwrap();
+    assert_eq!(g.town, crate::town::Town::default());
+    assert!(g.shop.prices.contains_key("ingot"));
 }

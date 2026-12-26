@@ -1,7 +1,7 @@
 //! What happens on the battle lane: enemies, companions, spells, numbers.
 use crate::{
     actors::{Actor, Clip},
-    scene::{in_village, PlayerMarker, LANE_X},
+    scene::{stage, PlayerMarker, Stage, LANE_X},
     theme::{text_bundle, BERRY, HONEY, PLASTER, TIMBER_DARK},
     Game, UiLocale,
 };
@@ -38,8 +38,8 @@ pub struct Bolt {
 }
 #[derive(Resource)]
 pub struct BoltArt {
-    mesh: Handle<Mesh>,
-    mats: [Handle<StandardMaterial>; OrbColor::COUNT],
+    pub mesh: Handle<Mesh>,
+    pub mats: [Handle<StandardMaterial>; OrbColor::COUNT],
 }
 
 pub fn element_color(c: OrbColor) -> Color {
@@ -71,15 +71,24 @@ pub fn setup(
         }),
     });
     for (file, weapon, x, z) in [
-        ("female_lika_slim", "bow_hunter", -1.5, -1.5),
-        ("tiger_beastman_baru", "warhammer_forge", -1.3, 1.5),
+        // Baru's model already holds a blade.
+        (
+            "models/characters/female_lika_slim.glb",
+            Some("models/weapons/bow_hunter.glb"),
+            -1.5,
+            -1.5,
+        ),
+        (
+            "models/characters_art/char_28_baru_and_dragon.glb",
+            None,
+            -1.3,
+            1.5,
+        ),
     ] {
-        let weapon = match weapon {
-            "bow_hunter" => "models/weapons/bow_hunter.glb",
-            _ => "models/weapons/warhammer_forge.glb",
-        };
+        let mut actor = Actor::new(&assets, file);
+        actor.weapon = weapon;
         commands.spawn((
-            Actor::new(&assets, &format!("models/characters/{file}.glb")).with_weapon(weapon),
+            actor,
             Transform::from_xyz(LANE_X + x, 0.0, z)
                 .with_scale(Vec3::splat(0.8))
                 .with_rotation(Quat::from_rotation_y(std::f32::consts::FRAC_PI_2)),
@@ -114,7 +123,7 @@ pub fn stage_hero(
     if actor.weapon != weapon {
         actor.weapon = weapon;
     }
-    if in_village(&game.0) {
+    if stage(&game.0) != Stage::Lane {
         return;
     }
     t.translation = Vec3::new(LANE_X, 0.0, 0.0);
@@ -147,21 +156,50 @@ pub fn stage_hero(
     }
 }
 
-/// Model and scale. Black crystals attack the village; the dungeon mixes
-/// slimes with skeletons, with more kinds further down.
-fn enemy_look(floor: u32, boss: bool, index: usize) -> (&'static str, f32) {
-    const BLACK_SLIME: &str = "models/monsters/slime_black_crystal.glb";
-    const MINION: &str = "models/monsters/skeleton_minion.glb";
+struct Look {
+    model: &'static str,
+    size: f32,
+    /// Health bar height at scale 1.
+    tall: f32,
+    /// Walk cycle; None for slimes, which wobble.
+    walk: Option<Clip>,
+}
+
+/// Slimes and mushrooms attack the village, led by the mushroom king; the
+/// dungeon mixes slimes with skeletons, with more kinds further down.
+fn enemy_look(floor: u32, boss: bool, index: usize) -> Look {
+    let slime = |model, size| Look {
+        model,
+        size,
+        tall: 1.12,
+        walk: None,
+    };
+    let black = |size| slime("models/monsters/slime_black_crystal.glb", size);
+    let skeleton = |model, size| Look {
+        model,
+        size,
+        tall: 2.35,
+        walk: Some(Clip::March),
+    };
+    let mushroom = |model, size, tall| Look {
+        model,
+        size,
+        tall,
+        walk: Some(Clip::Waddle),
+    };
+    let minion = || skeleton("models/monsters/skeleton_minion.glb", 0.75);
     match (floor, boss, index) {
-        (0, ..) => (BLACK_SLIME, if boss { 1.9 } else { 1.25 }),
-        (_, true, 0) => ("models/monsters/skeleton_warrior.glb", 1.1),
-        (_, true, _) => (BLACK_SLIME, 1.4),
-        (1, _, i) if i % 2 == 0 => ("models/monsters/slime_water.glb", 1.25),
-        (1, ..) => (MINION, 0.75),
+        (0, _, 4) => mushroom("models/monsters/mushroom_king.glb", 0.72, 3.8),
+        (0, _, i) if i % 2 == 1 => mushroom("models/monsters/mushroom.glb", 0.42, 3.5),
+        (0, ..) => black(1.25),
+        (_, true, 0) => skeleton("models/characters_art/char_23_skeleton_knight.glb", 1.1),
+        (_, true, _) => black(1.4),
+        (1, _, i) if i % 2 == 0 => slime("models/monsters/slime_water.glb", 1.25),
+        (1, ..) => minion(),
         (_, _, i) => match i % 3 {
-            0 => (MINION, 0.75),
-            1 => ("models/monsters/skeleton_rogue.glb", 0.75),
-            _ => ("models/monsters/skeleton_mage.glb", 0.75),
+            0 => minion(),
+            1 => skeleton("models/monsters/skeleton_rogue.glb", 0.75),
+            _ => skeleton("models/monsters/skeleton_mage.glb", 0.75),
         },
     }
 }
@@ -186,26 +224,27 @@ pub fn sync_enemies(
         let Some(b) = &game.0.battle else { return };
         for (index, e) in b.enemies.iter().enumerate() {
             let floor = game.0.dungeon.as_ref().map_or(0, |d| d.floor);
-            let (model, size) = enemy_look(floor, b.boss, index);
-            let walks = model.contains("skeleton");
+            let look = enemy_look(floor, b.boss, index);
             let mut foe = commands.spawn((
                 Visibility::default(),
                 Transform::from_xyz(LANE_X + e.x, 0.0, 0.0).with_scale(Vec3::ZERO),
                 EnemyMarker {
                     index,
-                    size,
-                    height: size * if walks { 2.35 } else { 1.12 },
-                    walks,
+                    size: look.size,
+                    height: look.size * look.tall,
+                    walks: look.walk.is_some(),
                     seen_hp: e.hp,
                     squash: 0.0,
                 },
             ));
-            if walks {
-                let mut actor = Actor::new(&assets, model);
-                actor.base = Clip::March;
+            if let Some(walk) = look.walk {
+                let mut actor = Actor::new(&assets, look.model);
+                actor.base = walk;
                 foe.insert(actor);
             } else {
-                foe.insert(WorldAssetRoot(assets.load(format!("{model}#Scene0"))));
+                foe.insert(WorldAssetRoot(
+                    assets.load(format!("{}#Scene0", look.model)),
+                ));
             }
             commands
                 .spawn((

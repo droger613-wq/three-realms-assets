@@ -1,7 +1,8 @@
 //! Everything the player can tap, and the single place that carries it out.
 use crate::{
     input::Pointer,
-    save,
+    naming::{self, Naming},
+    save, sound,
     ui::{Modal, UiState},
     Game, UiLocale,
 };
@@ -10,9 +11,11 @@ use bevy::{
     ui::{CalculatedClip, ComputedStackIndex, UiGlobalTransform},
 };
 use game_core::{
+    harvest::Area,
     orb::OrbColor,
     rune::ReleaseMode,
     state::{GameState, Visit},
+    town::{Kind, Refusal},
 };
 
 #[derive(Clone, Debug, PartialEq)]
@@ -30,7 +33,7 @@ pub enum Act {
     ToggleMode,
     Release,
     ChooseSkill(usize),
-    Sell(String),
+    Sell(String, u32),
     Brew(String),
     Deliver(String),
     SkillTab(usize),
@@ -41,8 +44,29 @@ pub enum Act {
     ChooseWeapon(String),
     UpgradeMartial(String),
     Merge(String, String),
+    SellHaul,
     Save,
-    Load,
+    /// Index into `sound::LEVELS`.
+    Volume(usize),
+    /// Back to the title screen.
+    ToTitle,
+    /// Continue the saved game.
+    Continue,
+    AskName(Naming),
+    NewGame(String),
+    Rename(String),
+    StartHarvest(Area),
+    PickPower(usize),
+    EndHarvest,
+    EnterTown,
+    LeaveTown,
+    Build(usize, Kind),
+    Upgrade(usize),
+    /// Start this many batches on a plot.
+    Work(usize, u32),
+    CollectAll,
+    TownDeliver(usize),
+    Decline(usize),
 }
 
 /// Carries out an action when tapped.
@@ -147,6 +171,7 @@ fn run(g: &mut GameState, ui: &mut UiState, loc: &UiLocale, act: &Act) -> Option
         Act::Close => {
             ui.open(Modal::None);
             g.last_outcome = None;
+            g.harvest_report = None;
         }
         Act::NextLine => {
             if g.dialogue.as_mut().is_some_and(|d| d.advance()) {
@@ -206,9 +231,9 @@ fn run(g: &mut GameState, ui: &mut UiState, loc: &UiLocale, act: &Act) -> Option
             let id = g.choose_level_skill(*i)?;
             return Some(format!("{} {}", t("ui.learned"), t(&format!("skill.{id}"))));
         }
-        Act::Sell(item) => {
-            let gold = g.shop.sell(&mut g.inventory, item, 1);
-            return done(gold > 0, "ui.sold");
+        Act::Sell(item, n) => {
+            let gold = g.shop.sell(&mut g.inventory, item, *n);
+            return Some(format!("{} +{gold}", t("ui.gold")));
         }
         Act::Brew(item) => {
             let ok = g.shop.enqueue(&mut g.inventory, item);
@@ -229,6 +254,7 @@ fn run(g: &mut GameState, ui: &mut UiState, loc: &UiLocale, act: &Act) -> Option
             let id = g.merge_skills(a, b)?;
             return Some(format!("{} {}", t("ui.learned"), t(&format!("skill.{id}"))));
         }
+        Act::SellHaul => return Some(format!("{} +{}", t("ui.gold"), g.sell_haul())),
         Act::Save => {
             ui.open(Modal::None);
             return Some(t(if save::store(g) {
@@ -237,16 +263,95 @@ fn run(g: &mut GameState, ui: &mut UiState, loc: &UiLocale, act: &Act) -> Option
                 "ui.save_failed"
             }));
         }
-        Act::Load => {
-            ui.open(Modal::None);
+        Act::Volume(level) => sound::set_level(ui, *level),
+        Act::ToTitle => {
+            save::store(g);
+            ui.show_title();
+        }
+        Act::Continue => {
             let Some(state) = save::load() else {
                 return Some(t("ui.no_save"));
             };
             *g = state;
-            return Some(t("ui.loaded"));
+            ui.open(Modal::None);
+            return Some(loc.with_name("title.welcome", g));
         }
+        Act::AskName(purpose) => {
+            ui.naming = Some(*purpose);
+            let current = match purpose {
+                Naming::NewGame => "",
+                Naming::Rename => &g.player_name,
+            };
+            naming::ask(loc, current, "");
+        }
+        Act::NewGame(name) => {
+            *g = GameState::new_game(save::now());
+            g.player_name = name.clone();
+            ui.open(Modal::None);
+            save::store(g);
+        }
+        Act::Rename(name) => {
+            g.player_name = name.clone();
+            return Some(loc.with_name("hero.name.set", g));
+        }
+        Act::StartHarvest(area) => {
+            g.start_harvest(*area);
+            ui.open(Modal::None);
+        }
+        Act::PickPower(i) => {
+            g.harvest.as_mut()?.choose(*i);
+        }
+        Act::EndHarvest => g.end_harvest(),
+        Act::EnterTown => {
+            g.in_town = true;
+            ui.open(Modal::None);
+        }
+        Act::LeaveTown => {
+            g.in_town = false;
+            ui.open(Modal::None);
+        }
+        Act::Build(plot, kind) => {
+            let result = g.town.build(&mut g.inventory, *plot, *kind);
+            if result.is_ok() {
+                ui.open(Modal::None);
+            }
+            return Some(t(told(result, "town.built")));
+        }
+        Act::Upgrade(plot) => {
+            let result = g.town.upgrade(&mut g.inventory, *plot);
+            return Some(t(told(result, "ui.upgraded")));
+        }
+        Act::Work(plot, n) => {
+            let n = g.town.start(&mut g.inventory, *plot, *n);
+            return (n > 0).then(|| format!("{} ×{n}", t("town.started")));
+        }
+        Act::CollectAll => {
+            let n = g.town.collect_all(&mut g.inventory);
+            return Some(if n > 0 {
+                format!("{} ×{n}", t("town.collected"))
+            } else {
+                t("town.nothing")
+            });
+        }
+        Act::TownDeliver(i) => {
+            let (gold, fame) = g.town.deliver(&mut g.inventory, *i)?;
+            return Some(format!(
+                "{} +{gold}　{} +{fame}",
+                t("ui.gold"),
+                t("town.fame")
+            ));
+        }
+        Act::Decline(i) => g.town.decline(*i),
     }
     None
+}
+fn told(result: Result<(), Refusal>, ok: &'static str) -> &'static str {
+    match result {
+        Ok(()) => ok,
+        Err(Refusal::NoResident) => "town.no_resident",
+        Err(Refusal::Material) => "town.material",
+        Err(_) => "ui.action_failed",
+    }
 }
 
 /// The player reached a building.
@@ -256,6 +361,11 @@ pub fn visit(g: &mut GameState, ui: &mut UiState, loc: &UiLocale, interact: &str
         Visit::Shop => Modal::Shop,
         Visit::Skills => Modal::Skills,
         Visit::Dungeon => Modal::Dungeon,
+        Visit::Harvest => Modal::Harvest,
+        Visit::Town => {
+            g.in_town = true;
+            return;
+        }
         Visit::Rested => return ui.toast(loc.0.t("visit.rested").to_string()),
         Visit::NotEnoughGold => return ui.toast(loc.0.t("ui.no_gold").to_string()),
         Visit::Scenery => return ui.toast(loc.0.t(&format!("visit.{interact}")).to_string()),
