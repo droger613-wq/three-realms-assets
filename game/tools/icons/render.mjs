@@ -35,16 +35,16 @@ const jobs = [
   icon('ingot', 'products/ore_ingot_stack.glb', { env: 2 }), icon('pumpkin', 'products/crop_pumpkin_crate.glb'),
   icon('bread', 'products/bread_loaf_basket.glb'), { n: 'meat', rune: 'meat', w: 128, pitch: 20, yaw: 0 },
   icon('harvest', 'weapons/axe_woodcutter.glb', { yaw: 60 }), icon('town', 'facilities/fac_wind_mill.glb'),
-  icon('house', 'buildings_art/bld_07_farm_cottage.glb'), icon('farm', 'facilities/fac_farm_plot.glb'),
+  icon('house', 'buildings_tiers/house_lv3.glb'), icon('farm', 'buildings_tiers/farm_lv3.glb'),
   icon('garden', 'facilities/fac_herb_garden.glb'), icon('apothecary', 'facilities/fac_apothecary_shop.glb'),
-  icon('restaurant', 'facilities/fac_restaurant.glb'), icon('smelter', 'facilities/fac_smelter.glb'),
+  icon('restaurant', 'facilities/fac_restaurant.glb'), icon('smelter', 'buildings_tiers/workshop_lv5.glb'),
   icon('slime', 'monsters/slime_water.glb', { yaw: 25, pitch: 15 }),
   icon('boss', 'monsters/slime_black_crystal.glb', { yaw: 25, pitch: 15 }),
   icon('skeleton', 'monsters/skeleton_minion.glb', { head: .85, y: 1.45, yaw: 18, pitch: 4 }),
   icon('goblin', 'catalog_d01/d01_07_goblin_war.glb', { head: .78, y: 1.22, yaw: 18, pitch: 4 }),
   icon('bat', 'catalog_d02/d02_07_bat_fiend.glb', { head: .9, y: 1.4, yaw: 18, pitch: 4 }),
-  head('hero', '../characters_art/char_25_blonde_coat_hero', { head: 1.0, y: 1.55 }), head('lika', 'female_lika_slim'),
-  head('baru', '../characters_art/char_28_baru_and_dragon', { head: 1.2, y: 1.72 }), head('villager', '../catalog_a03/a03_03_grandpa', { head: 1.0, y: 1.55 }),
+  head('hero', '../characters_art/char_25_blonde_coat_hero', { head: 1.0, y: 1.55 }), head('lika', '../characters_art/char_29_lika', { head: 1.0, y: 1.55 }),
+  head('baru', '../characters_art/char_28_baru_and_dragon', { head: 1.2, y: 1.72 }), head('villager', '../characters_art/char_30_old_jack', { head: 1.0, y: 1.55 }),
 ];
 const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
 const page = await browser.newPage();

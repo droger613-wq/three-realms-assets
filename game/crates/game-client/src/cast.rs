@@ -11,6 +11,8 @@ pub struct Look {
     pub tall: f32,
     /// Walk cycle; None for still models, which wobble instead.
     pub walk: Option<Clip>,
+    /// How far above the ground it flies.
+    pub lift: f32,
 }
 const fn look(model: &'static str, size: f32, tall: f32, walk: Option<Clip>) -> Look {
     Look {
@@ -18,6 +20,7 @@ const fn look(model: &'static str, size: f32, tall: f32, walk: Option<Clip>) -> 
         size,
         tall,
         walk,
+        lift: 0.0,
     }
 }
 const MARCH: Option<Clip> = Some(Clip::March);
@@ -39,6 +42,20 @@ const KING_SLIME: Look = look(
 );
 const MUSHROOM: Look = look("models/monsters/mushroom.glb", 0.42, 3.5, WADDLE);
 const MUSHROOM_KING: Look = look("models/monsters/mushroom_king.glb", 0.72, 3.8, WADDLE);
+const BEAST: Look = look(
+    "models/monsters/boss_black_crystal_beast.glb",
+    0.9,
+    3.2,
+    MARCH,
+);
+// Light enough for a crowd.
+const SMALL_GOBLIN: Look = look("models/monsters/mob_goblin_lp.glb", 1.3, 1.13, MARCH);
+const SMALL_WOLF: Look = look("models/monsters/mob_wolf_lp.glb", 1.15, 1.05, MARCH);
+const SMALL_BOAR: Look = look("models/monsters/mob_boar_lp.glb", 1.4, 0.87, MARCH);
+const SMALL_BAT: Look = Look {
+    lift: 0.7,
+    ..look("models/monsters/mob_bat_lp.glb", 1.15, 0.7, MARCH)
+};
 const GOBLIN: Look = look("models/catalog_d01/d01_07_goblin_war.glb", 0.78, 2.1, MARCH);
 const GOBLIN_ARCHER: Look = look(
     "models/catalog_d01/d01_08_goblin_arch.glb",
@@ -66,7 +83,7 @@ const GARGOYLE: Look = look("models/catalog_d02/d02_10_gargoyle.glb", 1.1, 3.0, 
 pub fn enemy(floor: u32, boss: bool, index: usize) -> Look {
     if floor == 0 {
         return match index {
-            4 => MUSHROOM_KING,
+            4 => BEAST,
             i if i % 2 == 1 => MUSHROOM,
             _ => BLACK_SLIME,
         };
@@ -88,24 +105,71 @@ pub fn floor_icon(floor: u32) -> &'static str {
     ["goblin", "skeleton", "bat"][(floor.max(1) as usize - 1) % 3]
 }
 
-/// Monster of a harvest run. Animated models cost more, so still slimes make up
-/// most of the crowd.
+/// Monster of a harvest run. The light animals fill the crowd together with
+/// slimes; the detailed characters stay rare because dozens of foes are on
+/// screen at once.
 pub fn foe(area: Area, id: u32, elite: bool) -> Look {
-    let (common, special, chief) = match area {
-        Area::Meadow => (WATER_SLIME, [GREEN_SLIME, MUSHROOM], KING_SLIME),
-        Area::Woods => (BLACK_SLIME, [GOBLIN, WOLF], GOBLIN_KING),
-        Area::Quarry => (BLACK_SLIME, [BONES, BAT], BONES_KNIGHT),
+    let (common, animals, rare, chiefs) = match area {
+        Area::Meadow => (
+            WATER_SLIME,
+            [SMALL_BOAR, GREEN_SLIME],
+            MUSHROOM,
+            [KING_SLIME, MUSHROOM_KING],
+        ),
+        Area::Woods => (
+            BLACK_SLIME,
+            [SMALL_WOLF, SMALL_GOBLIN],
+            SMALL_BOAR,
+            [GOBLIN_KING; 2],
+        ),
+        Area::Quarry => (
+            BLACK_SLIME,
+            [SMALL_BAT, SMALL_BAT],
+            BONES,
+            [BONES_KNIGHT; 2],
+        ),
     };
-    let look = if elite {
-        chief
-    } else if id % 4 == 0 {
-        special[(id / 4 % 2) as usize]
-    } else {
-        common
+    let look = match (elite, id % 8) {
+        (true, _) => return chiefs[(id % 2) as usize],
+        (_, 0) => rare,
+        (_, 2 | 6) => animals[0],
+        (_, 4) => animals[1],
+        _ => common,
     };
     Look {
-        size: look.size * if elite { 1.0 } else { 0.86 },
+        size: look.size * 0.86,
         ..look
+    }
+}
+
+/// Building and its size. Homes, fields and smelters change their looks at
+/// levels 3 and 5; the others only grow a little.
+pub fn building(kind: Kind, level: u8) -> (&'static str, f32) {
+    let step = |looks: [(&'static str, f32); 3]| {
+        let (model, size) = looks[(level.clamp(1, 5) as usize - 1) / 2];
+        (model, size * if level % 2 == 0 { 1.05 } else { 1.0 })
+    };
+    let grow = |model, size: f32| (model, size * (0.9 + 0.035 * level as f32));
+    match kind {
+        Kind::House => step([
+            ("models/buildings_tiers/house_lv1.glb", 1.12),
+            ("models/buildings_tiers/house_lv3.glb", 0.96),
+            ("models/buildings_tiers/house_lv5.glb", 0.88),
+        ]),
+        Kind::Farm => step([
+            ("models/buildings_tiers/farm_lv1.glb", 1.34),
+            ("models/buildings_tiers/farm_lv3.glb", 1.04),
+            ("models/buildings_tiers/farm_lv5.glb", 0.88),
+        ]),
+        Kind::Smelter => step([
+            ("models/buildings_tiers/workshop_lv1.glb", 1.25),
+            ("models/buildings_tiers/workshop_lv3.glb", 0.96),
+            ("models/buildings_tiers/workshop_lv5.glb", 0.86),
+        ]),
+        Kind::HerbGarden => grow("models/facilities/fac_herb_garden.glb", 1.0),
+        Kind::Mill => grow("models/facilities/fac_wind_mill.glb", 0.95),
+        Kind::Apothecary => grow("models/facilities/fac_apothecary_shop.glb", 0.95),
+        Kind::Restaurant => grow("models/facilities/fac_restaurant.glb", 0.92),
     }
 }
 
@@ -131,12 +195,13 @@ pub const RESIDENTS: [&str; 6] = [
     "models/characters_art/char_02_dwarf_smith.glb",
 ];
 
+pub const LIKA: &str = "models/characters_art/char_29_lika.glb";
 /// People the player talks to in the village.
 pub fn npc(id: &str) -> &'static str {
     match id {
-        "lika" => "models/characters/female_lika_slim.glb",
+        "lika" => LIKA,
         "baru" => "models/characters_art/char_28_baru_and_dragon.glb",
-        _ => "models/catalog_a03/a03_03_grandpa.glb",
+        _ => "models/characters_art/char_30_old_jack.glb",
     }
 }
 /// Who stands at the door of a village building.
@@ -157,12 +222,15 @@ mod tests {
         all.extend(KEEPERS.map(|k| k.1));
         all.extend(["lika", "baru", "villager"].map(npc));
         all.extend(Kind::ALL.into_iter().filter_map(worker));
-        for i in 0..6 {
+        for level in 1..=5 {
+            all.extend(Kind::ALL.map(|k| building(k, level).0));
+        }
+        for i in 0..8 {
             for floor in 0..5 {
                 all.extend([true, false].map(|boss| enemy(floor, boss, i).model));
             }
             for area in Area::ALL {
-                all.extend([true, false].map(|e| foe(area, i as u32 * 4, e).model));
+                all.extend([true, false].map(|e| foe(area, i as u32, e).model));
             }
         }
         for m in all {

@@ -35,7 +35,7 @@ pub struct PlotTag(usize);
 #[derive(Component)]
 pub struct PlotModel {
     plot: usize,
-    kind: Kind,
+    model: &'static str,
 }
 #[derive(Component)]
 pub struct Resident {
@@ -131,18 +131,6 @@ pub fn setup(
     commands.insert_resource(TownArt { open, closed });
 }
 
-fn model(kind: Kind) -> (&'static str, f32) {
-    match kind {
-        Kind::House => ("models/buildings_art/bld_07_farm_cottage.glb", 0.76),
-        Kind::Farm => ("models/facilities/fac_farm_plot.glb", 1.0),
-        Kind::HerbGarden => ("models/facilities/fac_herb_garden.glb", 1.0),
-        Kind::Mill => ("models/facilities/fac_wind_mill.glb", 0.95),
-        Kind::Apothecary => ("models/facilities/fac_apothecary_shop.glb", 0.95),
-        Kind::Restaurant => ("models/facilities/fac_restaurant.glb", 0.92),
-        Kind::Smelter => ("models/facilities/fac_smelter.glb", 0.95),
-    }
-}
-
 /// Tap a plot: pick up what is ready, otherwise open its panel.
 pub fn tap_plot(
     pointer: Res<Pointer>,
@@ -218,13 +206,15 @@ pub fn sync_town(
     }
     let mut standing = [false; PLOTS];
     for (e, m, mut t) in &mut models {
-        let Some(b) = g.town.plots[m.plot].as_ref().filter(|b| b.kind == m.kind) else {
+        let look = g.town.plots[m.plot]
+            .as_ref()
+            .map(|b| cast::building(b.kind, b.level));
+        let Some((_, goal)) = look.filter(|l| l.0 == m.model) else {
             commands.entity(e).despawn();
             continue;
         };
         standing[m.plot] = true;
         // New buildings and upgrades grow into place.
-        let goal = model(b.kind).1 * (0.9 + 0.035 * b.level as f32);
         let next = t.scale.x + (goal - t.scale.x) * (time.delta_secs() * 7.0).min(1.0);
         if (next - t.scale.x).abs() > 0.0005 {
             t.scale = Vec3::splat(next);
@@ -232,11 +222,12 @@ pub fn sync_town(
     }
     for (plot, b) in g.town.plots.iter().enumerate() {
         if let Some(b) = b.as_ref().filter(|_| !standing[plot]) {
+            let (model, _) = cast::building(b.kind, b.level);
             commands.spawn((
-                WorldAssetRoot(assets.load(format!("{}#Scene0", model(b.kind).0))),
+                WorldAssetRoot(assets.load(format!("{model}#Scene0"))),
                 Transform::from_translation(plot_at(plot) + Vec3::Y * 0.1)
                     .with_scale(Vec3::splat(0.05)),
-                PlotModel { plot, kind: b.kind },
+                PlotModel { plot, model },
             ));
         }
     }
@@ -277,7 +268,7 @@ pub fn staff(
         };
         commands.spawn((
             Actor::new(&assets, file),
-            Transform::from_translation(plot_at(plot) + Vec3::new(1.75, 0.1, 1.75))
+            Transform::from_translation(plot_at(plot) + Vec3::new(1.55, 0.1, 2.15))
                 .with_scale(Vec3::splat(0.62))
                 .with_rotation(Quat::from_rotation_y(-0.6)),
             Visibility::default(),

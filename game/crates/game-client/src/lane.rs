@@ -74,7 +74,7 @@ pub fn setup(
     for (file, weapon, x, z) in [
         // Baru's model already holds a blade.
         (
-            "models/characters/female_lika_slim.glb",
+            cast::LIKA,
             Some("models/weapons/bow_hunter.glb"),
             -1.5,
             -1.5,

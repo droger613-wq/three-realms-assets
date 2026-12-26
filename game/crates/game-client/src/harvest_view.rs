@@ -5,7 +5,7 @@ use crate::{
     cast,
     input::Pointer,
     lane::{element_color, BoltArt},
-    scene::{Kit, PlayerMarker, TreeParts},
+    scene::{Kit, PlayerMarker, TreeParts, FLOWERS},
     theme::{PLASTER, TIMBER_DARK},
     ui::UiState,
     Game,
@@ -46,6 +46,7 @@ pub struct FoeView {
     id: u32,
     size: f32,
     wobbles: bool,
+    lift: f32,
     seen_hp: f32,
     squash: f32,
 }
@@ -84,17 +85,6 @@ pub fn setup(
         MeshMaterial3d(ground_mat.clone()),
         Transform::from_translation(FIELD),
     ));
-    // Woods mark the edge of the field.
-    for i in 0..120 {
-        let along = (i % 30) as f32 / 30.0 * 2.0 - 1.0;
-        let out = ARENA + 3.5 + (i * 7 % 5) as f32 * 1.1;
-        let along = along * (ARENA + 5.0);
-        let (x, z) = [(along, out), (out, -along), (-along, -out), (-out, along)][i / 30];
-        // Low bushes on the camera's side, so they never hide the hero.
-        let near = if i < 60 { 0.5 } else { 1.0 };
-        let size = (1.1 + (i * 13 % 7) as f32 * 0.13) * near;
-        trees.spawn(&mut kit, FIELD + Vec3::new(x, 0.0, z), size, i);
-    }
     let glow = OrbColor::ALL.map(|c| {
         kit.mats.add(StandardMaterial {
             base_color: element_color(c).with_alpha(0.55),
@@ -222,6 +212,43 @@ pub fn play(
     }
 }
 
+const DEAD_TREE: &str = "models/props/prop_dead_tree.glb";
+const ROCKS: &str = "models/props/prop_rock_cluster.glb";
+
+/// The edge of the field and what lies around: woods, or bare rocks at the
+/// quarry; flowers on the meadow.
+fn surround(kit: &mut Kit, trees: &TreeParts, area: Area) {
+    for i in 0..120 {
+        let along = (i % 30) as f32 / 30.0 * 2.0 - 1.0;
+        let out = ARENA + 3.5 + (i * 7 % 5) as f32 * 1.1;
+        let along = along * (ARENA + 5.0);
+        let (x, z) = [(along, out), (out, -along), (-along, -out), (-out, along)][i / 30];
+        // Low bushes on the camera's side, so they never hide the hero.
+        let near = if i < 60 { 0.5 } else { 1.0 };
+        let size = (1.1 + (i * 13 % 7) as f32 * 0.13) * near;
+        let (at, turn) = (FIELD + Vec3::new(x, 0.0, z), i as f32 * 2.4);
+        let e = match (area, i % 5) {
+            (Area::Quarry, 0 | 3) => kit.model(DEAD_TREE, at, size, turn),
+            (Area::Quarry, _) => kit.model(ROCKS, at, size * 1.3, turn),
+            _ => trees.spawn(kit, at, size, i),
+        };
+        kit.commands.entity(e).insert(RunPiece);
+    }
+    // Scattered over the field; low, because people walk right through.
+    let (model, count, size) = match area {
+        Area::Meadow => (FLOWERS, 26, 0.8),
+        Area::Woods => (ROCKS, 9, 0.45),
+        Area::Quarry => (ROCKS, 16, 0.55),
+    };
+    for i in 0..count {
+        let r = ARENA * ((i as f32 + 1.5) / (count as f32 + 1.0)).sqrt();
+        let a = i as f32 * 2.399;
+        let at = FIELD + Vec3::new(a.cos() * r, 0.0, a.sin() * r);
+        let e = kit.model(model, at, size, i as f32 * 1.7);
+        kit.commands.entity(e).insert(RunPiece);
+    }
+}
+
 pub fn sync_field(
     mut commands: Commands,
     game: Res<Game>,
@@ -253,10 +280,12 @@ pub fn sync_field(
         mats: &mut mats,
         assets: &assets,
     };
+    surround(&mut kit, &art.trees, run.area);
     for (i, p) in run.plants.iter().enumerate() {
         let pos = FIELD + Vec3::new(p.x, 0.0, p.z);
         let turn = i as f32 * 2.4;
         let (e, size) = match p.growth {
+            Growth::Tree if run.area == Area::Quarry => (kit.model(DEAD_TREE, pos, 0.9, turn), 0.9),
             Growth::Tree => (art.trees.spawn(&mut kit, pos, 0.9, i), 0.9),
             Growth::Rock => {
                 let path = "models/props/mana_crystal_node.glb";
@@ -336,7 +365,8 @@ pub fn sync_foes(
         let bounce = (t * 7.0 + v.id as f32 * 1.7).sin() * wobble + v.squash * 0.3;
         let goal = Vec3::new(1.0 + bounce, 1.0 - bounce, 1.0 + bounce) * v.size;
         at.scale = at.scale.lerp(goal, (dt * 12.0).min(1.0));
-        let goal = FIELD + Vec3::new(f.x, 0.03, f.z);
+        let hover = v.lift + (t * 4.0 + v.id as f32).sin() * v.lift * 0.2;
+        let goal = FIELD + Vec3::new(f.x, 0.03 + hover, f.z);
         at.translation = at.translation.lerp(goal, (dt * 14.0).min(1.0));
         at.rotation = Quat::from_rotation_y((run.x - f.x).atan2(run.z - f.z));
     }
@@ -351,6 +381,7 @@ pub fn sync_foes(
                 id: f.id,
                 size: look.size,
                 wobbles: look.walk.is_none(),
+                lift: look.lift,
                 seen_hp: f.hp,
                 squash: 0.0,
             },
