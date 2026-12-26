@@ -18,10 +18,10 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 SOURCE = ROOT.parent / "audio/bgm"
 OUT = ROOT / "crates/game-client/assets/music"
 TRACKS = {
-    "village": "bgm_village.mp3", "night": "bgm_night.mp3",
+    "village": "bgm_village.ogg", "night": "bgm_night.ogg",
     "base": "bgm_base.wav", "gather": "bgm_gather.wav",
-    "battle": "bgm_battle.wav", "battle_2": "bgm_battle_2.mp3", "battle_3": "bgm_battle_3.mp3",
-    "battle_4": "bgm_battle_4.mp3", "battle_5": "bgm_battle_5.mp3", "boss": "bgm_boss.mp3",
+    "battle": "bgm_battle.wav", "battle_2": "bgm_battle_2.ogg", "battle_3": "bgm_battle_3.ogg",
+    "battle_4": "bgm_battle_4.ogg", "battle_5": "bgm_battle_5.ogg", "boss": "bgm_boss.ogg",
 }
 RATE, LOUD = 44100, 0.12
 SPARE = 0.3  # MP3 shifts everything by a few hundredths of a second
