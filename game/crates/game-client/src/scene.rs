@@ -330,10 +330,7 @@ fn setup_village(kit: &mut Kit, trees: &TreeParts, g: &GameState) {
         trees.spawn(kit, Vec3::new(a.cos() * r, 0.0, a.sin() * r), size, i);
     }
     kit.commands.spawn((
-        Actor::new(
-            kit.assets,
-            "models/characters_art/char_25_blonde_coat_hero.glb",
-        ),
+        Actor::new(kit.assets, crate::cast::HERO),
         Transform::from_scale(Vec3::splat(0.75)),
         Visibility::default(),
         PlayerMarker,

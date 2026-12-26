@@ -37,10 +37,21 @@ pub struct Bolt {
     to: Vec3,
     age: f32,
 }
+/// Loaded at the start, so the first cast already shows its model.
 #[derive(Resource)]
-pub struct BoltArt {
-    pub mesh: Handle<Mesh>,
-    pub mats: [Handle<StandardMaterial>; OrbColor::COUNT],
+pub struct BoltArt(pub [Handle<WorldAsset>; OrbColor::COUNT]);
+
+/// What flies out for a skill of this element; the models point along +z.
+fn bolt_model(c: OrbColor) -> &'static str {
+    match c {
+        OrbColor::Fire => "models/projectiles/proj_fire_ball.glb",
+        OrbColor::Wood => "models/projectiles/proj_wood_leaf.glb",
+        OrbColor::Water => "models/projectiles/proj_water_bolt.glb",
+        OrbColor::Earth => "models/projectiles/proj_earth_spike.glb",
+        OrbColor::Light => "models/projectiles/proj_light_ray.glb",
+        OrbColor::Dark => "models/projectiles/proj_dark_orb.glb",
+        OrbColor::Wind => "models/projectiles/proj_wind_blade.glb",
+    }
 }
 
 pub fn element_color(c: OrbColor) -> Color {
@@ -55,22 +66,9 @@ pub fn element_color(c: OrbColor) -> Color {
     }
 }
 
-pub fn setup(
-    mut commands: Commands,
-    assets: Res<AssetServer>,
-    mut meshes: ResMut<Assets<Mesh>>,
-    mut mats: ResMut<Assets<StandardMaterial>>,
-) {
-    commands.insert_resource(BoltArt {
-        mesh: meshes.add(Sphere::new(0.32).mesh().ico(1).unwrap()),
-        mats: OrbColor::ALL.map(|c| {
-            mats.add(StandardMaterial {
-                base_color: element_color(c),
-                emissive: element_color(c).to_linear() * 2.0,
-                ..default()
-            })
-        }),
-    });
+pub fn setup(mut commands: Commands, assets: Res<AssetServer>) {
+    let bolts = OrbColor::ALL.map(|c| assets.load(format!("{}#Scene0", bolt_model(c))));
+    commands.insert_resource(BoltArt(bolts));
     for (file, weapon, x, z) in [
         // Baru's model already holds a blade.
         (
@@ -283,7 +281,7 @@ pub fn sync_enemy_bars(
     }
 }
 
-/// A coloured bolt flies out for every skill cast; long combos get a shout.
+/// A fireball, leaf or wind blade flies out for every skill cast; long combos get a shout.
 pub fn show_casts(
     mut commands: Commands,
     game: Res<Game>,
@@ -310,9 +308,11 @@ pub fn show_casts(
             continue;
         };
         commands.spawn((
-            Mesh3d(art.mesh.clone()),
-            MeshMaterial3d(art.mats[c as usize].clone()),
-            Transform::from_xyz(LANE_X, 1.2, 0.0),
+            WorldAssetRoot(art.0[c as usize].clone()),
+            Transform::from_xyz(LANE_X, 1.2, 0.0)
+                .with_rotation(Quat::from_rotation_y(std::f32::consts::FRAC_PI_2))
+                .with_scale(Vec3::ZERO),
+            Visibility::default(),
             Bolt {
                 from: Vec3::new(LANE_X + 0.4, 1.2, 0.0),
                 to: Vec3::new(LANE_X + front + 0.6, 0.7, 0.0),
@@ -373,13 +373,13 @@ pub fn fade_effects(
     }
     for (e, mut b, mut t) in &mut bolts {
         b.age += dt;
-        let k = b.age / 0.28;
+        let k = b.age / 0.36;
         if k >= 1.0 {
             commands.entity(e).despawn();
             continue;
         }
         let k = k.max(0.0);
         t.translation = b.from.lerp(b.to, k) + Vec3::Y * (k * (1.0 - k) * 2.4);
-        t.scale = Vec3::splat(if b.age < 0.0 { 0.0 } else { 0.7 + 0.6 * k });
+        t.scale = Vec3::splat(if b.age < 0.0 { 0.0 } else { 1.2 + 0.5 * k });
     }
 }

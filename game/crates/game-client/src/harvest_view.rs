@@ -506,19 +506,20 @@ pub fn show_strikes(
         flash(&art.disc, glow.clone(), at, flat, s.radius, 0.3);
         let above = at + Vec3::Y * 0.05;
         flash(&art.ring, glow.clone(), above, flat, s.radius * 1.08, 0.42);
-        for i in 0..6 {
-            let a = i as f32 * 1.047 + s.x;
+        for i in 0..4 {
+            let a = i as f32 * std::f32::consts::FRAC_PI_2 + s.x;
             let out = Vec3::new(a.cos() * s.radius * 1.6, 4.2, a.sin() * s.radius * 1.6);
             commands.spawn((
-                Mesh3d(bolts.mesh.clone()),
-                MeshMaterial3d(bolts.mats[element as usize].clone()),
-                Transform::from_translation(at).with_scale(Vec3::splat(0.6)),
-                bevy::light::NotShadowCaster,
+                WorldAssetRoot(bolts.0[element as usize].clone()),
+                Transform::from_translation(at)
+                    .with_rotation(Quat::from_rotation_y(out.x.atan2(out.z)))
+                    .with_scale(Vec3::splat(0.9)),
+                Visibility::default(),
                 RunPiece,
                 Flash {
                     age: 0.0,
                     life: 0.45,
-                    size: 0.6,
+                    size: 0.9,
                     fly: out,
                 },
             ));

@@ -78,6 +78,7 @@ async function sheet(name, rows) {
 await sheet('forged', elements.map(e => kinds.map(k => ({ p: `weapons_elem/${k}_${e}.glb`, yaw: 60 }))));
 // Copper, iron, mithril, orichalcum; same order as Metal and Slot.
 await sheet('armor', ['#c8743f', '#8f99a5', '#9fd0ec', '#f2b030'].map(metal =>
-  ['helm', 'chest', 'pauldron', 'boots'].map(k => ({ p: `armor/${k}_fire.glb`, yaw: 25, pitch: 15, metal }))));
+[{ p: 'wear_helm' }, { p: 'wear_chest' }, { p: 'wear_pauldron_l', pair: 'wear_pauldron_r', gap: .12 }, { p: 'wear_boot_l', pair: 'wear_boot_r', gap: .2 }]
+    .map(o => ({ ...o, p: `armor_wearable/${o.p}.glb`, pair: o.pair && `armor_wearable/${o.pair}.glb`, yaw: 25, pitch: 15, metal }))));
 await browser.close(); server.close();
 console.log(jobs.length, 'icons ->', out);
