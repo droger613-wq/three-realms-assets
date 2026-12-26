@@ -81,6 +81,7 @@
         if (!Context) return;
         ctx = new Context();
         Object.keys(files).forEach(decode);
+        switchTune();
       }
       if (ctx.state !== 'running' && !document.hidden) ctx.resume().catch(() => {});
     };
@@ -114,10 +115,63 @@
       source.onended = () => { playing--; };
       source.start(at);
     };
-    window.soundLevel = () => {
-      try { const v = localStorage.getItem(KEY); return v === null ? 2 : Number(v) || 0; } catch { return 2; }
+    // Background music. Only the tune being played is kept decoded: a minute of
+    // music takes tens of megabytes.
+    const MUSIC = './assets/music/', FADE = 1.2, turn = {};
+    const tunes = fetch(`${MUSIC}list.json?v=__BUILD_COMMIT__`).then(r => r.ok ? r.json() : {}).catch(() => ({}));
+    let wanted = '', loud = 0, tune = null, order = 0;
+    const fade = (volume, to, time) => {
+      const now = ctx.currentTime;
+      volume.gain.cancelScheduledValues(now);
+      volume.gain.setValueAtTime(volume.gain.value, now);
+      volume.gain.linearRampToValueAtTime(to, now + time);
     };
-    window.keepSoundLevel = level => { try { localStorage.setItem(KEY, level); } catch {} };
+    const switchTune = async () => {
+      const mine = ++order, all = await tunes;
+      if (!ctx || mine !== order) return;
+      // The first scene that has music; its tunes are named scene, scene_2, ...
+      const names = scene => Object.keys(all).filter(n => n === scene || n.startsWith(scene + '_'));
+      const scene = loud > 0 ? wanted.split(',').find(s => names(s).length) : undefined;
+      if (tune && tune.scene === scene) return fade(tune.volume, loud, 0.3);
+      // The old tune plays on until the new one is ready, so there is no gap.
+      const stop = () => {
+        if (!tune) return;
+        fade(tune.volume, 0, FADE);
+        tune.source.stop(ctx.currentTime + FADE + 0.1);
+        tune = null;
+      };
+      if (!scene) return stop();
+      const list = names(scene), name = list[(turn[scene] ?? 0) % list.length];
+      const data = await fetch(`${MUSIC}${name}.mp3?v=__BUILD_COMMIT__`)
+        .then(r => r.ok ? r.arrayBuffer() : null).then(d => d && ctx.decodeAudioData(d)).catch(() => null);
+      if (mine !== order) return;
+      stop();
+      if (!data) return;
+      turn[scene] = (turn[scene] ?? 0) + 1;
+      const source = ctx.createBufferSource(), volume = ctx.createGain();
+      source.buffer = data;
+      source.loop = true;
+      // Where to jump back to and how long a round is, see tools/build_music.py.
+      const [back, round] = all[name];
+      source.loopStart = back;
+      source.loopEnd = back + round;
+      volume.gain.value = 0;
+      source.connect(volume).connect(ctx.destination);
+      source.start();
+      tune = { scene, name, source, volume };
+      fade(volume, loud, FADE);
+    };
+    window.playMusic = (scenes, gain) => { wanted = scenes; loud = gain; switchTune(); };
+    window.musicNow = () => tune && tune.name;
+    // Chosen levels, 0 to 3.
+    const level = key => {
+      try { const v = localStorage.getItem(key); return v === null ? 2 : Number(v) || 0; } catch { return 2; }
+    };
+    const keep = (key, value) => { try { localStorage.setItem(key, value); } catch {} };
+    window.soundLevel = () => level(KEY);
+    window.keepSoundLevel = value => keep(KEY, value);
+    window.musicLevel = () => level('three-realms-music');
+    window.keepMusicLevel = value => keep('three-realms-music', value);
   })();
 </script>
 <div id="version">版本 __BUILD_COMMIT__</div>

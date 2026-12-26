@@ -63,6 +63,7 @@ pub enum Act {
     Save,
     /// Index into `sound::LEVELS`.
     Volume(usize),
+    Music(usize),
     /// Back to the title screen.
     ToTitle,
     /// Continue the saved game.
@@ -329,6 +330,7 @@ fn run(g: &mut GameState, ui: &mut UiState, loc: &UiLocale, act: &Act) -> Option
             }));
         }
         Act::Volume(level) => sound::set_level(ui, *level),
+        Act::Music(level) => sound::set_music_level(ui, *level),
         Act::ToTitle => {
             save::store(g);
             ui.show_title();

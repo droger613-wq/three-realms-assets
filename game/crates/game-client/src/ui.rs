@@ -49,6 +49,7 @@ pub struct UiState {
     pub town_pan: f32,
     /// Index into `sound::LEVELS`.
     pub sound: usize,
+    pub music: usize,
     /// The name field is open for this.
     pub naming: Option<Naming>,
     toast: Option<(String, f32)>,
@@ -200,7 +201,7 @@ fn signature(g: &GameState, ui: &UiState, w: &Window) -> String {
         (
             ui.modal,
             ui.tab,
-            (ui.tree, ui.forge, ui.sound),
+            (ui.tree, ui.forge, ui.sound, ui.music),
             g.last_outcome,
             &ui.saved,
             &g.player_name,

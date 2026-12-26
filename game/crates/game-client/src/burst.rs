@@ -1,0 +1,492 @@
+//! What a hit looks like on a harvest run: every element bursts in its own
+//! shape, whatever is hit throws sparks, whatever is calmed goes up in a puff.
+use crate::{
+    harvest_view::RunPiece,
+    lane::{element_color, BoltArt},
+    scene::Kit,
+};
+use bevy::{asset::RenderAssetUsages, light::NotShadowCaster, mesh::PrimitiveTopology, prelude::*};
+use game_core::orb::OrbColor;
+use std::f32::consts::{FRAC_PI_2, TAU};
+
+/// Phones stay smooth: beyond this many pieces only the big shapes appear.
+const CROWD: usize = 260;
+const PALE: usize = OrbColor::COUNT;
+const SPARK: usize = PALE + 1;
+
+#[derive(Resource)]
+pub struct BurstArt {
+    ball: Handle<Mesh>,
+    spike: Handle<Mesh>,
+    leaf: Handle<Mesh>,
+    star: Handle<Mesh>,
+    ring: Handle<Mesh>,
+    beam: Handle<Mesh>,
+    blade: Handle<Mesh>,
+    /// One colour per element, then white and spark yellow.
+    solid: [Handle<StandardMaterial>; SPARK + 1],
+    light: [Handle<StandardMaterial>; SPARK + 1],
+}
+
+/// A short-lived piece: waits, grows, moves, shrinks away.
+#[derive(Component, Clone, Copy)]
+pub struct Piece {
+    /// Below zero while it waits for its turn.
+    pub age: f32,
+    pub life: f32,
+    pub size: Vec3,
+    pub fly: Vec3,
+    pub fall: f32,
+    /// Turns per second around its own upright axis.
+    pub spin: f32,
+    /// Point it circles, and turns per second.
+    pub orbit: Option<(Vec3, f32)>,
+    /// Keeps growing from nothing instead of popping up and shrinking.
+    pub swell: bool,
+}
+impl Default for Piece {
+    fn default() -> Self {
+        Self {
+            age: 0.0,
+            life: 0.4,
+            size: Vec3::ONE,
+            fly: Vec3::ZERO,
+            fall: 0.0,
+            spin: 0.0,
+            orbit: None,
+            swell: false,
+        }
+    }
+}
+
+/// Flat shape around the origin, seen from +z.
+fn flat(corners: &[Vec2]) -> Mesh {
+    let mut at = vec![];
+    for (i, a) in corners.iter().enumerate() {
+        let b = corners[(i + 1) % corners.len()];
+        at.extend([Vec3::ZERO, a.extend(0.0), b.extend(0.0)]);
+    }
+    let n = at.len();
+    Mesh::new(
+        PrimitiveTopology::TriangleList,
+        RenderAssetUsages::default(),
+    )
+    .with_inserted_attribute(Mesh::ATTRIBUTE_POSITION, at)
+    .with_inserted_attribute(Mesh::ATTRIBUTE_NORMAL, vec![Vec3::Z; n])
+    .with_inserted_attribute(Mesh::ATTRIBUTE_UV_0, vec![Vec2::ZERO; n])
+}
+/// Sickle lying on the ground: thick in the middle, pointed at both ends.
+/// Its middle points along -z, the radius is 1.
+fn sickle(degrees: f32, thick: f32) -> Mesh {
+    const STEPS: usize = 14;
+    let rim = |i: usize| {
+        let k = i as f32 / STEPS as f32;
+        let a = (k - 0.5) * degrees.to_radians();
+        let way = Vec3::new(a.sin(), 0.0, -a.cos());
+        (way, way * (1.0 - thick * (k * std::f32::consts::PI).sin()))
+    };
+    let mut at = vec![];
+    for i in 0..STEPS {
+        let ((a, b), (c, d)) = (rim(i), rim(i + 1));
+        at.extend([a, b, c, c, b, d]);
+    }
+    let n = at.len();
+    Mesh::new(
+        PrimitiveTopology::TriangleList,
+        RenderAssetUsages::default(),
+    )
+    .with_inserted_attribute(Mesh::ATTRIBUTE_POSITION, at)
+    .with_inserted_attribute(Mesh::ATTRIBUTE_NORMAL, vec![Vec3::Y; n])
+    .with_inserted_attribute(Mesh::ATTRIBUTE_UV_0, vec![Vec2::ZERO; n])
+}
+
+pub fn setup(
+    mut commands: Commands,
+    mut meshes: ResMut<Assets<Mesh>>,
+    mut mats: ResMut<Assets<StandardMaterial>>,
+    assets: Res<AssetServer>,
+) {
+    let kit = Kit {
+        commands: &mut commands,
+        meshes: &mut meshes,
+        mats: &mut mats,
+        assets: &assets,
+    };
+    let colors: [Color; SPARK + 1] = std::array::from_fn(|i| match i {
+        PALE => Color::srgb(1.0, 0.99, 0.94),
+        SPARK => Color::srgb(1.0, 0.87, 0.36),
+        _ => element_color(OrbColor::ALL[i]),
+    });
+    let mut paint = |alpha: f32| {
+        let mut i = 0;
+        colors.map(|c| {
+            let boost = if i < PALE { 1.6 } else { 2.4 };
+            i += 1;
+            kit.mats.add(StandardMaterial {
+                // Brighter than white: the camera's tone curve dulls plain colours.
+                base_color: (c.to_linear() * boost).with_alpha(alpha).into(),
+                alpha_mode: if alpha < 1.0 {
+                    AlphaMode::Blend
+                } else {
+                    AlphaMode::Opaque
+                },
+                unlit: true,
+                double_sided: true,
+                cull_mode: None,
+                ..default()
+            })
+        })
+    };
+    let (solid, light) = (paint(1.0), paint(0.42));
+    let star: Vec<Vec2> = (0..16)
+        .map(|i| {
+            let long = [1.0, 0.3, 0.62, 0.3][i % 4];
+            Vec2::from_angle(i as f32 * TAU / 16.0) * long
+        })
+        .collect();
+    let leaf = [(0.0, 0.5), (0.2, 0.05), (0.0, -0.5), (-0.2, 0.05)].map(Vec2::from);
+    let art = BurstArt {
+        ball: kit
+            .meshes
+            .add(Sphere::new(0.5).mesh().ico(1).expect("few enough faces")),
+        // Stands on its base, one unit tall.
+        spike: kit.meshes.add(
+            Cone::new(0.3, 1.0)
+                .mesh()
+                .resolution(5)
+                .build()
+                .translated_by(Vec3::Y * 0.5),
+        ),
+        leaf: kit.meshes.add(flat(&leaf)),
+        star: kit.meshes.add(flat(&star)),
+        ring: kit.meshes.add(
+            Annulus::new(0.88, 1.0)
+                .mesh()
+                .build()
+                .rotated_by(Quat::from_rotation_x(-FRAC_PI_2)),
+        ),
+        beam: kit.meshes.add(
+            Cylinder::new(0.5, 1.0)
+                .mesh()
+                .resolution(8)
+                .build()
+                .translated_by(Vec3::Y * 0.5),
+        ),
+        blade: kit.meshes.add(sickle(150.0, 0.45)),
+        solid,
+        light,
+    };
+    commands.insert_resource(art);
+}
+
+/// Throws pieces into the world and looks after their number.
+pub struct Thrower<'a, 'w, 's> {
+    pub commands: &'a mut Commands<'w, 's>,
+    pub art: &'a BurstArt,
+    /// Turned like the camera, for flat shapes.
+    pub facing: Quat,
+    pub alive: usize,
+    pub seed: u32,
+}
+impl Thrower<'_, '_, '_> {
+    /// Unhurried chance: 0..1, good enough for sparks.
+    fn chance(&mut self) -> f32 {
+        self.seed = self
+            .seed
+            .wrapping_mul(1_664_525)
+            .wrapping_add(1_013_904_223);
+        (self.seed >> 8) as f32 / (1 << 24) as f32
+    }
+    fn around(&mut self) -> Vec3 {
+        let a = self.chance() * TAU;
+        Vec3::new(a.cos(), 0.0, a.sin())
+    }
+    fn full(&self) -> bool {
+        self.alive >= CROWD
+    }
+    fn throw(
+        &mut self,
+        mesh: &Handle<Mesh>,
+        paint: &Handle<StandardMaterial>,
+        at: Vec3,
+        turn: Quat,
+        piece: Piece,
+    ) {
+        self.alive += 1;
+        self.commands.spawn((
+            Mesh3d(mesh.clone()),
+            MeshMaterial3d(paint.clone()),
+            Transform::from_translation(at)
+                .with_rotation(turn)
+                .with_scale(Vec3::splat(0.001)),
+            NotShadowCaster,
+            RunPiece,
+            piece,
+        ));
+    }
+
+    /// The weapon's own swing in front of the hero.
+    pub fn swing(&mut self, at: Vec3, turn: Quat, reach: f32, element: Option<OrbColor>) {
+        let art = self.art;
+        let paint = element.map_or(PALE, |e| e as usize);
+        for (size, paint, life) in [
+            (1.0, &art.light[paint], 0.26),
+            (0.93, &art.solid[paint], 0.18),
+        ] {
+            let piece = Piece {
+                life,
+                size: Vec3::splat(reach * size),
+                ..default()
+            };
+            self.throw(&art.blade, paint, at, turn, piece);
+        }
+    }
+
+    /// A skill strikes everything within `r` of this spot on the ground.
+    pub fn element(&mut self, c: OrbColor, at: Vec3, r: f32, bolts: &BoltArt) {
+        let art = self.art;
+        let (solid, light) = (&art.solid[c as usize], &art.light[c as usize]);
+        let pale = &art.solid[PALE];
+        let flat = Quat::IDENTITY;
+        let wave = Piece {
+            life: 0.32,
+            size: Vec3::splat(r),
+            swell: true,
+            ..default()
+        };
+        self.throw(&art.ring, light, at + Vec3::Y * 0.06, flat, wave);
+        // The skill itself, large enough to be recognised.
+        self.alive += 1;
+        self.commands.spawn((
+            WorldAssetRoot(bolts.0[c as usize].clone()),
+            Transform::from_translation(at + Vec3::Y * 0.8).with_scale(Vec3::splat(0.001)),
+            Visibility::default(),
+            RunPiece,
+            Piece {
+                life: 0.42,
+                size: Vec3::splat(1.7),
+                fly: Vec3::Y * 1.6,
+                spin: 1.5,
+                ..default()
+            },
+        ));
+        if self.full() {
+            return;
+        }
+        let count = (6.0 + r * 3.0).min(14.0) as usize;
+        for i in 0..count {
+            let way = self.around();
+            let (near, luck) = (self.chance().sqrt() * r, self.chance());
+            let on = at + way * near;
+            let paint = if i % 3 == 0 { pale } else { solid };
+            match c {
+                // Flames shoot up from the ground.
+                OrbColor::Fire => {
+                    let paint = [solid, &art.solid[SPARK], solid][i % 3];
+                    let piece = Piece {
+                        age: -0.12 * near / r,
+                        life: 0.34 + luck * 0.2,
+                        size: Vec3::new(1.2, 1.3 + luck * 1.3, 1.2),
+                        fly: Vec3::Y * (1.2 + luck),
+                        spin: 1.0,
+                        ..default()
+                    };
+                    self.throw(&art.spike, paint, on, flat, piece);
+                }
+                // Drops splash outwards and rain down.
+                OrbColor::Water => {
+                    let piece = Piece {
+                        life: 0.6,
+                        size: Vec3::splat(0.28 + luck * 0.3),
+                        fly: way * r * 1.5 + Vec3::Y * (4.5 + luck * 2.5),
+                        fall: 16.0,
+                        ..default()
+                    };
+                    self.throw(&art.ball, paint, at + way * r * 0.3, flat, piece);
+                }
+                // Leaves whirl around.
+                OrbColor::Wood => {
+                    let piece = Piece {
+                        life: 0.5 + luck * 0.2,
+                        size: Vec3::splat(1.1),
+                        fly: Vec3::Y * (1.0 + luck * 2.4),
+                        spin: 1.6,
+                        orbit: Some((at, 0.9)),
+                        ..default()
+                    };
+                    let turn = Quat::from_rotation_y(luck * TAU) * Quat::from_rotation_x(-0.9);
+                    self.throw(&art.leaf, paint, on + Vec3::Y * 0.4, turn, piece);
+                }
+                // Spikes break out of the ground.
+                OrbColor::Earth => {
+                    let piece = Piece {
+                        age: -0.14 * near / r,
+                        life: 0.5,
+                        size: Vec3::new(2.3, 1.5 + luck * 1.4, 2.3),
+                        ..default()
+                    };
+                    let lean = Quat::from_axis_angle(Vec3::Y.cross(way), 0.35 * near / r);
+                    let paint = if i % 3 == 0 {
+                        &art.light[c as usize]
+                    } else {
+                        solid
+                    };
+                    self.throw(&art.spike, paint, on, lean, piece);
+                }
+                // Beams come down, stars twinkle.
+                OrbColor::Light => {
+                    let (mesh, paint, on, turn, size) = if i % 3 == 0 {
+                        let size = Vec3::new(0.7, 7.0, 0.7);
+                        (&art.beam, light, on, flat, size)
+                    } else {
+                        let up = on + Vec3::Y * (0.4 + luck * 1.6);
+                        let size = Vec3::splat(0.35 + luck * 0.35);
+                        (&art.star, paint, up, self.facing, size)
+                    };
+                    let piece = Piece {
+                        age: -0.2 * luck,
+                        life: 0.38,
+                        size,
+                        ..default()
+                    };
+                    self.throw(mesh, paint, on, turn, piece);
+                }
+                // Everything is drawn into the middle.
+                OrbColor::Dark => {
+                    let from = at + way * r + Vec3::Y * (0.3 + luck);
+                    let piece = Piece {
+                        age: -0.1 * luck,
+                        life: 0.4,
+                        size: Vec3::splat(0.35 + luck * 0.3),
+                        fly: (at + Vec3::Y * 0.8 - from) / 0.4,
+                        orbit: Some((at, 0.5)),
+                        ..default()
+                    };
+                    self.throw(&art.ball, paint, from, flat, piece);
+                }
+                // Blades of wind turn around the middle.
+                OrbColor::Wind => {
+                    if i % 2 == 0 {
+                        let k = i as f32 / count as f32;
+                        let piece = Piece {
+                            age: -0.12 * k,
+                            life: 0.42,
+                            size: Vec3::splat(r * (0.45 + 0.6 * k)),
+                            fly: Vec3::Y * 1.2,
+                            spin: 2.4,
+                            ..default()
+                        };
+                        let turn = Quat::from_rotation_y(k * TAU * 2.0);
+                        let up = at + Vec3::Y * (0.25 + k * 1.3);
+                        self.throw(&art.blade, light, up, turn, piece);
+                    } else {
+                        let piece = Piece {
+                            life: 0.45,
+                            size: Vec3::splat(0.2),
+                            fly: Vec3::Y * 2.0,
+                            orbit: Some((at, 1.6)),
+                            ..default()
+                        };
+                        self.throw(&art.ball, pale, on + Vec3::Y * 0.3, flat, piece);
+                    }
+                }
+            }
+        }
+        if c == OrbColor::Dark {
+            let piece = Piece {
+                life: 0.45,
+                size: Vec3::splat(r * 0.9),
+                ..default()
+            };
+            self.throw(&art.ball, light, at + Vec3::Y * 0.7, flat, piece);
+        }
+    }
+
+    /// Something was hit here, about this tall.
+    pub fn hit(&mut self, at: Vec3, tall: f32) {
+        if self.full() {
+            return;
+        }
+        let art = self.art;
+        // In front of the body, towards the camera.
+        let chest = at + Vec3::Y * tall * 0.6 + self.facing * Vec3::Z * 0.6;
+        let tilt = Quat::from_rotation_z(self.chance() * TAU);
+        let turn = self.facing * tilt;
+        for (size, paint, life) in [(1.1, SPARK, 0.2), (0.7, PALE, 0.15)] {
+            let piece = Piece {
+                life,
+                size: Vec3::splat(size),
+                ..default()
+            };
+            let front = self.facing * Vec3::Z * (1.2 - size);
+            self.throw(&art.star, &art.solid[paint], chest + front, turn, piece);
+        }
+        for _ in 0..3 {
+            let way = self.around();
+            let piece = Piece {
+                life: 0.32,
+                size: Vec3::splat(0.16),
+                fly: way * 3.4 + Vec3::Y * 3.0,
+                fall: 13.0,
+                ..default()
+            };
+            let paint = &art.solid[SPARK];
+            self.throw(&art.ball, paint, chest, Quat::IDENTITY, piece);
+        }
+    }
+
+    /// Something was calmed and is gone.
+    pub fn puff(&mut self, at: Vec3, tall: f32) {
+        if self.full() {
+            return;
+        }
+        let art = self.art;
+        for i in 0..6 {
+            let a = i as f32 * TAU / 6.0;
+            let way = Vec3::new(a.cos(), 0.0, a.sin());
+            let piece = Piece {
+                life: 0.42,
+                size: Vec3::splat(tall * (0.42 + 0.2 * self.chance())),
+                fly: way * 1.9 + Vec3::Y * 1.3,
+                ..default()
+            };
+            let on = at + way * tall * 0.25 + Vec3::Y * tall * 0.4;
+            self.throw(&art.ball, &art.solid[PALE], on, Quat::IDENTITY, piece);
+        }
+    }
+}
+
+pub fn move_pieces(
+    mut commands: Commands,
+    time: Res<Time>,
+    mut pieces: Query<(Entity, &mut Piece, &mut Transform)>,
+) {
+    let dt = time.delta_secs();
+    for (e, mut p, mut t) in &mut pieces {
+        p.age += dt;
+        if p.age >= p.life {
+            commands.entity(e).despawn();
+            continue;
+        }
+        if p.age < 0.0 {
+            continue;
+        }
+        let k = p.age / p.life;
+        let size = if p.swell {
+            1.0 - 0.75 * (1.0 - k).powi(3)
+        } else {
+            // Up in a blink, a moment at full size, then gone.
+            (k / 0.18).min(1.0) * (1.0 - ((k - 0.45) / 0.55).max(0.0).powi(2))
+        };
+        t.scale = p.size * size.max(0.001);
+        t.translation += p.fly * dt;
+        p.fly.y -= p.fall * dt;
+        if let Some((mid, turns)) = p.orbit {
+            let turn = Quat::from_rotation_y(turns * TAU * dt);
+            t.translation = mid + turn * (t.translation - mid);
+        }
+        if p.spin != 0.0 {
+            t.rotate_y(p.spin * TAU * dt);
+        }
+    }
+}
