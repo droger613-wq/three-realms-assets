@@ -25,7 +25,7 @@ pub struct EnemyBar(usize);
 #[derive(Component)]
 pub struct Companion {
     beat: f32,
-    baru: bool,
+    who: &'static str,
 }
 /// Interface piece that lives for a moment (damage number, combo).
 #[derive(Component)]
@@ -72,15 +72,17 @@ pub fn element_color(c: OrbColor) -> Color {
 pub fn setup(mut commands: Commands, assets: Res<AssetServer>) {
     let bolts = OrbColor::ALL.map(|c| assets.load(format!("{}#Scene0", bolt_model(c))));
     commands.insert_resource(BoltArt(bolts));
-    for (file, weapon, x, z) in [
+    for (who, file, weapon, x, z) in [
         // Baru's model already holds a blade.
         (
+            "lika",
             cast::LIKA,
             Some("models/weapons/bow_hunter.glb"),
             -1.5,
             -1.5,
         ),
-        (cast::BARU, None, -1.3, 1.5),
+        ("baru", cast::BARU, None, -1.3, 1.5),
+        ("buddy", cast::BUDDY, None, -1.3, 1.5),
     ] {
         let mut actor = Actor::new(&assets, file);
         actor.weapon = weapon.map(String::from);
@@ -90,10 +92,7 @@ pub fn setup(mut commands: Commands, assets: Res<AssetServer>) {
                 .with_scale(Vec3::splat(0.8))
                 .with_rotation(Quat::from_rotation_y(std::f32::consts::FRAC_PI_2)),
             Visibility::default(),
-            Companion {
-                beat: z,
-                baru: file == cast::BARU,
-            },
+            Companion { beat: z, who },
         ));
     }
 }
@@ -104,6 +103,7 @@ pub fn stage_hero(
     hero: Single<(&mut Transform, &mut Actor), With<PlayerMarker>>,
     mut companions: Query<(&Companion, &mut Actor, &mut Visibility), Without<PlayerMarker>>,
     mut casts: Local<usize>,
+    mut leap: Local<f32>,
 ) {
     let (mut t, mut actor) = hero.into_inner();
     let weapon = Some(cast::weapon(game.0.armory.in_hand));
@@ -113,7 +113,16 @@ pub fn stage_hero(
     if stage(&game.0) != Stage::Lane {
         return;
     }
-    t.translation = Vec3::new(LANE_X, 0.0, 0.0);
+    // Without hands the whole body strikes.
+    let form = game.0.story.form();
+    let leaps = form.is_some_and(|f| !f.has_hands());
+    if !actor.busy() {
+        *leap = 0.0;
+    } else if leaps && *leap < 1.0 {
+        *leap = (*leap + time.delta_secs() * 3.0).min(1.0);
+    }
+    let ahead = (*leap * std::f32::consts::PI).sin() * 0.9;
+    t.translation = Vec3::new(LANE_X + ahead, ahead * 0.35, 0.0);
     t.rotation = Quat::from_rotation_y(std::f32::consts::FRAC_PI_2);
     actor.base = Clip::Idle;
     let Some(b) = &game.0.battle else { return };
@@ -135,17 +144,20 @@ pub fn stage_hero(
         });
     }
     for (c, mut friend, mut visible) in &mut companions {
-        // Baru joins once the story has brought him to the village.
-        visible.set_if_neq(if c.baru && !game.0.story.baru_here() {
-            Visibility::Hidden
-        } else {
+        visible.set_if_neq(if game.0.story.beside(c.who) {
             Visibility::Inherited
+        } else {
+            Visibility::Hidden
         });
         // Companions join in now and then; they do not deal damage yet.
-        let every = if c.baru { 9.0 } else { 3.2 };
+        let every = if c.who == "baru" { 9.0 } else { 3.2 };
         let beat = (time.elapsed_secs() + c.beat * 3.0).rem_euclid(every);
         if beat < time.delta_secs() && !friend.busy() {
-            friend.play_once(if c.baru { Clip::Cheer } else { Clip::Shoot });
+            friend.play_once(match c.who {
+                "baru" => Clip::Cheer,
+                "buddy" => Clip::Slice,
+                _ => Clip::Shoot,
+            });
         }
     }
 }
@@ -170,7 +182,11 @@ pub fn sync_enemies(
         let Some(b) = &game.0.battle else { return };
         for (index, e) in b.enemies.iter().enumerate() {
             let floor = game.0.dungeon.as_ref().map_or(0, |d| d.floor);
-            let look = cast::enemy(floor, b.boss, index, index + 1 == b.enemies.len());
+            let look = if game.0.story.dueling() {
+                cast::RIVAL
+            } else {
+                cast::enemy(floor, b.boss, index, index + 1 == b.enemies.len())
+            };
             let mut foe = commands.spawn((
                 Visibility::default(),
                 Transform::from_xyz(LANE_X + e.x, 0.0, 0.0).with_scale(Vec3::ZERO),

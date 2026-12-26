@@ -61,7 +61,15 @@ const jobs = [
   icon('stone', 'props/prop_rock_cluster.glb'), { n: 'sand', rune: 'sand', w: 128 }, { n: 'charcoal', rune: 'charcoal', w: 128 },
   ...['water', 'paw', 'scale'].map(e => ({ n: 'flag_' + e, rune: 'flag_' + e, w: 256, pitch: 0, yaw: 0 })),
   { n: 'great_scale', rune: 'great_scale', w: 512, pitch: 8, yaw: 0 },
-];
+  // The monster story.
+  { ...icon('face_me_slime', 'catalog_d01/d01_02_slime_blue.glb', { yaw: 20, pitch: 12 }), w: 256 },
+  head('me_goblin', '../characters_art/char_21_goblin_adventurer', { head: 1.0, y: 1.35 }), head('me_skeleton', '../monsters/skeleton_minion', { head: .95, y: 1.45 }),
+  head('me_dragon', '../characters_art/char_22_baby_dragon', { head: .85, y: .8, pose: 'Idle_Dragon' }),
+  head('gob', '../monsters/mob_goblin_lp', { head: .5, y: .8, pose: 'Idle_Rig' }), head('buddy', '../catalog_d01/d01_07_goblin_war', { head: 1.0, y: 1.4, pose: 'Idle_Rig' }),
+  head('shaman', '../catalog_d01/d01_09_goblin_sham', { head: 1.05, y: 1.5, pose: 'Idle_Rig' }), head('hunter', '../catalog_a01/a01_03_hunter_m', { head: 1.0, y: 1.6, pose: 'Idle_Rig' }),
+  head('envoy', '../catalog_d02/d02_10_gargoyle', { head: 1.2, y: 1.8, pose: 'Idle_Rig' }),
+  ...['mushroom', 'fireberry', 'bitter_root'].map(n => ({ n, rune: n, w: 128, pitch: 15, yaw: 20 })), { n: 'flag_pot', rune: 'flag_pot', w: 256, pitch: 0, yaw: 0 },
+].filter(j => !process.argv[2] || process.argv.slice(2).includes(j.n)); // names as arguments: only those
 const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
 const page = await browser.newPage();
 await page.goto(`http://127.0.0.1:${server.address().port}/page.html`);
@@ -83,9 +91,9 @@ async function sheet(name, rows) {
   }, rows);
   fs.writeFileSync(path.join(out, name + '.png'), Buffer.from(url.split(',')[1], 'base64'));
 }
-await sheet('forged', elements.map(e => kinds.map(k => ({ p: `weapons_elem/${k}_${e}.glb`, yaw: 60 }))));
+if (!process.argv[2]) await sheet('forged', elements.map(e => kinds.map(k => ({ p: `weapons_elem/${k}_${e}.glb`, yaw: 60 }))));
 // Copper, iron, mithril, orichalcum; same order as Metal and Slot.
-await sheet('armor', ['#c8743f', '#8f99a5', '#9fd0ec', '#f2b030'].map(metal =>
+if (!process.argv[2]) await sheet('armor', ['#c8743f', '#8f99a5', '#9fd0ec', '#f2b030'].map(metal =>
 [{ p: 'wear_helm' }, { p: 'wear_chest' }, { p: 'wear_pauldron_l', pair: 'wear_pauldron_r', gap: .12 }, { p: 'wear_boot_l', pair: 'wear_boot_r', gap: .2 }]
     .map(o => ({ ...o, p: `armor_wearable/${o.p}.glb`, pair: o.pair && `armor_wearable/${o.pair}.glb`, yaw: 25, pitch: 15, metal }))));
 await browser.close(); server.close();

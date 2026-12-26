@@ -6,6 +6,7 @@ pub mod battle;
 pub mod dialogue;
 pub mod dungeon;
 pub mod evolution;
+pub mod form;
 pub mod gather;
 pub mod harvest;
 pub mod inventory;

@@ -12,7 +12,10 @@ use crate::{
     Game,
 };
 use bevy::prelude::*;
-use game_core::harvest::{Area, Growth, ARENA};
+use game_core::{
+    form::Form,
+    harvest::{Area, Growth, ARENA},
+};
 
 /// Centre of the field in the world.
 pub const FIELD: Vec3 = Vec3::new(0.0, 0.0, 600.0);
@@ -28,6 +31,8 @@ pub struct FieldArt {
     meat: (Handle<Mesh>, Handle<StandardMaterial>),
     sand: Handle<StandardMaterial>,
     charcoal: Handle<StandardMaterial>,
+    berry: Handle<StandardMaterial>,
+    root: Handle<StandardMaterial>,
 }
 /// Everything that belongs to the current run.
 #[derive(Component)]
@@ -86,6 +91,8 @@ pub fn setup(
         ),
         sand: kit.mat(Color::srgb(0.92, 0.82, 0.57)),
         charcoal: kit.mat(Color::srgb(0.20, 0.18, 0.22)),
+        berry: kit.mat(Color::srgb(0.88, 0.20, 0.16)),
+        root: kit.mat(Color::srgb(0.72, 0.60, 0.34)),
         trees,
     };
     commands.insert_resource(art);
@@ -404,7 +411,8 @@ pub fn sync_drops(
             "wood" => ("models/products/timber_bundle.glb", 0.9),
             "ore" => ("models/props/mana_crystal_node.glb", 0.42),
             "stone" => ("models/props/prop_rock_cluster.glb", 0.28),
-            "sand" | "charcoal" => ("", 1.2),
+            "sand" | "charcoal" | "fireberry" | "bitter_root" => ("", 1.2),
+            "mushroom" => (cast::MUSHROOM.model, 0.2),
             i if i.starts_with("ore_") => (ore.as_str(), 0.55),
             _ => ("models/products/herb_bundle.glb", 0.95),
         };
@@ -419,6 +427,8 @@ pub fn sync_drops(
             "meat" => Some(&art.meat.1),
             "sand" => Some(&art.sand),
             "charcoal" => Some(&art.charcoal),
+            "fireberry" => Some(&art.berry),
+            "bitter_root" => Some(&art.root),
             _ => None,
         };
         if let Some(color) = lump {
@@ -442,6 +452,9 @@ pub fn show_strikes(
     mut blows: ResMut<Blows>,
     mut swings: Local<u32>,
 ) {
+    // The little dragon fights with its fire.
+    let form = game.0.story.form().filter(|f| *f == Form::Dragon);
+    let breath = form.map(Form::element);
     let Some(run) = &mut game.0.harvest else {
         return;
     };
@@ -467,7 +480,8 @@ pub fn show_strikes(
         } else {
             let turn = Quat::from_rotation_y((-run.face.0).atan2(-run.face.1));
             let at = FIELD + Vec3::new(run.x, 0.55, run.z);
-            thrower.swing(at, turn, 2.6 * run.reach, run.boost.map(|b| b.0));
+            let color = run.boost.map(|b| b.0).or(breath);
+            thrower.swing(at, turn, 2.6 * run.reach, color);
         }
     }
     for (at, tall, calmed) in blows.0.drain(..) {

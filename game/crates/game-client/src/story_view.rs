@@ -4,7 +4,7 @@ use crate::{
     actors::Actor,
     cast,
     scene::{in_village, origin, stage, Kit, Stage, TreeParts, WorldLabel, FLOWERS, SKY},
-    theme::{text_bundle, EMBLEMS, HONEY, LEAF, ROOF_BLUE, TIMBER},
+    theme::{emblems, text_bundle, HONEY, LEAF, ROOF_BLUE, TIMBER},
     town_view::TOWN,
     ui::UiState,
     Game, UiLocale,
@@ -12,7 +12,7 @@ use crate::{
 use bevy::{gltf::Gltf, prelude::*};
 use game_core::{
     state::GameState,
-    story::Sky,
+    story::{Side, Sky},
     world::{Npc, WELL},
 };
 
@@ -169,12 +169,12 @@ pub fn sync_people(
     assets: Res<AssetServer>,
     locale: Res<UiLocale>,
     time: Res<Time>,
-    mut coming: Local<Vec<UntypedHandle>>,
+    mut coming: Local<(Option<Side>, Vec<UntypedHandle>)>,
     there: Query<(Entity, &Person)>,
     mut bobs: Query<(&Bob, &mut Transform)>,
 ) {
     let g = &game.0;
-    if g.story.active() && coming.is_empty() {
+    if g.story.active() && coming.0 != Some(g.story.side()) {
         // Load them ahead, so nobody is missing when it is their turn.
         let load = |id: &&str| {
             let look = cast::person(id);
@@ -185,13 +185,8 @@ pub fn sync_people(
                 assets.load::<WorldAsset>(scene).untyped()
             }
         };
-        coming.extend(
-            [
-                "wolf", "chief", "slime", "fio", "baru", "beast", "taxman", "ryan",
-            ]
-            .iter()
-            .map(load),
-        );
+        coming.0 = Some(g.story.side());
+        coming.1 = Vec::from_iter(g.story.side().cast().iter().map(load));
     }
     let here = origin(g);
     let key = |town: bool, n: &Npc| format!("{town}{here}{}{}{}", n.id, n.x, n.z);
@@ -223,7 +218,7 @@ pub fn sync_people(
         }
         if base != TOWN {
             let over = at + Vec3::Y * (look.size * look.tall + 0.35);
-            label(&mut commands, locale.0.t(&n.name_key), over, LEAF).insert(Person(key));
+            label(&mut commands, &locale.with_name(&n.name_key, g), over, LEAF).insert(Person(key));
         }
     }
     for (b, mut t) in &mut bobs {
@@ -287,7 +282,7 @@ pub fn sync_flag(
     mut mats: ResMut<Assets<StandardMaterial>>,
     mut pole: Single<&mut Visibility, (With<Pole>, Without<Cloth>)>,
     cloth: Single<(&Cloth, &mut Transform, &mut Visibility)>,
-    mut shown: Local<Option<u8>>,
+    mut shown: Local<Option<(Side, u8)>>,
 ) {
     let story = &game.0.story;
     let show = |yes| {
@@ -302,10 +297,11 @@ pub fn sync_flag(
     let flag = story.flag();
     visible.set_if_neq(show(flag.is_some()));
     let high = TOWN.y + CLOTH_TOP;
-    if *shown != flag {
-        *shown = flag;
+    let now = flag.map(|f| (story.side(), f));
+    if *shown != now {
+        *shown = now;
         if let (Some(i), Some(mut m)) = (flag, mats.get_mut(&cloth.0)) {
-            let name = EMBLEMS[i as usize % EMBLEMS.len()];
+            let name = emblems(&game.0)[i as usize % 3];
             m.base_color_texture = Some(assets.load(format!("ui/{name}.png")));
         }
         t.translation.y = 1.0;

@@ -18,6 +18,7 @@ use game_core::{
     orb::OrbColor,
     rune::ReleaseMode,
     state::{GameState, Visit},
+    story::{Naming as Named, Side},
     town::{Kind, Refusal},
     weapon::WeaponKind,
 };
@@ -70,9 +71,9 @@ pub enum Act {
     Continue,
     AskName(Naming),
     NewGame(String),
-    NameBase(String),
-    /// Suggest a name for the settlement.
-    SuggestBase,
+    /// To whoever or whatever the story asks about.
+    GiveName(String),
+    SuggestName,
     Rename(String),
     StartHarvest(Area),
     PickPower(usize),
@@ -185,7 +186,7 @@ pub fn carry_out(
     for DoAct(act) in acts.read() {
         let choice = matches!(
             act,
-            Act::Answer(_) | Act::AskName(Naming::Base) | Act::SuggestBase
+            Act::Answer(_) | Act::AskName(Naming::Base | Naming::Buddy) | Act::SuggestName
         );
         if choice && early {
             continue;
@@ -349,17 +350,23 @@ fn run(g: &mut GameState, ui: &mut UiState, loc: &UiLocale, act: &Act) -> Option
                 Naming::NewGame => "",
                 Naming::Rename => &g.player_name,
                 Naming::Base => &g.story.base,
+                Naming::Buddy => &g.story.buddy,
             };
             naming::ask(loc, *purpose, current, "");
         }
-        Act::SuggestBase => {
-            let all: Vec<_> = loc.0.t("ch1.names").split(',').collect();
-            ui.naming = Some(Naming::Base);
+        Act::SuggestName => {
+            let (names, purpose) = match (g.naming(), g.story.side()) {
+                (Some(Named::Buddy), _) => ("m1.buddies", Naming::Buddy),
+                (_, Side::Beast) => ("m1.names", Naming::Base),
+                _ => ("ch1.names", Naming::Base),
+            };
+            let all: Vec<_> = loc.0.t(names).split(',').collect();
+            ui.naming = Some(purpose);
             let name = all[g.rng.below(all.len() as u64) as usize];
-            naming::ask(loc, Naming::Base, name, "");
+            naming::ask(loc, purpose, name, "");
         }
-        Act::NameBase(name) => {
-            g.name_base(name);
+        Act::GiveName(name) => {
+            g.give_name(name);
             save::store(g);
         }
         Act::NewGame(name) => {

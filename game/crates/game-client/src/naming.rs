@@ -9,6 +9,8 @@ pub enum Naming {
     Rename,
     /// The settlement gets its name in the story.
     Base,
+    /// So does the first follower.
+    Buddy,
 }
 pub const MAX_NAME: usize = 8;
 
@@ -37,6 +39,7 @@ pub fn ask(loc: &UiLocale, purpose: Naming, current: &str, problem: &str) {
     page::ask(
         t(match purpose {
             Naming::Base => "ch1.name.ask",
+            Naming::Buddy => "m1.buddy.ask",
             _ => "hero.name.ask",
         }),
         current,
@@ -81,7 +84,7 @@ pub fn receive_name(
             acts.write(DoAct(match purpose {
                 Naming::NewGame => crate::act::Act::NewGame(name),
                 Naming::Rename => crate::act::Act::Rename(name),
-                Naming::Base => crate::act::Act::NameBase(name),
+                Naming::Base | Naming::Buddy => crate::act::Act::GiveName(name),
             }));
         }
         Err(problem) => ask(&locale, purpose, typed.trim(), &problem),

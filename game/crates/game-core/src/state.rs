@@ -15,7 +15,7 @@ use crate::{
     shop::Shop,
     skill::Skill,
     skill_catalog::SKILL_RECIPES,
-    story::{Fight, Story, ERRAND, ERRAND_NEED, MAIN_QUEST},
+    story::{for_errand, Fight, Ground, Story, ERRAND_NEED, MAIN_QUEST},
     town::Town,
     weapon::WeaponKind,
     world::Village,
@@ -191,7 +191,11 @@ impl GameState {
         if self.story.in_forest() {
             return;
         }
-        let (x, z) = (self.village.player_x, self.village.player_z);
+        // The nodes stand in the village; the den has only the woods.
+        let (x, z) = match self.story.ground() {
+            Ground::Village => (self.village.player_x, self.village.player_z),
+            _ => (f32::MAX, f32::MAX),
+        };
         for item in self.gather.tick(x, z, dt, 3.0, 20.0) {
             self.inventory.add(&item, 1);
             self.gain_exp(2, 1); // starter-village grinding always counts
@@ -219,9 +223,9 @@ impl GameState {
         let mut run = Harvest::new(area, &player, &mut self.rng);
         if self.story.on_errand() {
             for _ in 0..ERRAND_NEED {
-                run.errand.extend(ERRAND.map(String::from));
+                run.errand.extend(self.story.errand().map(String::from));
             }
-            for item in ERRAND {
+            for item in self.story.errand() {
                 for _ in 0..self.inventory.count(item) {
                     if let Some(i) = run.errand.iter().position(|e| e == item) {
                         run.errand.remove(i);
@@ -250,6 +254,13 @@ impl GameState {
             run.report.gift = true;
             for (item, n) in [(run.area.specialty(), 4), ("ore_copper", 1)] {
                 *run.report.items.entry(item.into()).or_default() += n;
+            }
+        }
+        if let Some(form) = self.story.form() {
+            for (item, n) in &mut run.report.items {
+                if !for_errand(item) {
+                    *n = form.gathered(*n);
+                }
             }
         }
         for (item, n) in &run.report.items {
@@ -282,7 +293,7 @@ impl GameState {
     pub fn haul_value(&self) -> u32 {
         let items = self.harvest_report.iter().flat_map(|r| &r.items);
         items
-            .filter(|(i, _)| !ERRAND.contains(&i.as_str()))
+            .filter(|(i, _)| !for_errand(i))
             .map(|(i, n)| self.shop.prices.get(i).copied().unwrap_or(1) * n)
             .sum()
     }
@@ -294,7 +305,7 @@ impl GameState {
         report
             .items
             .iter()
-            .filter(|(i, _)| !ERRAND.contains(&i.as_str()))
+            .filter(|(i, _)| !for_errand(i))
             .map(|(i, n)| self.shop.sell(&mut self.inventory, i, *n))
             .sum()
     }
@@ -451,7 +462,12 @@ impl GameState {
         let mut stats = self.progression.stats();
         stats.attack *= self.armory.attack_mult();
         self.armory.armor.protect(&mut stats);
+        let form = self.story.form();
+        if let Some(form) = form {
+            form.shape(&mut stats);
+        }
         Loadout {
+            form,
             skills: best_skills(&self.skills),
             weapon: make.kind,
             boost: make.boost(),

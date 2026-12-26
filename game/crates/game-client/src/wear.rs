@@ -136,13 +136,14 @@ pub fn dress_hero(
     children: Query<&Children>,
     names: Query<&Name>,
     old: Query<Entity, With<Worn>>,
-    mut shown: Local<[Option<Metal>; 4]>,
+    mut shown: Local<(Option<Entity>, [Option<Metal>; 4])>,
 ) {
     let want = Slot::ALL.map(|s| game.0.armory.armor.worn(s));
-    if *shown == want || !hero.1.ready() {
+    let now = (Some(hero.0), want);
+    if *shown == now || !hero.1.ready() {
         return;
     }
-    *shown = want;
+    *shown = now;
     for e in &old {
         commands.entity(e).despawn();
     }
@@ -171,6 +172,7 @@ pub fn dress_hero(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use game_core::form::Form;
 
     #[test]
     fn every_piece_has_its_model_and_bone() {
@@ -179,13 +181,14 @@ mod tests {
             let bytes = std::fs::read(format!("{repo}{p}")).expect(p);
             String::from_utf8_lossy(&bytes).into_owned()
         };
-        let hero = text(crate::cast::HERO);
+        let hands = Form::ALL.into_iter().filter(|f| f.has_hands()).map(Some);
+        let heroes: Vec<_> = hands
+            .chain([None])
+            .map(|f| text(crate::cast::hero(f).model))
+            .collect();
         for p in &PIECES {
-            assert!(
-                hero.contains(&format!("\"name\":\"{}\"", p.bone)),
-                "{}",
-                p.bone
-            );
+            let bone = format!("\"name\":\"{}\"", p.bone);
+            assert!(heroes.iter().all(|h| h.contains(&bone)), "{bone}");
             let materials = text(p.model).matches("\"name\":\"wa_").count();
             assert_eq!(materials, p.parts.len(), "{}", p.model);
         }

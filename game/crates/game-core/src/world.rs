@@ -43,6 +43,8 @@ impl Npc {
 const BUILDING_RADIUS: f32 = 2.4;
 /// The village well, solid as well: (x, z, radius).
 pub const WELL: (f32, f32, f32) = (-2.0, 1.0, 1.0);
+/// The big pot in the middle of the den.
+pub const DEN_POT: (f32, f32) = (2.6, 2.4);
 /// How close the player stands to use a place or talk.
 pub const INTERACT_RANGE: f32 = 3.6;
 
@@ -149,6 +151,61 @@ impl Village {
             ],
         }
     }
+    /// Camp of the goblins in the woods, home in the monster story. The hero
+    /// wakes up in front of the cave at its back.
+    pub fn den() -> Self {
+        let tent = "models/scenes/scene_orc_tent.glb";
+        Self {
+            player_x: -7.4,
+            player_z: -6.6,
+            bounds: 12.0,
+            places: vec![
+                place(
+                    "dungeon",
+                    "building.den.cave",
+                    "models/buildings_art/bld_08_mine_entrance.glb",
+                    -10.0,
+                    -10.0,
+                    "dungeon",
+                ),
+                place(
+                    "guild",
+                    "building.den.totem",
+                    "models/scenes/scene_tribal_totem.glb",
+                    1.5,
+                    -7.4,
+                    "quest_board",
+                ),
+                place("shop", "building.den.shop", tent, 7.2, -7.2, "shop"),
+                place(
+                    "tavern",
+                    "building.den.tent",
+                    "models/buildings_art/bld_05_orc_tent.glb",
+                    9.6,
+                    -0.8,
+                    "rest",
+                ),
+                place(
+                    "smithy",
+                    "building.den.forge",
+                    "models/scenes/scene_forge_furnace.glb",
+                    -9.6,
+                    1.2,
+                    "craft",
+                ),
+                place(
+                    "bamboo",
+                    "building.den.woods",
+                    "models/props/prop_signpost.glb",
+                    -2.0,
+                    9.8,
+                    "walk",
+                ),
+                place("farm", "building.den.nest", tent, 8.6, 8.2, "farm"),
+            ],
+            npcs: vec![],
+        }
+    }
     /// The clearing where the story begins: nothing but woods around it.
     pub fn forest() -> Self {
         Self {
@@ -166,7 +223,13 @@ impl Village {
             self.player_x = (self.player_x + dx * s).clamp(-self.bounds, self.bounds);
             self.player_z = (self.player_z + dz * s).clamp(-self.bounds, self.bounds);
             let solid = self.places.iter().map(|p| (p.x, p.z, BUILDING_RADIUS));
-            for (x, z, radius) in solid.chain([WELL]) {
+            let den = self.places.iter().any(|p| p.name_key.contains(".den."));
+            let round = if den {
+                (DEN_POT.0, DEN_POT.1, 0.9)
+            } else {
+                WELL
+            };
+            for (x, z, radius) in solid.chain([round]) {
                 let d = dist(x, z, self.player_x, self.player_z);
                 if d < radius && d > 0.0 {
                     self.player_x = x + (self.player_x - x) / d * radius;

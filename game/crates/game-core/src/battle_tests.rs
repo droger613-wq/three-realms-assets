@@ -10,6 +10,7 @@ pub fn loadout(skills: &[(&str, u8)], weapon: WeaponKind) -> Loadout {
         })
         .collect();
     Loadout {
+        form: None,
         skills: best_skills(&owned),
         weapon,
         boost: None,
@@ -160,4 +161,31 @@ fn a_forged_weapon_strengthens_its_own_element() {
     let plain = hurt(None);
     assert!((hurt(Some((OrbColor::Fire, 1.45))) / plain - 1.45).abs() < 0.01);
     assert_eq!(hurt(Some((OrbColor::Dark, 1.45))), plain);
+}
+
+#[test]
+fn every_form_has_its_own_strength() {
+    use crate::form::Form;
+    let fight = |form| {
+        let mut rng = Rng::new(3);
+        let me = Loadout {
+            form,
+            ..loadout(&[], WeaponKind::Sword)
+        };
+        let mut b = Battle::new(&mut rng, EncounterDef::CHAPTER1, &me);
+        b.enemies.iter_mut().for_each(|e| (e.x, e.hp) = (0.0, 1e9));
+        let mut t = 0.0;
+        while !b.finished {
+            b.tick(0.05);
+            t += 0.05;
+        }
+        assert!(!b.won);
+        t
+    };
+    let plain = fight(None);
+    assert!(fight(Some(Form::Slime)) > plain * 1.1);
+    assert!(fight(Some(Form::Skeleton)) > plain * 1.3);
+    assert_eq!(Form::Goblin.gathered(1), 1);
+    assert_eq!(Form::Goblin.gathered(20), 23);
+    assert_eq!(Form::Dragon.gathered(20), 20);
 }
