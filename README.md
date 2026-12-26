@@ -1,148 +1,151 @@
-# 《轉生戰記：三界天秤》全套 3D 資產包（114 個 GLB ＋ 19 個 `.blend` ＋ 25 支可攜式腳本）
+# 《轉生戰記：三界天秤》
 
-本資產包依據 `KayKit-Character-Pack-Adventures-1.0`（CC0，免費商用）為 3D 骨架與畫風參考，並對齊《轉生戰記：三界天秤》遊戲企劃、角色立繪與 Google Drive《立繪建築場景圖包》打造。
+異世界轉生 × 療癒經營 × 轉珠塔防的冒險 RPG。你是天秤上未被登錄的靈魂——
+轉生成人類（或亞人）對抗魔物、轉生成魔物對抗人類，或以弱小神明之姿指定代理人、
+在兩邊維持平衡。從新手村練等、採集、開店，一路經營自己的陣營國家。
 
-## 預覽圖範例（Wave 4 → Wave 1）
+## ▶ 線上試玩
 
-### Wave 4 依立繪高還原建築（#1–#16，`models/buildings_art/`）
-![Wave 4 Set 1 — Art-Matched KayKit Buildings #1–#8](previews/17_art_buildings_set1_25d.png)
-![Wave 4 Set 2 — Art-Matched KayKit Buildings #9–#16](previews/18_art_buildings_set2_25d.png)
+**https://droger613-wq.github.io/three-realms-assets/**
 
-### Wave 3 專屬角色（Pack F1 / F2 / F3 — 14 隻）
-![Wave 3 Pack F1 — Village Heroes](previews/10_heroes_village_25d.png)
-![Wave 3 Pack F2 — Three Realms Key Heroes](previews/11_heroes_three_realms_25d.png)
-![Wave 3 Pack F3 — Frontier Heroes & Companions](previews/12_heroes_frontier_25d.png)
+手機、平板、電腦瀏覽器直接開就能玩（WebGL2，免安裝）。
+第一次載入後可離線遊玩（PWA），也可加入主畫面當 App 用。
+頁面左下角顯示版本號（commit 短碼），重新整理即是最新版。
 
-### Wave 3 灰色種族與巨型魔物（Pack G — 4 隻）
-![Wave 3 Pack G — Grey Races](previews/13_grey_races_25d.png)
+![溫泉村莊](previews/03_hotspring_diorama_25d.png)
 
-### Wave 3 招牌場景、經營設施與客製換裝部件（Pack H / I / J — 34 件）
-![Wave 3 Pack H — 8 Signature World Scenes](previews/14_signature_scenes_25d.png)
-![Wave 3 Pack I — 10 Management Facilities](previews/15_management_facilities_25d.png)
-![Wave 3 Pack J — 16 Modular Custom Parts](previews/16_custom_parts_25d.png)
+## 遊戲介紹
 
-### Wave 2 多種族骨架角色與纖細女性角色（Pack D / E）
-![Wave 2 Pack D — Multi-Race Rigged Characters](previews/08_races_lineup_25d.png)
-![Wave 2 Pack E — 4 New Slim Female Rigged Characters](previews/09_females_lineup_25d.png)
+- **三線開局**：人類／亞人、魔物、神明代理人，共用神殿選身分開場，
+  主角性別、性向、種族、前世職業、外觀皆可自訂，不影響能力與結局。
+- **新手村自由節奏**：想練到很強再出村，或拿著原始弱技能立刻出發都可以，
+  隨時能回村；主線包含在公會任務裡，接不接、什麼時候接由玩家決定，沒有倒數催促。
+- **療癒系基調**：種田、釣魚、採集、料理、泡溫泉、裝飾村莊、養幼龍、慶典；
+  戰敗被送回家，沒有永久死亡，衝突也能談判、餵食、治療、安撫解決。
+- **現代知識優勢**：農業、醫藥衛生、食品保存、工程、化學、商業、教育、戰術——
+  回憶原理 → 找替代材料 → 實驗 → 原型 → 教會村民 → 量產，改變異世界。
+- **經營陣營國家**：從一間小店到城市模擬，生產鏈（小麥→麵粉→麵包坊、
+  鐵礦→鍛造、藥草→藥鋪…）、訂單、季節、品牌與物流，對抗另一陣營。
 
-### Wave 2 建築房屋、武器與商品素材（Pack A / B / C）
-![Wave 2 Pack A — Buildings & Houses](previews/05_buildings_and_houses_25d.png)
-![Wave 2 Pack B — Weapons](previews/06_weapons_pack_25d.png)
-![Wave 2 Pack C — Products & Materials](previews/07_products_pack_25d.png)
+## 玩法
 
-### Wave 1 試作角色、溫泉場景、3D 立體轉珠與魔物
-![Wave 1 3-Body-Type Comparison](previews/01_tiger_beastman_comparison_25d.png)
-![Wave 1 Hot Spring Diorama](previews/03_hotspring_diorama_25d.png)
-![Wave 1 3D Rune Orbs](previews/04b_rune_orbs_3d.png)
-![Wave 1 Slimes and Crystals](previews/02_slimes_and_crystals_25d.png)
+四大支柱，同一條循環：
 
-## 資料夾結構
+1. **割草採集**：自動攻擊打怪採集，素材飛進背包，製作武器防具。
+2. **村莊經營**：開店接訂單、定價、生產排程、聲望，逐步擴成城市。
+3. **技能合成進化**：技能、武器、防具、道具都能通用合成演化；
+   熟練度靠實戰累積，達門檻進化。
+4. **劇情／迷宮 RPG**：橫向塔防 × 不限時轉珠戰鬥，主線走公會任務板。
 
-```text
-three_realms_assets/
-├── blend/                            # 19 個 Blender 4.0+ 壓縮 .blend 範例包（貼圖全部內嵌、0 遺失）
-│   ├── art_buildings_set1.blend      # Wave 4 #1–#8 依立繪高還原建築（公會、酒館、溫泉旅館、神社、獸人帳篷、鍛造、農場、礦場）
-│   ├── art_buildings_set2.blend      # Wave 4 #9–#16 依立繪高還原建築（藥鋪、漁場、磨坊水車、熔爐、裁縫、餐廳、倉庫市場、竹林）
-│   ├── heroes_village_lineup.blend   # 菲歐、村長、諾亞、小雪（Wave 3 F1）
-│   ├── heroes_three_realms_lineup.blend # 女神賽菲亞、勇者萊恩、聖女艾莉西亞、老魔王格魯姆（Wave 3 F2）
-│   ├── heroes_frontier_lineup.blend  # 無名者、幼龍、絲絲蜘蛛娘、希爾、古魯、米菈（Wave 3 F3）
-│   ├── grey_races_pack.blend         # 黑精靈、Orc 獸人、巨型蜘蛛、成年龍（Wave 3 G）
-│   ├── signature_scenes.blend        # 8 個招牌世界場景（Wave 3 H）
-│   ├── management_facilities.blend   # 10 座經營設施，含旋轉磨坊風車動畫（Wave 3 I）
-│   ├── custom_parts_pack.blend       # 16 件客製換裝部件（Wave 3 J）
-│   ├── baru_tiger_beastman.blend     # 巴魯（大隻寬肩版虎人，含骨架與 76 種動作）
-│   ├── female_lika_slim.blend        # 莉卡（纖細體型女性角色，含骨架與 76 種動作）
-│   ├── races_lineup.blend            # 多種族 5 隻並排檢視（KayKit 標準 / 人類壯漢 / 矮人 / 精靈 / 哥布林）
-│   ├── females_lineup.blend          # 女性角色 5 隻＋巴魯比例對比檢視
-│   ├── village_buildings.blend       # 6 棟村莊建築與房屋組合場景
-│   ├── weapons_pack.blend            # 8 件低多邊形武器展示架
-│   ├── products_pack.blend           # 10 項商店產品、料理與採集素材
-│   ├── slimes_and_crystals.blend     # 水史萊姆、黑色結晶史萊姆、黑色結晶／魔力水晶節點
-│   ├── hotspring_diorama.blend       # 完整 2.5D 療癒溫泉立體場景（含 3 種體型並排）
-│   └── rune_orbs_3d.blend            # 5 顆立體雕刻 3D 轉珠符能（含寶石棚燈光）
-├── scripts/                          # 25 支可攜式 Blender Python（bpy）＆ 圖示生成腳本（零寫死路徑）
-│   ├── build_art_buildings_set1.py   # Wave 4：依立繪建築1–8 高還原生成腳本
-│   ├── build_art_buildings_set2.py   # Wave 4：依立繪建築9–16 高還原生成腳本（含旋轉水車磨坊）
-│   ├── render_utils.py               # 共用算圖器（Cycles CPU）、2.5D 正交相機、Blender 4.0 BSDF 工具
-│   ├── char_kitbash_utils.py         # 共用 KayKit 骨架改模工具（5 種體型預設、貼圖改色、角色排版）
-│   ├── make_palette.py               # 512×512 共用調色盤貼圖與 UV 對照表生成
-│   ├── inspect_kaykit.py             # 檢查 KayKit GLB 網格、骨架與動作名稱
-│   ├── build_heroes_village_pack.py      # Wave 3 F1：菲歐、村長、諾亞、小雪
-│   ├── build_heroes_three_realms_pack.py # Wave 3 F2：賽菲亞、萊恩、艾莉西亞、格魯姆
-│   ├── build_heroes_frontier_pack.py     # Wave 3 F3：無名者、幼龍、絲絲、希爾、古魯、米菈
-│   ├── build_grey_races_pack.py          # Wave 3 G：黑精靈、Orc、巨型蜘蛛、成年龍
-│   ├── build_signature_scenes_pack.py    # Wave 3 H：8 個招牌場景
-│   ├── build_facilities_pack.py          # Wave 3 I：10 座經營設施（含旋轉風車磨坊）
-│   ├── build_custom_parts_pack.py        # Wave 3 J：16 件客製換裝部件
-│   ├── build_tiger_beastman.py       # 建置大隻寬肩版巴魯 .glb / .blend / 3 體型對比圖 / 透明動作條
-│   ├── build_female_slim.py          # 建置纖細版女性角色莉卡 .glb / .blend
-│   ├── build_races_pack.py           # 建置 4 隻多種族角色（人類鐵匠 / 矮人 / 精靈法師 / 哥布林薩滿）
-│   ├── build_females_pack.py         # 建置 4 隻纖細女性角色（精靈弓手 / 治癒法師 / 女聖騎士 / 貓獸娘）
-│   ├── build_buildings_and_houses.py # 建置 6 棟村莊建築房屋（含旋轉水車動畫）
-│   ├── build_weapons_pack.py         # 建置 8 件武器（握柄原點對齊方便 Bevy 掛載手骨）
-│   ├── build_products_pack.py        # 建置 10 項商店產品、料理與採集素材（含龍蛋巢）
-│   ├── build_slime_and_crystals.py   # 建置史萊姆與水晶節點
-│   ├── build_hotspring_set.py        # 建置溫泉物件與 2.5D 立體場景
-│   ├── build_rune_orbs_3d.py         # 建置 5 顆立體 3D 轉珠符能（GLB ＋ 256/128/64px PNG）
-│   ├── build_rune_icons.py           # 建置 2D 向量 SVG 轉珠、ReleaseMode 與國家資源圖示
-│   └── verify_all_glbs.py            # 自動重新匯入驗證所有 114 個 .glb 模型
-├── models/                           # 114 個 Bevy 可直接載入的自包含 .glb 模型
-│   ├── buildings_art/                # 16 棟依 Drive 立繪高還原建築（bld_01..bld_16，含水車旋轉動畫）
-│   ├── characters/                   # 26 隻骨架角色（25 隻保留完整 76 種 KayKit 動畫＋幼龍 3 種動畫）
-│   ├── monsters/                     # 水史萊姆、黑結晶史萊姆、巨型蜘蛛（Idle_Creep）、成年龍（Idle_Flap）
-│   ├── scenes/                       # 8 個招牌場景（竹林、小麥田、獸人帳篷、圖騰、鍛造爐、公會、酒館、溫泉旅館）
-│   ├── facilities/                   # 10 座經營設施（農場、礦場、藥草園、漁場、磨坊、熔爐、裁縫鋪、藥鋪、餐廳、倉庫）
-│   ├── custom_parts/                 # 16 件模組化客製換裝部件（獸耳、尾巴、角、翅膀、鬍子、髮型）
-│   ├── buildings/                    # 6 棟村莊建築房屋（含旋轉水車動畫）
-│   ├── weapons/                      # 8 件低多邊形武器與工具
-│   ├── products/                     # 10 項商店商品、料理與採集素材
-│   └── props/                        # 溫泉池、檜木浴桶、燈籠、水晶節點、rune_orbs/*.glb
-├── icons/
-│   ├── rune_3d_256/ | rune_3d_128/ | rune_3d_64/   # 3D 立體雕刻轉珠透明 PNG
-│   └── svg/ | png_128/ | png_64/                   # 2D 向量轉珠、發射模式、資源圖示
-├── sprites/                          # 2.5D 透明 RGBA 動作精靈條
-├── portraits/                        # 厚塗手繪對話立繪（巴魯、歐式金髮濃鬍人類夥伴）
-├── textures/                         # 共用調色盤貼圖與各角色獨立改色貼圖（textures/chars/）
-└── previews/                         # 所有 2.5D 展示圖與對比表（01–18）
-```
+### 戰鬥：橫向塔防 × 轉珠
 
-## 快速上手（Blender 4.0+）
+敵人從右邊推進，我方基地與主角在左邊守線；下方 6×5 轉珠盤面不限時，
+七色對應七屬性：火（紅）、水（藍）、木（綠）、土（黃）、光（白）、暗（黑）、風（青）。
+消除對應顏色累積該屬性技能經驗與符能，符能滿了釋放技能；
+可切換即時釋放（Instant）或蓄力手動釋放（Magazine）。死盤自動重洗。
 
-### 方式一：直接打開 `.blend` 範例檔檢視或手調
-所有 `.blend` 檔皆已內嵌貼圖並壓縮存檔，用 **Blender 4.0 以上版本**雙擊即可開啟，不會出現粉紅色遺失貼圖。
+### 弱技能開局，進化變強
 
-### 方式二：用指令列重新執行任何腳本
-本套件所有腳本皆採相對路徑（`BASE_DIR = Path(__file__).resolve().parent.parent`），支援 Windows / macOS / Linux：
+開局沒有強技能，只有七個生活系初始技能，逐漸進化成強力魔法，初始能力全程保留：
+
+| 屬性 | 初始技能 | 進化方向 |
+|---|---|---|
+| 火 | 溫度調節 | 火球術 → 爆裂火花 → 流星火雨 → 焚天火浪 |
+| 水 | 儲水 | 水箭術 → 霜凍束縛 → 海嘯波 → 暴風雪 |
+| 木 | 捆包 | 藤蔓束縛 → 荊棘甲 → 樹人守衛 → 世界樹祈禱 |
+| 土 | 捏陶 | 黏土魔像 → 水晶尖刺 → 山岳守衛 → 地形改造 |
+| 風 | 疾風步行 | 疾風步 → 飛行術 → 龍捲風 → 颶風 |
+| 光 | 五感敏銳 | 真實之眼 → 聖光淨化 → 復活之光 → 天秤裁決 |
+| 暗 | 操偶 | 影步 → 魔物馴服 → 吞噬 → 暗蝕日蝕 |
+
+武術從「體操」起步，進化「體術」後選一種武器專精（劍／弓／鎚／鞭／槍／斧／杖，
+選後鎖定）；消任何顏色的珠子都累積武術經驗。共 137 種技能、15 棵技能樹
+（七屬性＋八武術），分支節點直接影響戰鬥數值。
+
+### 迷宮與練等
+
+隨機生成的迷宮房間（戰鬥／寶箱／休息／Boss），隨時可撤退回村、保留戰利品與經驗。
+等級無上限，升級三選一學技能；新手村練等收益遞減但不歸零，離村與回村完全自由。
+
+## 操作
+
+**手機與電腦都只用點選／滑鼠，不需要鍵盤。**
+
+- 點地面：主角移動
+- 點下方選單：依情境顯示可用功能
+  - 村莊：互動／公會主線／進迷宮／商店經營／對話繼續
+  - 迷宮：前進房間／開寶箱／撤退回村
+  - 戰鬥：轉珠消除／釋放技能／切換模式
+  - 升級：直接點技能名選擇
+- 右上「技能樹」按鈕：進化、選武器專精、15 棵技能樹點選
+- 存檔／讀檔按鈕常駐；網頁版存瀏覽器 localStorage，桌面版存 `save.json`
+- 直式（手機）與橫式（電腦／平板）雙介面，視窗比例自動切換版面
+
+## 截圖
+
+| 建築群 | 角色 |
+|---|---|
+| ![建築](previews/17_art_buildings_set1_25d.png) | ![巴魯](previews/01_tiger_beastman_comparison_25d.png) |
+| ![建築2](previews/18_art_buildings_set2_25d.png) | ![史萊姆與水晶](previews/02_slimes_and_crystals_25d.png) |
+
+對話立繪為厚塗手繪風，遊玩畫面為鎖定等角 2.5D 低多邊形 Q 版。
+
+![巴魯立繪](portraits/portrait_baru_tiger.jpg)
+
+## 技術架構
+
+- **引擎**：[Bevy](https://bevyengine.org/) 0.20.1（Rust），WASM 為主要平台
+  （WebGL2 基線、PWA 離線），同一份程式碼可出 Windows／macOS／Linux 桌面版。
+- **三 crate 解耦**（依賴單向，編譯器強制邊界）：
+  - `game/crates/game-core`：純邏輯、無渲染。轉珠、技能進化、技能樹、
+    公會任務狀態機、迷宮生成、版本化存檔，可獨立單元測試。
+  - `game/crates/game-content`：種族／技能／武器／建築等靜態資料，名稱走 i18n key。
+  - `game/crates/game-client`：Bevy 畫面層。鎖定等角相機、glTF 載入、
+    直橫響應式版面、點選輸入、廣告抽象層。
+- **程式規範**：單檔 ≤ 1,200 行、解耦先行、多語言介面（繁中先行，預留英／日）、
+  直橫雙介面、全選單化操作。
+- **部署**：push 到 `main` 後 GitHub Actions 自動建置 WASM 並部署 GitHub Pages，
+  快取以 commit 序號辨識，舊快取自動清除。
+
+本地執行：
 
 ```bash
-# 不需外部 KayKit 參考檔，解壓後即可直接跑：
-blender -b --python scripts/build_art_buildings_set1.py
-blender -b --python scripts/build_art_buildings_set2.py
-blender -b --python scripts/build_signature_scenes_pack.py
-blender -b --python scripts/build_facilities_pack.py
-blender -b --python scripts/build_custom_parts_pack.py
-blender -b --python scripts/build_buildings_and_houses.py
-blender -b --python scripts/build_weapons_pack.py
-blender -b --python scripts/build_products_pack.py
-blender -b --python scripts/build_rune_orbs_3d.py
-blender -b --python scripts/build_slime_and_crystals.py
-blender -b --python scripts/verify_all_glbs.py
-
-# 若要重新跑 KayKit 骨架改模腳本，先 clone 免費 CC0 參考包：
-git clone --depth=1 https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0.git references/kaykit_adventures
-blender -b --python scripts/build_female_slim.py
-blender -b --python scripts/build_tiger_beastman.py
-blender -b --python scripts/build_races_pack.py
-blender -b --python scripts/build_females_pack.py
-blender -b --python scripts/build_heroes_village_pack.py
-blender -b --python scripts/build_heroes_three_realms_pack.py
-blender -b --python scripts/build_heroes_frontier_pack.py
-blender -b --python scripts/build_grey_races_pack.py
-blender -b --python scripts/build_hotspring_set.py
+cd game
+cargo test                 # core + content 單元測試
+cargo run -p game-client   # 桌面版
+bash web/build_wasm.sh     # 打包 WASM 試玩版到 web/dist
 ```
 
-## 授權與引擎注意事項
+## 開發狀態
 
-- **KayKit 參考骨架與原始模型**：[CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/)（個人與商用皆免費，不強制署名，但建議於 `CREDITS.md` 感謝 Kay Lousberg）。
-- **Bevy 整合**：所有 `.glb` 皆已啟用 `export_yup=True` 並內嵌貼圖／PBR 材質，角色骨架未套用破壞性 `Apply Scale`，**25 隻人形／蜘蛛娘骨架角色皆完整保留 76 種動畫**（幼龍含 3 種專屬動畫、巨型蜘蛛與成年龍含專屬循環動畫）；**武器握柄與客製部件原點皆對齊 `(0,0,0)`** 可直接掛載骨骼。
-- **Cycles 算圖**：腳本已預設 `use_denoising = False` 以相容未含 OpenImageDenoise 的環境。
+- ✅ Phase 0 骨架：三 crate 解耦、i18n、直橫雙介面、廣告抽象層
+- ✅ Phase 1 第一章垂直切片：米魯村探索、割草採集、開店經營、公會任務、
+  對話與溫泉事件、存檔
+- ✅ 戰鬥：橫向塔防 × 6×5 七色轉珠、釋放模式切換、死盤重洗
+- ✅ 迷宮練等、137 種技能與進化鏈、15 棵技能樹與分支戰鬥效果、技能樹面板 UI
+- ✅ WASM 試玩版上線（GitHub Pages），全選單化操作，網頁版存檔
+- 🔜 Phase 2：魔物線（吞噬進化、命名部下）與神明線（信仰、平衡、代理人）
+- 🔜 Phase 3：生產鏈擴城市、季節天氣、NPC 日程、後續章節、音效音樂
+
+## 素材與授權致謝
+
+- 遊戲內 3D 模型（`models/`，114 個 GLB：角色、建築、怪物、道具）以
+  Headless Blender 腳本自產（`scripts/`，`.blend` 範例在 `blend/`），
+  骨架與畫風參考 [KayKit](https://github.com/KayKit-Game-Assets)（CC0）。
+- 外部素材包（KayKit、Quaternius、Kenney 等）僅作參考與備援，
+  使用時逐包確認授權，優先 CC0、CC-BY 附致謝，不使用 NC／SA／GPL 素材。
+- 字型：Noto Sans TC（OFL）。
+- 劇情與技能設計借用異世界轉生類型套路，世界、角色、技能名與劇情皆為原創。
+
+### 資料夾一覽
+
+```text
+├── game/        # 遊戲程式（Rust workspace：core / content / client + web 打包）
+├── models/      # 自產 GLB 模型（characters / buildings_art / monsters / props）
+├── blend/       # Blender 範例檔（貼圖內嵌，Blender 4.0+ 直接開啟）
+├── scripts/     # Headless Blender 建模與驗證腳本
+├── portraits/   # 厚塗對話立繪
+├── previews/    # 展示圖
+├── icons/ sprites/ textures/
+└── .github/workflows/pages.yml   # 試玩版自動部署
+```
