@@ -90,7 +90,31 @@
 
 對話立繪為厚塗手繪風，遊玩畫面為鎖定等角 2.5D 低多邊形 Q 版。
 
+## 角色立繪
+
+16 位主要角色厚塗立繪：
+
+| 菲歐・村長・諾亞・小雪 | 賽菲亞・萊恩・艾莉西亞・格魯姆 |
+|---|---|
+| ![立繪1](portraits/portrait_sheet1.svg) | ![立繪2](portraits/portrait_sheet2.svg) |
+| **無名者・幼龍・絲絲・希爾** | **古魯・米菈・莉卡・巴魯** |
+| ![立繪3](portraits/portrait_sheet3.svg) | ![立繪4](portraits/portrait_sheet4.svg) |
+
 ![巴魯立繪](portraits/portrait_baru_tiger.jpg)
+
+## 場景與建築立繪
+
+| 公會大廳 | 溫泉旅館 |
+|---|---|
+| ![公會大廳](portraits/scene_guild_hall.svg) | ![溫泉旅館](portraits/scene_hotspring_inn.svg) |
+| **獸人帳篷** | **鍛造爐工坊** |
+| ![獸人帳篷](portraits/scene_beast_tent.svg) | ![鍛造爐工坊](portraits/scene_forge.svg) |
+
+建築外觀（無人物版）：
+
+| 公會 | 溫泉旅館 | 獸人帳篷 | 鍛造工坊 |
+|---|---|---|---|
+| ![公會建築](portraits/building_guild.svg) | ![溫泉建築](portraits/building_hotspring.svg) | ![帳篷建築](portraits/building_beast_tent.svg) | ![鍛造建築](portraits/building_forge.svg) |
 
 ## 技術架構
 
