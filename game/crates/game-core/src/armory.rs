@@ -154,12 +154,22 @@ impl Armory {
     }
     /// Buy a weapon and take it in hand.
     pub fn buy(&mut self, inv: &mut Inventory, kind: WeaponKind) -> Result<(), Refusal> {
-        let make = Make::plain(kind);
         let offer = FOR_SALE.iter().find(|o| o.0 == kind);
-        let Some((_, price)) = offer.filter(|_| self.weapon(make).is_none()) else {
+        let (_, price) = offer.ok_or(Refusal::Impossible)?;
+        self.buy_at(inv, kind, *price)
+    }
+    /// Buy for another price than the list's.
+    pub fn buy_at(
+        &mut self,
+        inv: &mut Inventory,
+        kind: WeaponKind,
+        price: u32,
+    ) -> Result<(), Refusal> {
+        let make = Make::plain(kind);
+        if self.weapon(make).is_some() || !FOR_SALE.iter().any(|o| o.0 == kind) {
             return Err(Refusal::Impossible);
-        };
-        if inv.gold < *price {
+        }
+        if inv.gold < price {
             return Err(Refusal::Gold);
         }
         inv.gold -= price;

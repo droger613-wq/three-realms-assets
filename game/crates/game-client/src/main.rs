@@ -16,6 +16,7 @@ mod save;
 mod scene;
 mod smithy;
 mod sound;
+mod story_view;
 mod theme;
 mod town_view;
 mod ui;
@@ -36,7 +37,15 @@ impl UiLocale {
         } else {
             &g.player_name
         };
-        self.0.t(key).replace("{name}", name)
+        let base = if g.story.base.is_empty() {
+            self.0.t("town.title")
+        } else {
+            &g.story.base
+        };
+        self.0
+            .t(key)
+            .replace("{name}", name)
+            .replace("{base}", base)
     }
 }
 
@@ -77,6 +86,7 @@ fn main() {
                 wear::setup,
                 harvest_view::setup,
                 town_view::setup,
+                story_view::setup,
                 ui::setup_ui,
                 sound::setup,
                 ui::spawn_labels,
@@ -135,6 +145,14 @@ fn main() {
                     town_view::staff,
                     town_view::stroll,
                     town_view::place_tags,
+                )
+                    .chain(),
+                (
+                    story_view::sync_people,
+                    story_view::point_the_way,
+                    story_view::sync_flag,
+                    story_view::sync_wall,
+                    story_view::sync_sky,
                 )
                     .chain(),
                 (

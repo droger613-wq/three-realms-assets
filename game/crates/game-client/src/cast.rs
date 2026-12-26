@@ -52,6 +52,8 @@ const BEAST: Look = look(
 // Light enough for a crowd.
 const SMALL_GOBLIN: Look = look("models/monsters/mob_goblin_lp.glb", 1.3, 1.13, MARCH);
 const SMALL_WOLF: Look = look("models/monsters/mob_wolf_lp.glb", 1.15, 1.05, MARCH);
+/// The first opponent, alone on the lane.
+const STORY_WOLF: Look = look("models/monsters/mob_wolf_lp.glb", 1.9, 1.05, MARCH);
 const SMALL_BOAR: Look = look("models/monsters/mob_boar_lp.glb", 1.4, 0.87, MARCH);
 const SMALL_BAT: Look = Look {
     lift: 0.7,
@@ -80,11 +82,13 @@ const BAT: Look = look("models/catalog_d02/d02_07_bat_fiend.glb", 0.72, 2.5, MAR
 const GARGOYLE: Look = look("models/catalog_d02/d02_10_gargoyle.glb", 1.1, 3.0, MARCH);
 
 /// Enemy in a battle; floor 0 is the road to the village. The dungeon repeats
-/// its three themes: goblins, the undead, creatures of the dark.
-pub fn enemy(floor: u32, boss: bool, index: usize) -> Look {
+/// its three themes: goblins, the undead, creatures of the dark. `last` is the
+/// one that arrives at the end, alone in the first fight of the story.
+pub fn enemy(floor: u32, boss: bool, index: usize, last: bool) -> Look {
     if floor == 0 {
         return match index {
-            4 => BEAST,
+            0 if last => STORY_WOLF,
+            _ if last => BEAST,
             i if i % 2 == 1 => MUSHROOM,
             _ => BLACK_SLIME,
         };
@@ -217,12 +221,24 @@ pub fn weapon(make: Make) -> String {
 }
 
 pub const LIKA: &str = "models/characters_art/char_29_lika.glb";
-/// People the player talks to in the village.
-pub fn npc(id: &str) -> &'static str {
-    match id {
-        "lika" => LIKA,
-        "baru" => "models/characters_art/char_28_baru_and_dragon.glb",
-        _ => "models/characters_art/char_30_old_jack.glb",
+pub const BARU: &str = "models/characters_art/char_28_baru_and_dragon.glb";
+/// People and creatures of the story, by the id of their `Npc`.
+pub fn person(id: &str) -> Look {
+    let human = |model| look(model, 0.7, 2.5, MARCH);
+    match id.trim_end_matches(char::is_numeric) {
+        "lika" => human(LIKA),
+        "baru" => human(BARU),
+        "chief" => human("models/characters_art/char_04_village_chief_ram.glb"),
+        "fio" => human("models/characters_art/char_03_fio_fox_merchant.glb"),
+        "ryan" => human("models/characters_art/char_10_hero_ryan.glb"),
+        "taxman" => human("models/catalog_c01/c01_01_noble_m.glb"),
+        "wolf" => STORY_WOLF,
+        "beast" => Look { size: 0.7, ..BEAST },
+        "slime" => Look {
+            size: 0.55,
+            ..WATER_SLIME
+        },
+        _ => human("models/characters_art/char_30_old_jack.glb"),
     }
 }
 /// Who stands at the door of a village building.
@@ -242,14 +258,17 @@ mod tests {
     fn every_model_exists() {
         let mut all: Vec<&str> = RESIDENTS.to_vec();
         all.extend(KEEPERS.map(|k| k.1));
-        all.extend(["lika", "baru", "villager"].map(npc));
+        let people = [
+            "lika", "baru", "villager", "chief", "fio", "ryan", "taxman", "wolf", "beast", "slime0",
+        ];
+        all.extend(people.map(|id| person(id).model));
         all.extend(Kind::ALL.into_iter().filter_map(worker));
         for level in 1..=5 {
             all.extend(Kind::ALL.map(|k| building(k, level).0));
         }
         for i in 0..8 {
             for floor in 0..5 {
-                all.extend([true, false].map(|boss| enemy(floor, boss, i).model));
+                all.extend([true, false].map(|boss| enemy(floor, boss, i, i == 4).model));
             }
             for area in Area::ALL {
                 all.extend([true, false].map(|e| foe(area, i as u32, e).model));

@@ -28,6 +28,30 @@ function rune(kind) {
     part(new T.CylinderGeometry(.06, .07, .4, 8), 0xf6ead2, .38, .1).rotation.z = Math.PI / 2;
     for (const y of [.04, .17]) part(new T.IcosahedronGeometry(.09, 1), 0xf6ead2, .6, y);
     g.rotation.z = .6; return g; }
+  if (kind === 'sand' || kind === 'charcoal') { // small heaps, as no model has them
+    const lump = (r, c, x, y, z, flat = 1) => { const m = new T.Mesh(new T.IcosahedronGeometry(r, r > .3 ? 2 : 0), mat(c, .9));
+      m.material.flatShading = true; m.position.set(x, y, z); m.scale.y = flat; m.rotation.y = x * 9; g.add(m); };
+    if (kind === 'sand') { lump(.5, 0xe6cd8e, 0, 0, 0, .55); lump(.34, 0xf0dca6, .1, .16, .05, .6); for (const [x, z] of [[.5, .3], [-.5, .3], [.1, .58]]) lump(.09, 0xd9bb76, x, 0, z); }
+    else for (const [r, x, y, z] of [[.28, -.26, 0, .1], [.25, .27, 0, .12], [.24, 0, 0, -.25], [.22, .02, .06, .4], [.25, 0, .3, .05]]) lump(r, y ? 0x4a4550 : 0x35313a, x, y, z);
+    return g; }
+  if (kind.startsWith('flag_') || kind === 'great_scale') { // emblems and the scale of the story, facing the viewer
+    const flat = (shape, m, z = 0) => { const o = new T.Mesh(new T.ExtrudeGeometry(shape, { depth: .06, bevelEnabled: true, bevelSize: .015, bevelThickness: .015, bevelSegments: 3, curveSegments: 40 }), m); o.position.z = z; g.add(o); return o; };
+    const cream = mat(0xfdf3d8, .6);
+    const oval = (x, y, a, b, turn = 0) => { const s = new T.Shape(); s.absellipse(x, y, a, b, 0, 2 * Math.PI, false, turn); flat(s, cream); };
+    if (kind === 'flag_water') { const s = new T.Shape(); s.moveTo(0, .55); s.bezierCurveTo(.08, .3, .36, .08, .36, -.16); s.absarc(0, -.16, .36, 0, Math.PI, true); s.bezierCurveTo(-.36, .08, -.08, .3, 0, .55); flat(s, cream);
+      const glint = new T.Shape(); glint.absellipse(-.15, -.2, .05, .13, 0, 7, false, -.35); flat(glint, mat(0x8fb8dc, .5), .05); return g; }
+    if (kind === 'flag_paw') { oval(0, -.17, .29, .23); oval(-.36, .1, .1, .15, .35); oval(-.13, .3, .11, .17, .1); oval(.13, .3, .11, .17, -.1); oval(.36, .1, .1, .15, -.35); return g; }
+    const great = kind === 'great_scale', metal = great ? mat(0xd9b45a, .3, .5) : cream;
+    const rod = (x, y, w, h, turn = 0) => { const m = new T.Mesh(great ? new T.CylinderGeometry(w / 2, w / 2, h, 16) : new T.BoxGeometry(w, h, .07), metal); m.position.set(x, y, 0); m.rotation.z = turn; g.add(m); return m; };
+    rod(0, 0, .07, 1); rod(0, .42, .055, 1.1, Math.PI / 2); rod(0, -.52, .09, .5, Math.PI / 2);
+    for (const x of [-.52, .52]) {
+      for (const s of [-1, 1]) rod(x + s * .09, .22, .02, .42, s * .44);
+      if (great) { const bowl = new T.Mesh(new T.SphereGeometry(.21, 32, 12, 0, 7, Math.PI / 2, Math.PI / 2), metal); metal.side = T.DoubleSide; bowl.scale.y = .5; bowl.position.set(x, .02, 0); g.add(bowl); }
+      else { const s = new T.Shape(); s.absellipse(x, .02, .2, .13, Math.PI, 2 * Math.PI); flat(s, cream, -.03); } }
+    const top = new T.Mesh(new T.SphereGeometry(.075, 24, 16), metal); top.position.y = .54; g.add(top);
+    if (great) { const crack = new T.CatmullRomCurve3([[0, .5], [.025, .36], [-.02, .22], [.02, .06], [-.022, -.1], [.018, -.26], [-.01, -.46]].map(([x, y]) => new T.Vector3(x, y, .045)), false, 'catmullrom', 0);
+      g.add(new T.Mesh(new T.TubeGeometry(crack, 60, .012, 6), new T.MeshBasicMaterial({ color: 0x4a1d7a }))); }
+    return g; }
   const [sides, turn, bezel, dome] = kind === 'earth'
     ? [6, 0, mat(0x6b5a4a, .7), mat(0x8c5a1e, .25)] : [48, 0, mat(0xf2ead8, .3, .1), mat(0x12b5a0, .2)];
   const ring = poly(sides, .47, turn); ring.holes.push(new T.Path(poly(sides, .37, turn).getPoints()));

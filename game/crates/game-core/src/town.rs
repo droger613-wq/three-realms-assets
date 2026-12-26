@@ -27,6 +27,12 @@ pub struct Cost {
     pub wood: u32,
     pub ore: u32,
 }
+/// The wall around the settlement.
+pub const WALL: Cost = Cost {
+    gold: 20,
+    wood: 12,
+    ore: 6,
+};
 /// What a workplace makes. Without inputs it never stops until full.
 #[derive(Clone, Copy, Debug)]
 pub struct Work {
@@ -178,6 +184,18 @@ pub struct Town {
     pub plots: Vec<Option<Building>>,
     pub fame: u32,
     pub orders: Vec<TownOrder>,
+    /// A fence all around, just to feel safe.
+    #[serde(default)]
+    pub wall: bool,
+    /// The very first pumpkins are twice as many (clean water).
+    #[serde(default)]
+    pub first_crop: bool,
+    /// The road beast pulls the cart: customers pay a little more.
+    #[serde(default)]
+    pub cart: bool,
+    /// Residents who came because of the story, on top of those in houses.
+    #[serde(default)]
+    pub newcomers: u32,
 }
 impl Default for Town {
     fn default() -> Self {
@@ -198,6 +216,10 @@ impl Default for Town {
                 first("wood", 6, 35),
                 first("pumpkin", 3, 40),
             ],
+            wall: false,
+            first_crop: false,
+            cart: false,
+            newcomers: 0,
         }
     }
 }
@@ -217,7 +239,8 @@ impl Town {
         self.buildings()
             .filter(|b| b.kind == Kind::House)
             .map(|b| 2 * b.level as u32)
-            .sum()
+            .sum::<u32>()
+            + self.newcomers
     }
     /// Every workplace employs one resident.
     pub fn workers(&self) -> u32 {
@@ -243,6 +266,26 @@ impl Town {
         self.can_build(inv, plot, kind)?;
         pay(inv, kind.cost(1));
         self.plots[plot] = Some(Building::new(kind));
+        self.fame += 1;
+        Ok(())
+    }
+    /// A building the villagers put up themselves, on the first free plot.
+    pub fn gift(&mut self, kind: Kind) {
+        let open = self.open_plots();
+        if let Some(free) = self.plots[..open].iter_mut().find(|p| p.is_none()) {
+            *free = Some(Building::new(kind));
+            self.fame += 1;
+        }
+    }
+    pub fn build_wall(&mut self, inv: &mut Inventory) -> Result<(), Refusal> {
+        if self.wall {
+            return Err(Refusal::Full);
+        }
+        if !affords(inv, WALL) {
+            return Err(Refusal::Material);
+        }
+        pay(inv, WALL);
+        self.wall = true;
         self.fame += 1;
         Ok(())
     }
@@ -292,9 +335,13 @@ impl Town {
     pub fn collect(&mut self, inv: &mut Inventory, plot: usize) -> Option<(&'static str, u32)> {
         let b = self.building_mut(plot).ok()?;
         let item = b.kind.work()?.output;
-        let n = std::mem::take(&mut b.stock);
+        let farm = b.kind == Kind::Farm;
+        let mut n = std::mem::take(&mut b.stock);
         if n == 0 {
             return None;
+        }
+        if farm && std::mem::take(&mut self.first_crop) {
+            n *= 2;
         }
         inv.add(item, n);
         Some((item, n))
@@ -310,11 +357,12 @@ impl Town {
         if !inv.take(&o.item, o.qty) {
             return None;
         }
-        inv.gold += o.gold;
+        let gold = if self.cart { o.gold * 11 / 10 } else { o.gold };
+        inv.gold += gold;
         self.fame += o.fame;
         o.wait = NEXT_ORDER_AFTER;
         o.qty = 0; // the next customer is drawn on arrival
-        Some((o.gold, o.fame))
+        Some((gold, o.fame))
     }
     /// Turn a customer away; someone else comes a little later.
     pub fn decline(&mut self, i: usize) {

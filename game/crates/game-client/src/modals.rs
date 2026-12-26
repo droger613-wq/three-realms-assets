@@ -178,6 +178,7 @@ fn guild(root: &mut ChildSpawnerCommands, v: &View) {
                         button(r, &v.t("ui.practice"), Act::Practice, ROOF_BLUE)
                     }
                     QuestState::TurnedIn => disabled(r, &v.t("ui.done")),
+                    _ if main && v.g.story.active() => disabled(r, &v.t("ui.in_story")),
                     _ if main => button(r, &v.t("ui.set_out"), Act::AcceptMain, ROOF_ORANGE),
                     _ => disabled(r, &v.t("ui.in_progress")),
                 });
@@ -196,7 +197,10 @@ fn shop(root: &mut ChildSpawnerCommands, v: &View) {
             tab("smithy.tab.forge", Modal::Forge),
             tab("smithy.tab.armor", Modal::Armor),
         ];
-        tabs(p, v, &list);
+        // Nobody works the forge before Baru has come.
+        if v.g.story.smithy_open() {
+            tabs(p, v, &list);
+        }
         body(p, |b| match now {
             Modal::Smithy => smithy::shop(b, v),
             Modal::Forge => smithy::forge(b, v),

@@ -28,6 +28,8 @@ pub struct FieldArt {
     grass_mat: Handle<StandardMaterial>,
     ground_mat: Handle<StandardMaterial>,
     meat: (Handle<Mesh>, Handle<StandardMaterial>),
+    sand: Handle<StandardMaterial>,
+    charcoal: Handle<StandardMaterial>,
     disc: Handle<Mesh>,
     ring: Handle<Mesh>,
     arc: Handle<Mesh>,
@@ -108,6 +110,8 @@ pub fn setup(
             kit.meshes.add(Sphere::new(0.26).mesh().ico(1).unwrap()),
             kit.mat(Color::srgb(0.75, 0.36, 0.26)),
         ),
+        sand: kit.mat(Color::srgb(0.92, 0.82, 0.57)),
+        charcoal: kit.mat(Color::srgb(0.20, 0.18, 0.22)),
         disc: kit.meshes.add(Circle::new(1.0)),
         ring: kit.meshes.add(Annulus::new(0.86, 1.0)),
         arc: kit.meshes.add(CircularSector::from_degrees(1.0, 150.0)),
@@ -423,6 +427,8 @@ pub fn sync_drops(
         let (path, size) = match d.item.as_str() {
             "wood" => ("models/products/timber_bundle.glb", 0.9),
             "ore" => ("models/props/mana_crystal_node.glb", 0.42),
+            "stone" => ("models/props/prop_rock_cluster.glb", 0.28),
+            "sand" | "charcoal" => ("", 1.2),
             i if i.starts_with("ore_") => (ore.as_str(), 0.55),
             _ => ("models/products/herb_bundle.glb", 0.95),
         };
@@ -433,11 +439,14 @@ pub fn sync_drops(
             RunPiece,
             DropView(d.id),
         ));
-        if d.item == "meat" {
-            e.insert((
-                Mesh3d(art.meat.0.clone()),
-                MeshMaterial3d(art.meat.1.clone()),
-            ));
+        let lump = match d.item.as_str() {
+            "meat" => Some(&art.meat.1),
+            "sand" => Some(&art.sand),
+            "charcoal" => Some(&art.charcoal),
+            _ => None,
+        };
+        if let Some(color) = lump {
+            e.insert((Mesh3d(art.meat.0.clone()), MeshMaterial3d(color.clone())));
         } else {
             e.insert(WorldAssetRoot(assets.load(format!("{path}#Scene0"))));
         }

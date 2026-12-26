@@ -7,6 +7,8 @@ use bevy::prelude::*;
 pub enum Naming {
     NewGame,
     Rename,
+    /// The settlement gets its name in the story.
+    Base,
 }
 pub const MAX_NAME: usize = 8;
 
@@ -30,10 +32,13 @@ mod page {
     }
 }
 
-pub fn ask(loc: &UiLocale, current: &str, problem: &str) {
+pub fn ask(loc: &UiLocale, purpose: Naming, current: &str, problem: &str) {
     let t = |k| loc.0.t(k);
     page::ask(
-        t("hero.name.ask"),
+        t(match purpose {
+            Naming::Base => "ch1.name.ask",
+            _ => "hero.name.ask",
+        }),
         current,
         t("ui.ok"),
         t("ui.cancel"),
@@ -76,9 +81,10 @@ pub fn receive_name(
             acts.write(DoAct(match purpose {
                 Naming::NewGame => crate::act::Act::NewGame(name),
                 Naming::Rename => crate::act::Act::Rename(name),
+                Naming::Base => crate::act::Act::NameBase(name),
             }));
         }
-        Err(problem) => ask(&locale, typed.trim(), &problem),
+        Err(problem) => ask(&locale, purpose, typed.trim(), &problem),
     }
 }
 

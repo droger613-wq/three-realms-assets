@@ -11,7 +11,8 @@ use bevy::prelude::*;
 use game_core::{
     harvest::Area,
     orb::OrbColor,
-    town::{affords, Building, Cost, Kind, Refusal, Work, MAX_LEVEL},
+    story::ERRAND,
+    town::{affords, Building, Cost, Kind, Refusal, Work, MAX_LEVEL, WALL},
 };
 
 const SHAPES: [&str; OrbColor::COUNT] = [
@@ -74,7 +75,13 @@ fn bottom_bar(root: &mut ChildSpawnerCommands, content: impl FnOnce(&mut ChildSp
 pub fn harvest(root: &mut ChildSpawnerCommands, v: &View) {
     let Some(run) = &v.g.harvest else { return };
     top_bar(root, |top| {
-        top.spawn(column(6.0)).with_children(|left| {
+        top.spawn(Node {
+            flex_grow: 1.0,
+            flex_basis: px(0),
+            min_width: px(0),
+            ..column(6.0)
+        })
+        .with_children(|left| {
             left.spawn(panel(Node {
                 padding: UiRect::new(px(4), px(12), px(4), px(4)),
                 align_self: AlignSelf::FlexStart,
@@ -93,6 +100,9 @@ pub fn harvest(root: &mut ChildSpawnerCommands, v: &View) {
             });
             chips(left, |r| {
                 for item in ["herb", "wood", "ore", "meat"] {
+                    live_chip(r, v, item, LiveText::Loot(item));
+                }
+                for item in ERRAND.into_iter().filter(|_| v.g.story.on_errand()) {
                     live_chip(r, v, item, LiveText::Loot(item));
                 }
             });
@@ -116,7 +126,9 @@ pub fn harvest(root: &mut ChildSpawnerCommands, v: &View) {
         });
     });
     bottom_bar(root, |b| {
-        if run.level == 1 {
+        if v.g.story.on_errand() && run.errand_done() {
+            hint(b, v.t("harvest.errand_done"));
+        } else if run.level == 1 {
             hint(b, v.t("harvest.drag"));
         }
         b.spawn(row(6.0)).with_children(|r| {
@@ -189,6 +201,9 @@ pub fn harvest_report(root: &mut ChildSpawnerCommands, v: &View) {
             if report.opened {
                 text(b, v.t("harvest.opened"), 17.0, ROOF_ORANGE);
             }
+            if report.gift {
+                text(b, v.t("harvest.gift"), 17.0, LEAF);
+            }
             if report.items.is_empty() {
                 text(b, v.t("harvest.empty"), 16.0, INK_SOFT);
                 button(b, &v.t("ui.continue"), Act::Close, ROOF_ORANGE);
@@ -258,7 +273,13 @@ fn kind_name(v: &View, kind: Kind) -> String {
 pub fn town(root: &mut ChildSpawnerCommands, v: &View) {
     let t = &v.g.town;
     top_bar(root, |top| {
-        top.spawn(column(6.0)).with_children(|left| {
+        top.spawn(Node {
+            flex_grow: 1.0,
+            flex_basis: px(0),
+            min_width: px(0),
+            ..column(6.0)
+        })
+        .with_children(|left| {
             left.spawn(panel(Node {
                 padding: UiRect::new(px(4), px(12), px(2), px(2)),
                 align_self: AlignSelf::FlexStart,
@@ -267,12 +288,7 @@ pub fn town(root: &mut ChildSpawnerCommands, v: &View) {
             .with_children(|p| {
                 icon(p, v.art, "town", 50.0);
                 p.spawn(column(3.0)).with_children(|c| {
-                    text(
-                        c,
-                        format!("{} Lv{}", v.t("town.title"), t.level()),
-                        17.0,
-                        INK,
-                    );
+                    text(c, format!("{} Lv{}", v.t("{base}"), t.level()), 17.0, INK);
                     let fame = match t.next_level_at() {
                         Some(next) => format!("{} {}/{next}", v.t("town.fame"), t.fame),
                         None => format!("{} {}", v.t("town.fame"), t.fame),
@@ -296,9 +312,19 @@ pub fn town(root: &mut ChildSpawnerCommands, v: &View) {
                 }
             });
         });
-        top.spawn(button_bundle(Act::LeaveTown, ROOF_BLUE, Node::default()))
-            .with_children(|b| text(b, v.t("ui.go_home"), 16.0, Color::WHITE));
+        top.spawn(button_bundle(
+            Act::LeaveTown,
+            ROOF_BLUE,
+            Node {
+                flex_shrink: 0.0,
+                ..default()
+            },
+        ))
+        .with_children(|b| text(b, v.t("ui.go_home"), 16.0, Color::WHITE));
     });
+    if v.g.talking() {
+        return; // the talk takes the bottom of the screen
+    }
     bottom_bar(root, |b| {
         hint(b, v.t(town_goal(v)));
         b.spawn(plank(Node {
@@ -379,6 +405,30 @@ fn build_menu(root: &mut ChildSpawnerCommands, v: &View, plot: usize) {
         body(p, |b| {
             if t.workers() >= t.residents() {
                 text(b, v.t("town.no_resident"), 15.0, ROOF_ORANGE);
+            }
+            if !t.wall {
+                b.spawn(card(Node {
+                    flex_shrink: 0.0,
+                    ..row(10.0)
+                }))
+                .with_children(|c| {
+                    icon(c, v.art, "weapon_shield", 52.0);
+                    c.spawn(Node {
+                        flex_grow: 1.0,
+                        flex_basis: px(0),
+                        ..column(2.0)
+                    })
+                    .with_children(|l| {
+                        text(l, v.t("town.wall"), 17.0, INK);
+                        text(l, v.t("town.wall.note"), 13.0, INK_SOFT);
+                        cost_line(l, v, WALL);
+                    });
+                    if affords(&v.g.inventory, WALL) {
+                        button(c, &v.t("ui.build"), Act::BuildWall, ROOF_ORANGE);
+                    } else {
+                        disabled(c, &v.t("ui.not_enough"));
+                    }
+                });
             }
             for kind in Kind::ALL {
                 b.spawn(card(Node {

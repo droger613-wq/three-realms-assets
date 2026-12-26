@@ -23,7 +23,10 @@ pub struct EnemyMarker {
 #[derive(Component)]
 pub struct EnemyBar(usize);
 #[derive(Component)]
-pub struct Companion(f32);
+pub struct Companion {
+    beat: f32,
+    baru: bool,
+}
 /// Interface piece that lives for a moment (damage number, combo).
 #[derive(Component)]
 pub struct Floating {
@@ -77,12 +80,7 @@ pub fn setup(mut commands: Commands, assets: Res<AssetServer>) {
             -1.5,
             -1.5,
         ),
-        (
-            "models/characters_art/char_28_baru_and_dragon.glb",
-            None,
-            -1.3,
-            1.5,
-        ),
+        (cast::BARU, None, -1.3, 1.5),
     ] {
         let mut actor = Actor::new(&assets, file);
         actor.weapon = weapon.map(String::from);
@@ -92,7 +90,10 @@ pub fn setup(mut commands: Commands, assets: Res<AssetServer>) {
                 .with_scale(Vec3::splat(0.8))
                 .with_rotation(Quat::from_rotation_y(std::f32::consts::FRAC_PI_2)),
             Visibility::default(),
-            Companion(z.abs()),
+            Companion {
+                beat: z,
+                baru: file == cast::BARU,
+            },
         ));
     }
 }
@@ -101,7 +102,7 @@ pub fn stage_hero(
     game: Res<Game>,
     time: Res<Time>,
     hero: Single<(&mut Transform, &mut Actor), With<PlayerMarker>>,
-    mut companions: Query<(&Companion, &mut Actor), Without<PlayerMarker>>,
+    mut companions: Query<(&Companion, &mut Actor, &mut Visibility), Without<PlayerMarker>>,
     mut casts: Local<usize>,
 ) {
     let (mut t, mut actor) = hero.into_inner();
@@ -133,11 +134,18 @@ pub fn stage_hero(
             _ => Clip::Slice,
         });
     }
-    for (c, mut friend) in &mut companions {
-        // Companions cheer now and then; they do not deal damage yet.
-        let beat = (time.elapsed_secs() + c.0 * 3.0) % 9.0;
+    for (c, mut friend, mut visible) in &mut companions {
+        // Baru joins once the story has brought him to the village.
+        visible.set_if_neq(if c.baru && !game.0.story.baru_here() {
+            Visibility::Hidden
+        } else {
+            Visibility::Inherited
+        });
+        // Companions join in now and then; they do not deal damage yet.
+        let every = if c.baru { 9.0 } else { 3.2 };
+        let beat = (time.elapsed_secs() + c.beat * 3.0).rem_euclid(every);
         if beat < time.delta_secs() && !friend.busy() {
-            friend.play_once(Clip::Cheer);
+            friend.play_once(if c.baru { Clip::Cheer } else { Clip::Shoot });
         }
     }
 }
@@ -162,7 +170,7 @@ pub fn sync_enemies(
         let Some(b) = &game.0.battle else { return };
         for (index, e) in b.enemies.iter().enumerate() {
             let floor = game.0.dungeon.as_ref().map_or(0, |d| d.floor);
-            let look = cast::enemy(floor, b.boss, index);
+            let look = cast::enemy(floor, b.boss, index, index + 1 == b.enemies.len());
             let mut foe = commands.spawn((
                 Visibility::default(),
                 Transform::from_xyz(LANE_X + e.x, 0.0, 0.0).with_scale(Vec3::ZERO),

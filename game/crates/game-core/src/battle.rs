@@ -85,6 +85,16 @@ impl EncounterDef {
         boss: false,
         colors: 4,
     };
+    /// The first fight of the story: one wolf that is not itself.
+    pub const WOLF: Self = Self {
+        count: 1,
+        hp: 90.0,
+        leader_hp: None,
+        source_level: 1,
+        reward_exp: 20,
+        boss: false,
+        colors: 4,
+    };
     pub fn dungeon(floor: u32, level: u32, boss: bool) -> Self {
         let (count, hp) = if boss { (3, 110.0) } else { (4, 45.0) };
         Self {

@@ -135,6 +135,9 @@ pub struct HarvestReport {
     pub down: bool,
     /// A new area opened because of this run.
     pub opened: bool,
+    /// The road beast left something beside the path.
+    #[serde(default)]
+    pub gift: bool,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -179,6 +182,9 @@ pub struct Harvest {
     elite: f32,
     next_id: u32,
     pub finished: bool,
+    /// Things looked for on this run, still to be found.
+    #[serde(default)]
+    pub errand: Vec<String>,
     #[serde(skip)]
     pub strikes: Vec<Strike>,
 }
@@ -266,6 +272,7 @@ impl Harvest {
             elite: ELITE_EVERY,
             next_id: 0,
             finished: false,
+            errand: vec![],
             strikes: vec![],
         };
         run.grow(rng);
@@ -636,16 +643,28 @@ impl Harvest {
                 }
             }
         }
+        // Whatever is cut down can hold the next thing on the list.
+        let mut found: Vec<_> = fallen.iter().map(|f| (f.1, f.2)).collect();
+        found.extend(self.foes.iter().filter(|f| f.hp <= 0.0).map(|f| (f.x, f.z)));
+        found.truncate(self.errand.len());
+        let errand: Vec<_> = self.errand.drain(..found.len()).zip(found).collect();
         self.foes.retain(|f| f.hp > 0.0);
-        for (item, x, z) in fallen {
+        let fallen = fallen.into_iter().map(|(i, x, z)| (i.to_string(), x, z));
+        let errand = errand.into_iter().map(|(i, (x, z))| (i, x + 0.3, z - 0.3));
+        for (item, x, z) in fallen.chain(errand) {
             self.next_id += 1;
             self.drops.push(Drop {
                 id: self.next_id,
-                item: item.into(),
+                item,
                 x,
                 z,
             });
         }
+    }
+    /// Everything on the list is in the bag, nothing of it is left lying around.
+    pub fn errand_done(&self) -> bool {
+        let lying = |d: &Drop| crate::story::ERRAND.contains(&d.item.as_str());
+        self.errand.is_empty() && !self.drops.iter().any(lying)
     }
     fn collect(&mut self, dt: f32) {
         let (x, z) = (self.x, self.z);

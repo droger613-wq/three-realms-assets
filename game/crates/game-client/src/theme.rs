@@ -87,7 +87,24 @@ const ICONS: &[&str] = &[
     "face_lika",
     "face_baru",
     "face_villager",
+    "face_chief",
+    "face_fio",
+    "face_sephia",
+    "face_ryan",
+    "face_taxman",
+    "face_slime",
+    "face_beast",
+    "face_unknown",
+    "great_scale",
+    "flag_water",
+    "flag_paw",
+    "flag_scale",
+    "sand",
+    "stone",
+    "charcoal",
 ];
+/// Emblems for the flag of the settlement, in the order of the choice.
+pub const EMBLEMS: [&str; 3] = ["flag_water", "flag_paw", "flag_scale"];
 
 /// Can the interface font draw this character?
 pub fn can_show(c: char) -> bool {

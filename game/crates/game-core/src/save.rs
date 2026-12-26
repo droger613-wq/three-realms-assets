@@ -38,6 +38,7 @@ impl SaveData {
     /// The game to continue. The settlement kept working while away.
     pub fn resume(self, now: u64) -> Option<GameState> {
         let mut g = self.state?;
+        g.resume_story();
         if self.saved_at > 0 {
             let away = now.saturating_sub(self.saved_at).min(AWAY_LIMIT);
             g.tick_town(away as f32);

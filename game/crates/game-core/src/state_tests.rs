@@ -20,7 +20,7 @@ fn beginner_drag(b: &mut Battle, rng: &mut Rng) {
     b.board.drag_towards(from, to);
     b.resolve_board(rng);
 }
-fn play(g: &mut GameState, seconds_per_drag: f32) {
+pub(crate) fn play(g: &mut GameState, seconds_per_drag: f32) {
     let mut rng = Rng::new(99);
     let mut wait = 0.0;
     for _ in 0..20_000 {
