@@ -1,8 +1,10 @@
 use super::*;
 use crate::{harvest::Area, state::Visit, town::Refusal as TownRefusal};
 
-/// Answer to "door" that leads into the monster story; any other the human one.
+/// Answers to "door" that lead into the monster story and the god's; any other
+/// leads into the human one.
 const DARK: u8 = 99;
+const SEAT: u8 = 98;
 /// Plays on until the step is reached, answering with `picks` (0-based) and
 /// winning every fight at once.
 fn play_to(g: &mut GameState, goal: &str, picks: &dyn Fn(&str) -> u8) {
@@ -17,8 +19,11 @@ fn play_to(g: &mut GameState, goal: &str, picks: &dyn Fn(&str) -> u8) {
             let unasked = q.options.iter().position(|o| !o.1).unwrap_or(0) as u8;
             let i = match g.story.step.as_str() {
                 "chat" => unasked,
-                "door" if !q.options[2].1 => 2,
-                "door" => (picks("door") == DARK) as u8,
+                "door" => match picks("door") {
+                    DARK => 1,
+                    SEAT => 2,
+                    _ => 0,
+                },
                 id => picks(id).min(last),
             };
             g.answer(i);
@@ -82,7 +87,7 @@ fn every_choice_leads_to_the_end() {
 }
 #[test]
 fn a_save_at_any_step_goes_on() {
-    for (door, chapter) in [(0, HUMAN), (DARK, BEAST)] {
+    for (door, chapter) in [(0, HUMAN), (DARK, BEAST), (SEAT, SHRINE)] {
         for (id, _) in chapter.steps {
             let mut g = GameState::new_story(3);
             // The test of strength only comes with the first answer.
@@ -103,7 +108,7 @@ fn a_save_at_any_step_goes_on() {
 }
 #[test]
 fn every_scene_is_told() {
-    for c in [HUMAN, BEAST] {
+    for c in CHAPTERS {
         let steps = c.steps.iter().filter(|s| s.1 == Step::Say).map(|s| s.0);
         for id in steps.filter(|s| *s != "warning") {
             assert!(!c.lines(id).is_empty(), "{id}");
@@ -118,6 +123,11 @@ fn every_scene_is_told() {
         }
         for f in Form::ALL.iter().filter(|_| c.prefix == BEAST.prefix) {
             for scene in ["sure", "met"] {
+                assert!(!c.lines(&format!("{scene}.{}", f.id())).is_empty());
+            }
+        }
+        for f in Form::AGENTS.iter().filter(|_| c.prefix == SHRINE.prefix) {
+            for scene in ["sure", "side", "goddess"] {
                 assert!(!c.lines(&format!("{scene}.{}", f.id())).is_empty());
             }
         }
@@ -264,18 +274,18 @@ fn story_fights_are_fair_for_beginners() {
 }
 
 #[test]
-fn the_middle_door_stays_closed() {
+fn the_seat_makes_a_god_without_a_body() {
     let mut g = GameState::new_story(1);
     assert!(g.story.ground() == Ground::Temple && g.story.sky() == Sky::Temple);
     play_to(&mut g, "door", &|_| 0);
+    // Someone who looked at the seat before it could be taken still may.
+    g.story.asked.push(2);
     g.answer(2);
-    while g.dialogue.is_some() {
-        g.next_line();
-    }
-    assert_eq!(g.story.step, "door");
-    assert!(g.question().unwrap().options[2].1);
-    play_to(&mut g, "voice", &|_| 0);
-    assert!(g.story.ground() == Ground::Forest && g.story.in_forest());
+    assert_eq!((g.story.side(), g.story.form()), (Side::God, None));
+    assert_eq!(g.story.ground(), Ground::Temple);
+    play_to(&mut g, "lantern", &|_| 0);
+    assert!(g.story.ground() == Ground::Shrine && g.story.in_forest());
+    assert_eq!(g.story.form(), Some(Form::Lamp));
 }
 #[test]
 fn old_saves_play_on_to_the_end() {
@@ -295,7 +305,7 @@ fn old_saves_play_on_to_the_end() {
             play_to(&mut g, DONE, &|_| 0);
         }
     }
-    assert!(n >= 10);
+    assert!(n >= 14);
 }
 #[test]
 fn a_step_that_is_gone_leads_back_into_the_chapter() {
@@ -397,5 +407,96 @@ fn monster_fights_are_fair_for_beginners() {
             won[0] >= 19 && won[1] >= 17 && won[2] >= 14,
             "{form}: {won:?}"
         );
+    }
+}
+
+fn god(seed: u64, goal: &str, picks: &dyn Fn(&str) -> u8) -> GameState {
+    let mut g = GameState::new_story(seed);
+    play_to(&mut g, goal, &|q| match q {
+        "door" => SEAT,
+        "sure" => 0,
+        _ => picks(q),
+    });
+    g
+}
+#[test]
+fn every_agent_reaches_the_end() {
+    let asked = ["stray", "stream", "wish", "night", "lamps"];
+    for n in 0..729u32 {
+        let pick = |id: &str| match asked.iter().position(|q| *q == id) {
+            Some(i) => (n / 3 / 3u32.pow(i as u32) % 3) as u8,
+            None if id == "agent" => (n % 3) as u8,
+            None => (n % 2) as u8,
+        };
+        let g = god(7, DONE, &pick);
+        assert!(!g.talking() && g.story.goal_key().is_none());
+        assert_eq!(g.story.form(), Some(Form::AGENTS[(n % 3) as usize]));
+        assert!(g.story.smithy_open() && g.story.town_open());
+        assert_eq!((&*g.story.base, g.skills.len()), ("微光", 8));
+        assert!(!g.story.baru_here() && !g.story.raining());
+        assert_eq!(g.story.lanterns(), 10);
+        let hill = |p: &crate::world::Place| p.name_key.contains(".hill.");
+        assert!(g.village.places.iter().all(hill));
+    }
+}
+#[test]
+fn the_agent_is_asked_first() {
+    let mut g = god(7, "sure", &|_| 1);
+    assert_eq!(g.story.agent(), Some(Form::Guru));
+    assert_eq!(g.story.form(), Some(Form::Lamp));
+    let there = |g: &GameState, id: &str| g.village.npcs.iter().any(|n| n.id == id);
+    assert!(there(&g, "guru") && there(&g, "noah") && there(&g, "mira"));
+    g.answer(1);
+    assert_eq!((g.story.step.as_str(), g.story.agent()), ("agent", None));
+    g.answer(2);
+    while g.dialogue.is_some() {
+        g.next_line();
+    }
+    g.answer(0);
+    assert_eq!(g.story.form(), Some(Form::Mira));
+    assert!(g.skills.iter().any(|s| s.id == "temperature_control"));
+    // Whoever lends the body does not stand beside it.
+    assert!(there(&g, "guru") && there(&g, "noah") && !there(&g, "mira"));
+}
+#[test]
+fn choices_change_the_story_of_the_god() {
+    let end = |n| god(7, DONE, &|q| if q == "build" { n % 2 } else { n });
+    let (a, b, c) = (end(0), end(1), end(2));
+    assert_eq!((a.story.scale, b.story.scale, c.story.scale), (-3, 3, 0));
+    assert!(a.town.wall && a.town.cart && a.town.first_crop);
+    assert_eq!(a.inventory.count("pumpkin"), 5);
+    assert!(b.town.newcomers == 2 && !b.town.wall && b.story.beast_brings_gifts());
+    assert!(b.town.residents() > a.town.residents());
+    assert_eq!(c.weapon_price(100), 80);
+    let foes = |n| god(7, "night_fight", &|_| n).battle.unwrap().enemies;
+    assert_eq!((foes(0).len(), foes(1).len(), foes(2).len()), (4, 4, 5));
+    assert!(foes(2).last().unwrap().hp < foes(0).last().unwrap().hp);
+}
+#[test]
+fn the_agents_differ_a_little() {
+    let load = |n| god(7, "stray", &|_| n).loadout();
+    let (noah, guru, mira) = (load(0), load(1), load(2));
+    assert!((noah.stats.max_hp - mira.stats.max_hp * 1.2).abs() < 0.01);
+    assert!(guru.bonuses.skill_damage_mult > noah.bonuses.skill_damage_mult);
+    let mut b = god(7, "night_fight", &|_| 2).battle.unwrap();
+    b.base_hp = 50.0;
+    b.enemies[0].hp = 0.0;
+    b.tick(0.01);
+    assert!((b.base_hp - 58.0).abs() < 0.1, "{}", b.base_hp);
+    b.tick(0.01);
+    assert!((b.base_hp - 58.0).abs() < 0.1);
+}
+#[test]
+fn fights_of_the_god_are_fair_for_beginners() {
+    for agent in 0..3 {
+        let mut won = [0; 2];
+        for seed in 0..20 {
+            for (i, step) in ["stray_fight", "night_fight"].iter().enumerate() {
+                let mut g = god(seed, step, &|q| if q == "agent" { agent } else { 0 });
+                crate::state::tests::play(&mut g, 3.0);
+                won[i] += (g.story.step != *step) as u32;
+            }
+        }
+        assert!(won[0] >= 19 && won[1] >= 14, "{agent}: {won:?}");
     }
 }

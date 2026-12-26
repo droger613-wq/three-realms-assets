@@ -98,13 +98,19 @@ mod tests {
         }
         keys.extend(g.shop.prices.keys().map(|i| format!("item.{i}")));
         let v = Village::miru();
-        for p in v.places.iter().chain(&Village::den().places) {
+        for p in v
+            .places
+            .iter()
+            .chain(&Village::den().places)
+            .chain(&Village::hill().places)
+        {
             keys.push(p.name_key.clone());
         }
         for n in &v.npcs {
             keys.push(n.name_key.clone());
             keys.extend(["before", "after"].map(|w| format!("dialogue.chat.{}.{w}", n.id)));
         }
+        keys.push("harvest.gift.wish".into());
         keys.extend([Area::ALL.map(|a| format!("area.{}", a.id()))].concat());
         keys.extend(Kind::ALL.map(|k| format!("town.kind.{}", k.id())));
         keys.extend(game_core::story::text_keys());

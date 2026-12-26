@@ -6,6 +6,7 @@ use crate::{
     den::{DEN, POOL},
     harvest_view::FIELD,
     input::Pointer,
+    shrine::HILL,
     story_view::{sky_color, FOREST},
     temple::{DOORS, TEMPLE},
     town_view::{TOWN, TOWN_DEPTH, TOWN_WIDTH},
@@ -89,6 +90,7 @@ pub fn origin(g: &GameState) -> Vec3 {
         Ground::Forest => FOREST,
         Ground::Village => Vec3::ZERO,
         Ground::Den => DEN,
+        Ground::Shrine => HILL,
     }
 }
 
@@ -338,8 +340,8 @@ fn setup_village(kit: &mut Kit, trees: &TreeParts, g: &GameState) {
     }
 }
 
-/// The hero, new whenever the shape changes: the choice of a monster, another
-/// game.
+/// The hero, new whenever the shape changes: the choice of a monster or an
+/// agent, another game.
 pub fn become_form(
     mut commands: Commands,
     game: Res<Game>,
@@ -359,12 +361,13 @@ pub fn become_form(
     }
     let look = cast::hero(form);
     place.scale = Vec3::splat(look.size);
-    commands.spawn((
-        Actor::new(&assets, look.model),
-        place,
-        Visibility::default(),
-        PlayerMarker,
-    ));
+    // A god without a body is only a light: see `shrine::float_spirit`.
+    let body = if form == Some(Form::Lamp) {
+        Visibility::Hidden
+    } else {
+        Visibility::Inherited
+    };
+    commands.spawn((Actor::new(&assets, look.model), place, body, PlayerMarker));
 }
 
 fn setup_lane(kit: &mut Kit, trees: &TreeParts) {
@@ -662,8 +665,14 @@ pub fn camera_rig(
     };
     let follow = |at: Vec3| {
         let distance = if aspect < 1.0 { 25.0 } else { 21.0 };
+        // Wide screens are low: words and answers cover their lower half.
+        let lift = if aspect > 1.0 && game.0.talking() {
+            0.42
+        } else {
+            0.0
+        };
         let back = Vec3::new(1.0, 1.15, 1.0).normalize();
-        look(at + Vec3::Y * 0.8, back, distance, Vec2::ZERO)
+        look(at + Vec3::Y * 0.8, back, distance, Vec2::new(0.0, lift))
     };
     let v = &game.0.village;
     let goal = if game.0.story.in_temple() {

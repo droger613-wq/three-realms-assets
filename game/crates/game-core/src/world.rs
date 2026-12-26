@@ -45,6 +45,8 @@ const BUILDING_RADIUS: f32 = 2.4;
 pub const WELL: (f32, f32, f32) = (-2.0, 1.0, 1.0);
 /// The big pot in the middle of the den.
 pub const DEN_POT: (f32, f32) = (2.6, 2.4);
+/// The spring on the hill, with stones around it.
+pub const SPRING: (f32, f32) = (-3.4, 3.6);
 /// How close the player stands to use a place or talk.
 pub const INTERACT_RANGE: f32 = 3.6;
 
@@ -206,6 +208,82 @@ impl Village {
             npcs: vec![],
         }
     }
+    /// The hill between the village and the woods: a shrine that has seen
+    /// better days, home in the god's story.
+    pub fn hill() -> Self {
+        Self {
+            player_x: -3.2,
+            player_z: -2.6,
+            bounds: 12.0,
+            places: vec![
+                place(
+                    "shrine",
+                    "building.hill.shrine",
+                    "models/buildings/old_shrine_torii.glb",
+                    -7.4,
+                    -7.4,
+                    "pray",
+                ),
+                place(
+                    "dungeon",
+                    "building.hill.cave",
+                    "models/buildings_art/bld_08_mine_entrance.glb",
+                    -11.0,
+                    -1.6,
+                    "dungeon",
+                ),
+                place(
+                    "guild",
+                    "building.hill.board",
+                    "models/scenes/scene_guild_hall_board.glb",
+                    3.4,
+                    -9.6,
+                    "quest_board",
+                ),
+                place(
+                    "shop",
+                    "building.hill.stall",
+                    "models/buildings/market_stall.glb",
+                    8.8,
+                    -6.0,
+                    "shop",
+                ),
+                place(
+                    "tavern",
+                    "building.hill.lodge",
+                    "models/buildings/cottage_house.glb",
+                    10.4,
+                    0.2,
+                    "rest",
+                ),
+                place(
+                    "smithy",
+                    "building.hill.forge",
+                    "models/scenes/scene_forge_furnace.glb",
+                    -9.6,
+                    4.8,
+                    "craft",
+                ),
+                place(
+                    "bamboo",
+                    "building.hill.bamboo",
+                    "models/scenes/scene_bamboo_grove.glb",
+                    -2.0,
+                    10.0,
+                    "walk",
+                ),
+                place(
+                    "farm",
+                    "building.hill.yard",
+                    "models/props/prop_signpost.glb",
+                    8.2,
+                    8.2,
+                    "farm",
+                ),
+            ],
+            npcs: vec![],
+        }
+    }
     /// The clearing where the story begins: nothing but woods around it.
     pub fn forest() -> Self {
         Self {
@@ -223,9 +301,11 @@ impl Village {
             self.player_x = (self.player_x + dx * s).clamp(-self.bounds, self.bounds);
             self.player_z = (self.player_z + dz * s).clamp(-self.bounds, self.bounds);
             let solid = self.places.iter().map(|p| (p.x, p.z, BUILDING_RADIUS));
-            let den = self.places.iter().any(|p| p.name_key.contains(".den."));
-            let round = if den {
+            let has = |part| self.places.iter().any(|p| p.name_key.contains(part));
+            let round = if has(".den.") {
                 (DEN_POT.0, DEN_POT.1, 0.9)
+            } else if has(".hill.") {
+                (SPRING.0, SPRING.1, 1.7)
             } else {
                 WELL
             };

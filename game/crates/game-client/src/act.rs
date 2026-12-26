@@ -358,6 +358,7 @@ fn run(g: &mut GameState, ui: &mut UiState, loc: &UiLocale, act: &Act) -> Option
             let (names, purpose) = match (g.naming(), g.story.side()) {
                 (Some(Named::Buddy), _) => ("m1.buddies", Naming::Buddy),
                 (_, Side::Beast) => ("m1.names", Naming::Base),
+                (_, Side::God) => ("g1.names", Naming::Base),
                 _ => ("ch1.names", Naming::Base),
             };
             let all: Vec<_> = loc.0.t(names).split(',').collect();

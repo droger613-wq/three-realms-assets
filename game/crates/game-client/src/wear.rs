@@ -181,7 +181,11 @@ mod tests {
             let bytes = std::fs::read(format!("{repo}{p}")).expect(p);
             String::from_utf8_lossy(&bytes).into_owned()
         };
-        let hands = Form::ALL.into_iter().filter(|f| f.has_hands()).map(Some);
+        let hands = Form::ALL
+            .into_iter()
+            .chain(Form::AGENTS)
+            .filter(|f| f.has_hands())
+            .map(Some);
         let heroes: Vec<_> = hands
             .chain([None])
             .map(|f| text(crate::cast::hero(f).model))

@@ -216,7 +216,7 @@ mod tests {
     #[test]
     fn saves_of_every_released_version_load_whole() {
         let all = released();
-        assert!(all.len() >= 13);
+        assert!(all.len() >= 17);
         for (file, text) in all {
             let data = SaveData::from_json(&text).unwrap();
             assert!(!data.mended, "{file}: give new fields #[serde(default)]");

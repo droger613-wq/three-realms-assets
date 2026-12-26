@@ -11,6 +11,7 @@ use bevy::prelude::*;
 use game_core::{
     harvest::Area,
     orb::OrbColor,
+    story::Side,
     town::{affords, Building, Cost, Kind, Refusal, Work, MAX_LEVEL, WALL},
 };
 
@@ -206,7 +207,11 @@ pub fn harvest_report(root: &mut ChildSpawnerCommands, v: &View) {
                 text(b, v.t("harvest.opened"), 17.0, ROOF_ORANGE);
             }
             if report.gift {
-                text(b, v.t("harvest.gift"), 17.0, LEAF);
+                let from = match v.g.story.side() {
+                    Side::God => "harvest.gift.wish",
+                    _ => "harvest.gift",
+                };
+                text(b, v.t(from), 17.0, LEAF);
             }
             if report.items.is_empty() {
                 text(b, v.t("harvest.empty"), 16.0, INK_SOFT);

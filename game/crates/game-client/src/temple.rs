@@ -1,4 +1,4 @@
-//! The hall between two lives: two doors, an empty throne and the great scale.
+//! The hall between two lives: two doors, an old throne and the great scale.
 use crate::scene::Kit;
 use bevy::prelude::*;
 use std::f32::consts::FRAC_PI_4;

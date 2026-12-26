@@ -117,12 +117,22 @@ const ICONS: &[&str] = &[
     "face_hunter",
     "face_envoy",
     "flag_pot",
+    "bamboo",
+    "flat_stone",
+    "water_grass",
+    "face_me_lamp",
+    "face_koyuki",
+    "face_noah",
+    "face_guru",
+    "face_mira",
+    "flag_lamp",
 ];
 /// Emblems for the flag of the settlement, in the order of the choice.
 pub fn emblems(g: &GameState) -> [&'static str; 3] {
     let first = match g.story.side() {
         Side::Human => "flag_water",
         Side::Beast => "flag_pot",
+        Side::God => "flag_lamp",
     };
     [first, "flag_paw", "flag_scale"]
 }

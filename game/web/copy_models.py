@@ -33,6 +33,9 @@ def clip_names():
     return names
 
 
+# What some heroes hold in the right hand; the game puts their weapon there.
+IN_HAND = {"c01_08_paladin": "RHandProp", "char_08_guru_goblin_elder": "Guru_Staff", "char_16_mira_elf_chef": "Mira_Spatula"}
+
 FORMATS = {5121: "B", 5123: "H", 5125: "I", 5126: "f"}
 WIDTHS = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4}
 
@@ -49,7 +52,7 @@ def read(doc, blob, index):
     return array.array(kind, blob[start:start + size])
 
 
-def merge(doc, blob):
+def merge(doc, blob, empty=None):
     """Join the dozen skinned parts of a character into two or three.
 
     Every part is a separate draw call on the phone. Parts with a plain colour
@@ -57,7 +60,12 @@ def merge(doc, blob):
     """
     nodes = [n for n in doc["nodes"] if "mesh" in n and "skin" in n]
     joints = {tuple(s["joints"]) for s in doc.get("skins", [])}
-    parts = [p for n in nodes for p in doc["meshes"][n["mesh"]]["primitives"]]
+    # The first node carries the joined parts, so it must not be the prop.
+    nodes.sort(key=lambda n: n.get("name") == empty)
+    if empty and nodes[-1].get("name") != empty:
+        raise ValueError(f"no {empty}")
+    shown_nodes = [n for n in nodes if n.get("name") != empty] if empty else nodes
+    parts = [p for n in shown_nodes for p in doc["meshes"][n["mesh"]]["primitives"]]
     names = {"POSITION", "NORMAL", "TEXCOORD_0", "JOINTS_0", "WEIGHTS_0"}
     if len(parts) < 4 or len(joints) != 1 or any(
             set(p["attributes"]) != names or "targets" in p or p.get("mode", 4) != 4 for p in parts):
@@ -136,14 +144,14 @@ def merge(doc, blob):
     return bytes(blob)
 
 
-def slim(data, keep):
+def slim(data, keep, empty=None):
     json_len = struct.unpack("<I", data[12:16])[0]
     doc = json.loads(data[20:20 + json_len])
     blob = data[20 + json_len + 8:]
     if len(doc.get("animations", [])) < 2:
         return data
     doc["animations"] = [a for a in doc["animations"] if a["name"] in keep]
-    blob = merge(doc, blob)
+    blob = merge(doc, blob, empty)
     # Accessors still referenced, then the buffer views they need.
     used = set()
     for a in doc["animations"]:
@@ -202,7 +210,7 @@ def main():
     keep, before, after = clip_names(), 0, 0
     for path in wanted_models():
         data = (source / path).read_bytes()  # fails the build if a model is missing
-        small = slim(data, keep)
+        small = slim(data, keep, IN_HAND.get(pathlib.Path(path).stem))
         (target / path).parent.mkdir(parents=True, exist_ok=True)
         (target / path).write_bytes(small)
         before, after = before + len(data), after + len(small)

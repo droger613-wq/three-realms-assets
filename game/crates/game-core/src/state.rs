@@ -463,8 +463,10 @@ impl GameState {
         stats.attack *= self.armory.attack_mult();
         self.armory.armor.protect(&mut stats);
         let form = self.story.form();
+        let mut bonuses = crate::skill_tree::branch_bonus(&self.unlocked_nodes);
         if let Some(form) = form {
             form.shape(&mut stats);
+            form.teach(&mut bonuses);
         }
         Loadout {
             form,
@@ -474,7 +476,7 @@ impl GameState {
             weapon_level: self.skill_level("body_art") + art.map_or(0, |a| self.skill_level(a)),
             stats,
             rested: self.rested,
-            bonuses: crate::skill_tree::branch_bonus(&self.unlocked_nodes),
+            bonuses,
         }
     }
     pub fn tick_battle(&mut self, dt: f32) {

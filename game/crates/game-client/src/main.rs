@@ -16,6 +16,7 @@ mod modes;
 mod naming;
 mod save;
 mod scene;
+mod shrine;
 mod smithy;
 mod sound;
 mod story_view;
@@ -26,7 +27,7 @@ mod ui;
 mod wear;
 
 use bevy::{input::InputSystems, prelude::*};
-use game_core::state::GameState;
+use game_core::{form::Form, state::GameState};
 
 #[derive(Resource)]
 pub struct Game(pub GameState);
@@ -45,16 +46,16 @@ impl UiLocale {
         } else {
             &g.story.base
         };
-        let form = g.story.form().map_or("", |f| {
-            self.0
-                .t(["m1.pool.a", "m1.pool.b", "m1.pool.c", "m1.pool.d"][f as usize])
-        });
+        let name_of = |f: Option<Form>| f.map_or("", |f| self.0.t(f.name_key()));
+        let form = name_of(g.story.form());
+        let agent = name_of(g.story.agent());
         self.0
             .t(key)
             .replace("{name}", name)
             .replace("{base}", base)
             .replace("{buddy}", &g.story.buddy)
             .replace("{form}", form)
+            .replace("{agent}", agent)
     }
 }
 
@@ -100,6 +101,7 @@ fn main() {
                 story_view::setup,
                 temple::setup,
                 den::setup,
+                shrine::setup,
                 ui::setup_ui,
                 sound::setup,
                 ui::spawn_labels,
@@ -168,6 +170,11 @@ fn main() {
                     story_view::sync_flag,
                     story_view::sync_wall,
                     story_view::sync_sky,
+                    (
+                        shrine::light_lanterns,
+                        shrine::let_it_rain,
+                        shrine::float_spirit,
+                    ),
                 )
                     .chain(),
                 (
