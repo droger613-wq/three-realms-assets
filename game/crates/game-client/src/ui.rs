@@ -148,6 +148,9 @@ impl View<'_> {
     pub fn t(&self, key: &str) -> String {
         self.loc.with_name(key, self.g)
     }
+    pub fn hero_face(&self) -> &'static str {
+        crate::cast::hero_face(self.g.story.form())
+    }
     pub fn skill(&self, id: &str) -> String {
         self.t(&format!("skill.{id}"))
     }
@@ -301,9 +304,15 @@ pub fn build_ui(
 
 /// Name tags live outside the rebuilt root because they track the camera.
 pub fn spawn_labels(mut commands: Commands, locale: Res<UiLocale>) {
-    for p in &game_core::world::Village::miru().places {
-        let at = Vec3::new(p.x, 3.9, p.z);
-        crate::story_view::label(&mut commands, locale.0.t(&p.name_key), at, ROOF_BLUE);
+    use game_core::world::Village;
+    for (base, home) in [
+        (Vec3::ZERO, Village::miru()),
+        (crate::den::DEN, Village::den()),
+    ] {
+        for p in &home.places {
+            let at = base + Vec3::new(p.x, 3.9, p.z);
+            crate::story_view::label(&mut commands, locale.0.t(&p.name_key), at, ROOF_BLUE);
+        }
     }
 }
 

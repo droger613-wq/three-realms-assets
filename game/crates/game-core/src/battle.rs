@@ -3,6 +3,7 @@
 //! orbs fills one rune channel per element, and a full channel casts that
 //! element's equipped skill. ReleaseMode picks cast-now or store-for-later.
 use crate::{
+    form::{Form, SECOND_WIND},
     level::Stats,
     orb::{Board, OrbColor},
     rng::Rng,
@@ -60,6 +61,8 @@ pub struct Loadout {
     pub weapon_level: u8,
     pub stats: Stats,
     pub bonuses: BranchBonus,
+    /// Of the hero in the monster story.
+    pub form: Option<Form>,
 }
 
 /// Size of an encounter, independent of who fights it.
@@ -92,6 +95,16 @@ impl EncounterDef {
         leader_hp: None,
         source_level: 1,
         reward_exp: 20,
+        boss: false,
+        colors: 4,
+    };
+    /// A friendly test of strength with a hunter.
+    pub const DUEL: Self = Self {
+        count: 1,
+        hp: 120.0,
+        leader_hp: None,
+        source_level: 2,
+        reward_exp: 30,
         boss: false,
         colors: 4,
     };
@@ -153,6 +166,9 @@ pub struct Battle {
     pub martial_exp: u32,
     #[serde(default)]
     pub bonuses: BranchBonus,
+    /// A skeleton that falls stands up once more.
+    #[serde(default)]
+    pub second_wind: bool,
     pub finished: bool,
     pub won: bool,
     pub reward_exp: u32,
@@ -196,7 +212,8 @@ impl Battle {
             skills: player.skills.clone(),
             // Level 1 has attack 10 and defense 5: both multipliers start at 1.
             attack_mult: player.stats.attack / 10.0,
-            base_damage_mult: 100.0 / (95.0 + player.stats.defense),
+            base_damage_mult: 100.0 / (95.0 + player.stats.defense)
+                * player.form.map_or(1.0, Form::softness),
             basic_mult: 1.0 + 0.08 * player.weapon_level.saturating_sub(1) as f32,
             buff_left: 0.0,
             buff_mult: 1.0,
@@ -207,6 +224,7 @@ impl Battle {
             skill_exp: [0; OrbColor::COUNT],
             martial_exp: 0,
             bonuses: player.bonuses,
+            second_wind: player.form == Some(Form::Skeleton),
             finished: false,
             won: false,
             reward_exp: def.reward_exp,
@@ -379,6 +397,8 @@ impl Battle {
         if self.front_enemy().is_none() {
             self.finished = true;
             self.won = true;
+        } else if self.base_hp <= 0.0 && std::mem::take(&mut self.second_wind) {
+            self.base_hp = self.base_max_hp * SECOND_WIND;
         } else if self.base_hp <= 0.0 {
             self.base_hp = 0.0;
             self.finished = true;

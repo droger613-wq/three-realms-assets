@@ -3,6 +3,7 @@ use crate::{
     act::{visit, Press},
     actors::{Actor, Clip},
     cast,
+    den::{DEN, POOL},
     harvest_view::FIELD,
     input::Pointer,
     story_view::{sky_color, FOREST},
@@ -13,8 +14,10 @@ use crate::{
 };
 use bevy::{light::CascadeShadowConfigBuilder, prelude::*};
 use game_core::{
+    form::Form,
     gather::NodeKind,
     state::GameState,
+    story::Ground,
     world::{Place, INTERACT_RANGE, WELL},
 };
 
@@ -80,12 +83,12 @@ pub fn in_village(g: &GameState) -> bool {
 
 /// Where the coordinates of `GameState::village` start in the world.
 pub fn origin(g: &GameState) -> Vec3 {
-    if g.story.in_temple() {
-        TEMPLE
-    } else if g.story.in_forest() {
-        FOREST
-    } else {
-        Vec3::ZERO
+    match g.story.ground() {
+        Ground::Temple => TEMPLE,
+        Ground::Pool => POOL,
+        Ground::Forest => FOREST,
+        Ground::Village => Vec3::ZERO,
+        Ground::Den => DEN,
     }
 }
 
@@ -333,9 +336,32 @@ fn setup_village(kit: &mut Kit, trees: &TreeParts, g: &GameState) {
         let size = 1.0 + (i * 13 % 7) as f32 * 0.11;
         trees.spawn(kit, Vec3::new(a.cos() * r, 0.0, a.sin() * r), size, i);
     }
-    kit.commands.spawn((
-        Actor::new(kit.assets, crate::cast::HERO),
-        Transform::from_scale(Vec3::splat(0.75)),
+}
+
+/// The hero, new whenever the shape changes: the choice of a monster, another
+/// game.
+pub fn become_form(
+    mut commands: Commands,
+    game: Res<Game>,
+    assets: Res<AssetServer>,
+    old: Query<(Entity, &Transform), With<PlayerMarker>>,
+    mut shown: Local<Option<Option<Form>>>,
+) {
+    let form = game.0.story.form();
+    if *shown == Some(form) {
+        return;
+    }
+    *shown = Some(form);
+    let mut place = Transform::default();
+    for (e, at) in &old {
+        place = *at;
+        commands.entity(e).despawn();
+    }
+    let look = cast::hero(form);
+    place.scale = Vec3::splat(look.size);
+    commands.spawn((
+        Actor::new(&assets, look.model),
+        place,
         Visibility::default(),
         PlayerMarker,
     ));
@@ -645,7 +671,12 @@ pub fn camera_rig(
         let distance = (13.5 / (2.0 * half * aspect)).max(17.0);
         let lift = if aspect < 1.0 { 0.32 } else { 0.40 };
         let back = Vec3::new(1.0, 0.8, 1.0).normalize();
-        look(TEMPLE + DOORS, back, distance, Vec2::new(0.0, lift))
+        look(
+            origin(&game.0) + DOORS,
+            back,
+            distance,
+            Vec2::new(0.0, lift),
+        )
     } else if stage == Stage::Village {
         follow(origin(&game.0) + Vec3::new(v.player_x, 0.0, v.player_z))
     } else if let (Stage::Harvest, Some(run)) = (stage, &game.0.harvest) {

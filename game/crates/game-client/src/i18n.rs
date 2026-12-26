@@ -67,6 +67,7 @@ mod tests {
             "shape.",
             "smithy.",
             "ch1.",
+            "m1.",
         ];
         let mut keys: Vec<String> = source
             .split('"')
@@ -97,7 +98,9 @@ mod tests {
         }
         keys.extend(g.shop.prices.keys().map(|i| format!("item.{i}")));
         let v = Village::miru();
-        keys.extend(v.places.iter().map(|p| p.name_key.clone()));
+        for p in v.places.iter().chain(&Village::den().places) {
+            keys.push(p.name_key.clone());
+        }
         for n in &v.npcs {
             keys.push(n.name_key.clone());
             keys.extend(["before", "after"].map(|w| format!("dialogue.chat.{}.{w}", n.id)));

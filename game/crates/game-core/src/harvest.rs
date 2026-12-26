@@ -663,7 +663,7 @@ impl Harvest {
     }
     /// Everything on the list is in the bag, nothing of it is left lying around.
     pub fn errand_done(&self) -> bool {
-        let lying = |d: &Drop| crate::story::ERRAND.contains(&d.item.as_str());
+        let lying = |d: &Drop| crate::story::for_errand(&d.item);
         self.errand.is_empty() && !self.drops.iter().any(lying)
     }
     fn collect(&mut self, dt: f32) {

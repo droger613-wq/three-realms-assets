@@ -12,6 +12,7 @@ use crate::{
 use bevy::prelude::*;
 use game_core::{
     state::GameState,
+    story::Side,
     town::{Kind, PLOTS},
 };
 
@@ -263,7 +264,7 @@ pub fn staff(
         let Some(b) = b.as_ref().filter(|_| !there[plot]) else {
             continue;
         };
-        let Some(file) = cast::worker(b.kind) else {
+        let Some(file) = cast::worker(b.kind, g.story.side() == Side::Beast) else {
             continue;
         };
         commands.spawn((
@@ -325,13 +326,24 @@ pub fn stroll(
     }
     if count < wanted {
         let index = count;
-        let mut actor = Actor::new(&assets, cast::RESIDENTS[index]);
+        let folk = match g.story.side() {
+            Side::Human => cast::RESIDENTS,
+            Side::Beast => cast::NEST_RESIDENTS,
+        };
+        // The small monsters have models of their own size.
+        let size = match folk[index] {
+            m if m.contains("_lp.") => 1.0,
+            m if m.contains("mushroom") => 0.3,
+            m if m.contains("slime") => 0.8,
+            _ => 0.62,
+        };
+        let mut actor = Actor::new(&assets, folk[index]);
         actor.base = Clip::Walk;
         actor.pace = 0.55;
         let from = (index as i32 % 2, index as i32 % 5);
         commands.spawn((
             actor,
-            Transform::from_translation(spot(from)).with_scale(Vec3::splat(0.62)),
+            Transform::from_translation(spot(from)).with_scale(Vec3::splat(size)),
             Visibility::default(),
             Resident {
                 index,

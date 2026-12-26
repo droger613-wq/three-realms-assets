@@ -3,7 +3,9 @@
 //! the game's own models (`tools/icons`) and a rounded font.
 use crate::act::{Act, Solid, Tap};
 use bevy::{platform::collections::HashMap, prelude::*, text::LineBreak};
-use game_core::{armor::Slot, metal::Metal, orb::OrbColor, weapon::WeaponKind};
+use game_core::{
+    armor::Slot, metal::Metal, orb::OrbColor, state::GameState, story::Side, weapon::WeaponKind,
+};
 
 pub const PLASTER: Color = Color::srgb(0.965, 0.918, 0.827);
 pub const PLASTER_DARK: Color = Color::srgb(0.902, 0.827, 0.698);
@@ -102,9 +104,28 @@ const ICONS: &[&str] = &[
     "sand",
     "stone",
     "charcoal",
+    "mushroom",
+    "fireberry",
+    "bitter_root",
+    "face_me_slime",
+    "face_me_goblin",
+    "face_me_skeleton",
+    "face_me_dragon",
+    "face_gob",
+    "face_buddy",
+    "face_shaman",
+    "face_hunter",
+    "face_envoy",
+    "flag_pot",
 ];
 /// Emblems for the flag of the settlement, in the order of the choice.
-pub const EMBLEMS: [&str; 3] = ["flag_water", "flag_paw", "flag_scale"];
+pub fn emblems(g: &GameState) -> [&'static str; 3] {
+    let first = match g.story.side() {
+        Side::Human => "flag_water",
+        Side::Beast => "flag_pot",
+    };
+    [first, "flag_paw", "flag_scale"]
+}
 
 /// Can the interface font draw this character?
 pub fn can_show(c: char) -> bool {

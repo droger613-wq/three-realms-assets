@@ -5,6 +5,7 @@ mod actors;
 mod board;
 mod burst;
 mod cast;
+mod den;
 mod harvest_view;
 mod hud;
 mod i18n;
@@ -44,10 +45,16 @@ impl UiLocale {
         } else {
             &g.story.base
         };
+        let form = g.story.form().map_or("", |f| {
+            self.0
+                .t(["m1.pool.a", "m1.pool.b", "m1.pool.c", "m1.pool.d"][f as usize])
+        });
         self.0
             .t(key)
             .replace("{name}", name)
             .replace("{base}", base)
+            .replace("{buddy}", &g.story.buddy)
+            .replace("{form}", form)
     }
 }
 
@@ -92,6 +99,7 @@ fn main() {
                 town_view::setup,
                 story_view::setup,
                 temple::setup,
+                den::setup,
                 ui::setup_ui,
                 sound::setup,
                 ui::spawn_labels,
@@ -131,6 +139,7 @@ fn main() {
                     scene::camera_rig,
                     scene::dress_lane,
                     scene::sync_player,
+                    scene::become_form,
                     scene::sync_nodes,
                     scene::place_labels,
                     lane::stage_hero,

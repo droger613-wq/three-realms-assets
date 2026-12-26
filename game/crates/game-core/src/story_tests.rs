@@ -1,6 +1,8 @@
 use super::*;
 use crate::{harvest::Area, state::Visit, town::Refusal as TownRefusal};
 
+/// Answer to "door" that leads into the monster story; any other the human one.
+const DARK: u8 = 99;
 /// Plays on until the step is reached, answering with `picks` (0-based) and
 /// winning every fight at once.
 fn play_to(g: &mut GameState, goal: &str, picks: &dyn Fn(&str) -> u8) {
@@ -15,12 +17,13 @@ fn play_to(g: &mut GameState, goal: &str, picks: &dyn Fn(&str) -> u8) {
             let unasked = q.options.iter().position(|o| !o.1).unwrap_or(0) as u8;
             let i = match g.story.step.as_str() {
                 "chat" => unasked,
-                "door" => [1, 2, 0][q.options.iter().filter(|o| o.1).count()],
+                "door" if !q.options[2].1 => 2,
+                "door" => (picks("door") == DARK) as u8,
                 id => picks(id).min(last),
             };
             g.answer(i);
-        } else if g.naming_base() {
-            g.name_base("微光");
+        } else if g.naming().is_some() {
+            g.give_name("微光");
         } else if let Some(b) = &mut g.battle {
             b.enemies.iter_mut().for_each(|e| e.hp = 0.0);
             g.tick_battle(0.1);
@@ -38,7 +41,7 @@ fn reach_goal(g: &mut GameState) {
             g.tick_village(0.01);
         }
         Some(Step::Goal(Goal::Errand)) => {
-            for i in ERRAND {
+            for i in g.story.errand() {
                 g.inventory.add(i, ERRAND_NEED);
             }
             assert!(g.start_harvest(Area::Meadow));
@@ -79,30 +82,48 @@ fn every_choice_leads_to_the_end() {
 }
 #[test]
 fn a_save_at_any_step_goes_on() {
-    for (id, _) in STEPS {
-        let mut g = GameState::new_story(3);
-        play_to(&mut g, id, &|_| 1);
-        g.battle = None; // fights are not saved
-        let mut back = GameState::from_json(&g.to_json()).unwrap();
-        back.resume_story();
-        play_to(&mut back, DONE, &|_| 0);
+    for (door, chapter) in [(0, HUMAN), (DARK, BEAST)] {
+        for (id, _) in chapter.steps {
+            let mut g = GameState::new_story(3);
+            // The test of strength only comes with the first answer.
+            let other = (*id != "duel") as u8;
+            let pick = |q: &str| match q {
+                "door" => door,
+                "sure" => 0,
+                _ => other,
+            };
+            play_to(&mut g, id, &pick);
+            g.battle = None; // fights are not saved
+            let mut back = GameState::from_json(&g.to_json()).unwrap();
+            back.resume_story();
+            assert_eq!(back.story.step, *id);
+            play_to(&mut back, DONE, &|q| if q == "door" { door } else { 0 });
+        }
     }
 }
 #[test]
 fn every_scene_is_told() {
-    let steps = STEPS.iter().filter(|s| s.1 == Step::Say).map(|s| s.0);
-    for id in steps.filter(|s| *s != "warning") {
-        assert!(!lines(id).is_empty(), "{id}");
-    }
-    for (q, n) in QUESTIONS {
-        assert!(position(q).is_some());
-        let answers = if q == "chat" { n - 1 } else { n };
-        for i in 0..answers as usize {
-            assert!(!lines(&format!("{q}.{}", LETTERS[i])).is_empty(), "{q} {i}");
+    for c in [HUMAN, BEAST] {
+        let steps = c.steps.iter().filter(|s| s.1 == Step::Say).map(|s| s.0);
+        for id in steps.filter(|s| *s != "warning") {
+            assert!(!c.lines(id).is_empty(), "{id}");
         }
-    }
-    for (scene, _) in LESSONS {
-        assert!(position(scene).is_some());
+        for (q, n) in c.questions {
+            assert!(c.position(q).is_some());
+            let answers = if ["chat", "sure"].contains(q) { 0 } else { *n };
+            for i in 0..answers as usize {
+                let reply = c.lines(&format!("{q}.{}", LETTERS[i]));
+                assert!(!reply.is_empty(), "{q} {i}");
+            }
+        }
+        for f in Form::ALL.iter().filter(|_| c.prefix == BEAST.prefix) {
+            for scene in ["sure", "met"] {
+                assert!(!c.lines(&format!("{scene}.{}", f.id())).is_empty());
+            }
+        }
+        for (scene, _) in c.lessons {
+            assert!(c.position(scene).is_some());
+        }
     }
 }
 #[test]
@@ -213,7 +234,7 @@ fn the_filter_materials_turn_up_on_any_run() {
         g.sell_haul();
     }
     assert_eq!(g.story.step, "well");
-    assert!(ERRAND.iter().all(|i| g.inventory.count(i) == ERRAND_NEED));
+    assert!(FILTER.iter().all(|i| g.inventory.count(i) == ERRAND_NEED));
 }
 #[test]
 fn the_wall_can_be_built_later() {
@@ -243,20 +264,18 @@ fn story_fights_are_fair_for_beginners() {
 }
 
 #[test]
-fn only_the_door_of_light_opens() {
+fn the_middle_door_stays_closed() {
     let mut g = GameState::new_story(1);
-    assert!(g.story.in_temple() && g.story.sky() == Sky::Temple);
+    assert!(g.story.ground() == Ground::Temple && g.story.sky() == Sky::Temple);
     play_to(&mut g, "door", &|_| 0);
-    for closed in [1, 2] {
-        g.answer(closed);
-        while g.dialogue.is_some() {
-            g.next_line();
-        }
-        assert_eq!(g.story.step, "door");
-        assert!(g.question().unwrap().options[closed as usize].1);
+    g.answer(2);
+    while g.dialogue.is_some() {
+        g.next_line();
     }
+    assert_eq!(g.story.step, "door");
+    assert!(g.question().unwrap().options[2].1);
     play_to(&mut g, "voice", &|_| 0);
-    assert!(!g.story.in_temple() && g.story.in_forest());
+    assert!(g.story.ground() == Ground::Forest && g.story.in_forest());
 }
 #[test]
 fn old_saves_play_on_to_the_end() {
@@ -296,4 +315,87 @@ fn a_step_that_is_gone_leads_back_into_the_chapter() {
     g.dialogue.as_mut().unwrap().lines[0].text_key = "ch1.water.gone".into();
     g.resume_story();
     assert_eq!((g.story.step.as_str(), g.story.scale), ("evening", scale));
+}
+
+fn beast(seed: u64, goal: &str, picks: &dyn Fn(&str) -> u8) -> GameState {
+    let mut g = GameState::new_story(seed);
+    play_to(&mut g, goal, &|q| match q {
+        "door" => DARK,
+        "sure" => 0,
+        _ => picks(q),
+    });
+    g
+}
+#[test]
+fn every_monster_reaches_the_end() {
+    let asked = ["stray", "soup", "hunters", "night", "chief"];
+    for n in 0..972u32 {
+        let pick = |id: &str| match asked.iter().position(|q| *q == id) {
+            Some(i) => (n / 4 / 3u32.pow(i as u32) % 3) as u8,
+            None if id == "pool" => (n % 4) as u8,
+            None => (n % 2) as u8,
+        };
+        let g = beast(7, DONE, &pick);
+        assert!(!g.talking() && g.story.goal_key().is_none());
+        assert_eq!(g.story.side(), Side::Beast);
+        assert_eq!(g.story.form(), Some(Form::ALL[(n % 4) as usize]));
+        assert!(g.story.smithy_open() && g.story.town_open());
+        assert_eq!((&*g.story.base, &*g.story.buddy), ("微光", "微光"));
+        assert_eq!(g.skills.len(), 8);
+        // Nothing of the human story slips in.
+        assert!(!g.story.baru_here() && !g.story.beast_brings_gifts());
+        assert!(g
+            .village
+            .places
+            .iter()
+            .all(|p| p.name_key.contains(".den.")));
+    }
+}
+#[test]
+fn a_second_look_into_the_pool() {
+    let mut g = beast(7, "sure", &|_| 2);
+    assert_eq!(g.story.form(), Some(Form::Skeleton));
+    assert_eq!(g.story.ground(), Ground::Pool);
+    g.answer(1);
+    assert_eq!((g.story.step.as_str(), g.story.form()), ("pool", None));
+    g.answer(3);
+    while g.dialogue.is_some() {
+        g.next_line();
+    }
+    g.answer(0);
+    assert_eq!(g.story.form(), Some(Form::Dragon));
+    assert!(g.skills.iter().any(|s| s.id == "temperature_control"));
+    play_to(&mut g, "berry", &|_| 0);
+    assert_eq!(g.story.ground(), Ground::Den);
+}
+#[test]
+fn choices_change_the_monster_story() {
+    let end = |n| beast(7, DONE, &|q| if q == "build" { n % 2 } else { n });
+    let (a, b, c) = (end(0), end(1), end(2));
+    assert_eq!((a.story.scale, b.story.scale, c.story.scale), (-3, 3, 0));
+    assert!(a.town.cart && a.town.workers() == 1 && !a.town.wall);
+    assert!(b.town.newcomers == 2 && b.town.wall);
+    assert_eq!(c.weapon_price(100), 80);
+    let foes = |n| beast(7, "night_fight", &|_| n).battle.unwrap().enemies;
+    assert_eq!((foes(0).len(), foes(1).len(), foes(2).len()), (4, 4, 5));
+    assert!(foes(2).last().unwrap().hp < foes(0).last().unwrap().hp);
+    // Only those who want it are tested by the hunter.
+    assert!(beast(7, "duel", &|_| 0).battle.is_some());
+}
+#[test]
+fn monster_fights_are_fair_for_beginners() {
+    for form in 0..4 {
+        let mut won = [0; 3];
+        for seed in 0..20 {
+            for (i, step) in ["stray_fight", "duel", "night_fight"].iter().enumerate() {
+                let mut g = beast(seed, step, &|q| if q == "pool" { form } else { 0 });
+                crate::state::tests::play(&mut g, 3.0);
+                won[i] += (g.story.step != *step) as u32;
+            }
+        }
+        assert!(
+            won[0] >= 19 && won[1] >= 17 && won[2] >= 14,
+            "{form}: {won:?}"
+        );
+    }
 }

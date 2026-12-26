@@ -11,7 +11,6 @@ use bevy::prelude::*;
 use game_core::{
     harvest::Area,
     orb::OrbColor,
-    story::ERRAND,
     town::{affords, Building, Cost, Kind, Refusal, Work, MAX_LEVEL, WALL},
 };
 
@@ -88,7 +87,7 @@ pub fn harvest(root: &mut ChildSpawnerCommands, v: &View) {
                 ..row(8.0)
             }))
             .with_children(|p| {
-                icon(p, v.art, "face_hero", 50.0);
+                icon(p, v.art, v.hero_face(), 50.0);
                 p.spawn(column(5.0)).with_children(|c| {
                     let hp = [(Meter::RunHp, BERRY), (Meter::RunShield, SHIELD)];
                     meter(c, px(130), 15.0, &hp);
@@ -102,7 +101,12 @@ pub fn harvest(root: &mut ChildSpawnerCommands, v: &View) {
                 for item in ["herb", "wood", "ore", "meat"] {
                     live_chip(r, v, item, LiveText::Loot(item));
                 }
-                for item in ERRAND.into_iter().filter(|_| v.g.story.on_errand()) {
+                for item in
+                    v.g.story
+                        .errand()
+                        .into_iter()
+                        .filter(|_| v.g.story.on_errand())
+                {
                     live_chip(r, v, item, LiveText::Loot(item));
                 }
             });

@@ -571,7 +571,7 @@ pub fn title(root: &mut ChildSpawnerCommands, v: &View) {
                     name.clone()
                 };
                 p.spawn(row(10.0)).with_children(|r| {
-                    icon(r, v.art, "face_hero", 64.0);
+                    icon(r, v.art, v.hero_face(), 64.0);
                     text(r, format!("{name}　Lv {level}"), 19.0, INK);
                 });
                 button(p, &v.t("title.continue"), Act::Continue, ROOF_ORANGE);
@@ -600,7 +600,16 @@ pub fn outcome(root: &mut ChildSpawnerCommands, v: &View) {
     sheet(root, v, &v.t(key), false, |p| {
         body(p, |b| {
             b.spawn(row(12.0)).with_children(|r| {
-                icon(r, v.art, if won { "face_hero" } else { "face_lika" }, 96.0);
+                icon(
+                    r,
+                    v.art,
+                    if won || !v.g.story.beside("lika") {
+                        v.hero_face()
+                    } else {
+                        "face_lika"
+                    },
+                    96.0,
+                );
                 r.spawn(Node {
                     flex_grow: 1.0,
                     flex_basis: px(0),

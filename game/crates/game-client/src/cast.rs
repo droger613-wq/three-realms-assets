@@ -1,7 +1,7 @@
 //! Who plays whom: every choice of character and monster model that depends on
 //! the situation. `game/CHARACTERS.md` lists the models still waiting for a part.
 use crate::actors::Clip;
-use game_core::{armory::Make, harvest::Area, town::Kind, weapon::WeaponKind};
+use game_core::{armory::Make, form::Form, harvest::Area, town::Kind, weapon::WeaponKind};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Look {
@@ -24,6 +24,27 @@ const fn look(model: &'static str, size: f32, tall: f32, walk: Option<Clip>) -> 
     }
 }
 pub const HERO: &str = "models/characters_art/char_25_blonde_coat_hero.glb";
+/// The hero, human or one of the four monsters.
+pub fn hero(form: Option<Form>) -> Look {
+    let (model, size) = match form {
+        None => (HERO, 0.75),
+        Some(Form::Slime) => ("models/catalog_d01/d01_02_slime_blue.glb", 1.3),
+        Some(Form::Goblin) => ("models/characters_art/char_21_goblin_adventurer.glb", 0.86),
+        Some(Form::Skeleton) => ("models/monsters/skeleton_minion.glb", 0.75),
+        Some(Form::Dragon) => ("models/characters_art/char_22_baby_dragon.glb", 1.35),
+    };
+    look(model, size, 2.0, Some(Clip::Walk))
+}
+/// Portrait of the hero.
+pub fn hero_face(form: Option<Form>) -> &'static str {
+    match form {
+        None => "face_hero",
+        Some(Form::Slime) => "face_me_slime",
+        Some(Form::Goblin) => "face_me_goblin",
+        Some(Form::Skeleton) => "face_me_skeleton",
+        Some(Form::Dragon) => "face_me_dragon",
+    }
+}
 const MARCH: Option<Clip> = Some(Clip::March);
 const WADDLE: Option<Clip> = Some(Clip::Waddle);
 
@@ -41,7 +62,7 @@ const KING_SLIME: Look = look(
     1.3,
     WADDLE,
 );
-const MUSHROOM: Look = look("models/monsters/mushroom.glb", 0.42, 3.5, WADDLE);
+pub const MUSHROOM: Look = look("models/monsters/mushroom.glb", 0.42, 3.5, WADDLE);
 const MUSHROOM_KING: Look = look("models/monsters/mushroom_king.glb", 0.72, 3.8, WADDLE);
 const BEAST: Look = look(
     "models/monsters/boss_black_crystal_beast.glb",
@@ -178,8 +199,16 @@ pub fn building(kind: Kind, level: u8) -> (&'static str, f32) {
     }
 }
 
-/// Who works at a settlement building.
-pub fn worker(kind: Kind) -> Option<&'static str> {
+/// Who works at a settlement building; monsters look after their own.
+pub fn worker(kind: Kind, nest: bool) -> Option<&'static str> {
+    if nest && kind != Kind::House {
+        return Some(match kind {
+            Kind::Farm | Kind::HerbGarden => SMALL_GOBLIN.model,
+            Kind::Apothecary => SHAMAN,
+            Kind::Smelter => BONES.model,
+            _ => GOBLIN.model,
+        });
+    }
     Some(match kind {
         Kind::House => return None,
         Kind::Farm => "models/catalog_a01/a01_01_farmer_f.glb",
@@ -198,6 +227,16 @@ pub const RESIDENTS: [&str; 6] = [
     "models/characters_art/char_21_goblin_adventurer.glb",
     "models/characters_art/char_01_wolf_archer.glb",
     "models/characters_art/char_02_dwarf_smith.glb",
+];
+
+/// The same in the nest: goblins, and whoever heard that it is safe there.
+pub const NEST_RESIDENTS: [&str; 6] = [
+    SMALL_GOBLIN.model,
+    GREEN_SLIME.model,
+    SMALL_GOBLIN.model,
+    BONES.model,
+    SMALL_WOLF.model,
+    MUSHROOM.model,
 ];
 
 /// Model of a weapon; forged ones have one for every element.
@@ -222,6 +261,11 @@ pub fn weapon(make: Make) -> String {
 
 pub const LIKA: &str = "models/characters_art/char_29_lika.glb";
 pub const BARU: &str = "models/characters_art/char_28_baru_and_dragon.glb";
+const SHAMAN: &str = "models/catalog_d01/d01_09_goblin_sham.glb";
+/// The first follower, once he has a name.
+pub const BUDDY: &str = GOBLIN.model;
+/// The hunter who tests the hero, seen on the lane.
+pub const RIVAL: Look = look("models/catalog_a01/a01_03_hunter_m.glb", 0.8, 2.4, MARCH);
 /// People and creatures of the story, by the id of their `Npc`.
 pub fn person(id: &str) -> Look {
     let human = |model| look(model, 0.7, 2.5, MARCH);
@@ -233,6 +277,15 @@ pub fn person(id: &str) -> Look {
         "sephia" => human("models/characters_art/char_09_goddess_sephia.glb"),
         "ryan" => human("models/characters_art/char_10_hero_ryan.glb"),
         "taxman" => human("models/catalog_c01/c01_01_noble_m.glb"),
+        "gob" => Look {
+            size: 1.05,
+            ..SMALL_GOBLIN
+        },
+        "buddy" => GOBLIN,
+        "shaman" => human(SHAMAN),
+        "kid" => look("models/catalog_a03/a03_04_child.glb", 0.5, 2.5, MARCH),
+        "hunter" => human(RIVAL.model),
+        "envoy" => GARGOYLE,
         "wolf" => STORY_WOLF,
         "beast" => Look { size: 0.7, ..BEAST },
         "slime" => Look {
@@ -261,10 +314,14 @@ mod tests {
         all.extend(KEEPERS.map(|k| k.1));
         let people = [
             "sephia", "lika", "baru", "villager", "chief", "fio", "ryan", "taxman", "wolf",
-            "beast", "slime0",
+            "beast", "slime0", "gob0", "buddy", "shaman", "kid0", "hunter0", "envoy",
         ];
         all.extend(people.map(|id| person(id).model));
-        all.extend(Kind::ALL.into_iter().filter_map(worker));
+        all.extend(NEST_RESIDENTS);
+        all.extend(Form::ALL.map(|f| hero(Some(f)).model));
+        for nest in [false, true] {
+            all.extend(Kind::ALL.into_iter().filter_map(|k| worker(k, nest)));
+        }
         for level in 1..=5 {
             all.extend(Kind::ALL.map(|k| building(k, level).0));
         }

@@ -12,7 +12,7 @@ use game_core::{
     dungeon::RoomKind,
     orb::OrbColor,
     quest::{QuestKind, QuestState},
-    story::{ERRAND, ERRAND_NEED},
+    story::{Naming as Named, ERRAND_NEED},
 };
 
 pub fn meter(parent: &mut ChildSpawnerCommands, width: Val, height: f32, fills: &[(Meter, Color)]) {
@@ -99,7 +99,7 @@ pub fn village(root: &mut ChildSpawnerCommands, v: &View) {
                 ..row(8.0)
             }))
             .with_children(|p| {
-                icon(p, v.art, "face_hero", 50.0);
+                icon(p, v.art, v.hero_face(), 50.0);
                 p.spawn(column(4.0)).with_children(|c| {
                     text(
                         c,
@@ -163,7 +163,12 @@ pub fn village(root: &mut ChildSpawnerCommands, v: &View) {
                 .with_children(|b| {
                     let size = if story.is_some() { 16.0 } else { 14.0 };
                     text(b, v.t(story.as_deref().unwrap_or(goal(v))), size, PLASTER);
-                    for item in ERRAND.into_iter().filter(|_| v.g.story.on_errand()) {
+                    for item in
+                        v.g.story
+                            .errand()
+                            .into_iter()
+                            .filter(|_| v.g.story.on_errand())
+                    {
                         b.spawn(row(5.0)).with_children(|b| {
                             icon(b, v.art, item, 26.0);
                             let have = v.g.inventory.count(item).min(ERRAND_NEED);
@@ -255,7 +260,7 @@ pub fn dialogue(root: &mut ChildSpawnerCommands, v: &View) {
                     "scale" => picture(c, v, "great_scale", 260.0),
                     "flag" => {
                         let flag = v.g.story.flag().unwrap_or(0) as usize;
-                        picture(c, v, EMBLEMS[flag % EMBLEMS.len()], 170.0);
+                        picture(c, v, emblems(v.g)[flag % 3], 170.0);
                     }
                     who => face(c, v, who),
                 }
@@ -288,8 +293,13 @@ pub fn dialogue(root: &mut ChildSpawnerCommands, v: &View) {
 }
 
 fn face(c: &mut ChildSpawnerCommands, v: &View, who: &str) {
+    let name = if who == "hero" {
+        v.hero_face().into()
+    } else {
+        format!("face_{who}")
+    };
     c.spawn((
-        ImageNode::new(v.art.icon(&format!("face_{who}"))),
+        ImageNode::new(v.art.icon(&name)),
         Node {
             width: px(150),
             height: px(150),
@@ -358,10 +368,14 @@ pub fn question(root: &mut ChildSpawnerCommands, v: &View) {
                         )
                     };
                     let Some(ask) = ask else {
-                        text(b, v.t("ch1.name"), 18.0, INK);
+                        let (title, whose) = match v.g.naming() {
+                            Some(Named::Buddy) => ("m1.buddy", Naming::Buddy),
+                            _ => ("ch1.name", Naming::Base),
+                        };
+                        text(b, v.t(title), 18.0, INK);
                         for (key, act, color) in [
-                            ("ch1.name.type", Act::AskName(Naming::Base), ROOF_ORANGE),
-                            ("ch1.name.random", Act::SuggestBase, ROOF_BLUE),
+                            ("ch1.name.type", Act::AskName(whose), ROOF_ORANGE),
+                            ("ch1.name.random", Act::SuggestName, ROOF_BLUE),
                         ] {
                             b.spawn(wide(color, act))
                                 .with_children(|l| text(l, v.t(key), 17.0, Color::WHITE));
@@ -369,16 +383,31 @@ pub fn question(root: &mut ChildSpawnerCommands, v: &View) {
                         return;
                     };
                     text(b, v.t(&ask.title), 18.0, INK);
-                    for (i, (key, asked)) in ask.options.iter().enumerate() {
-                        let color = if *asked { STONE } else { ROOF_BLUE };
-                        b.spawn(wide(color, Act::Answer(i as u8)))
-                            .with_children(|l| {
-                                if ask.flags {
-                                    icon(l, v.art, EMBLEMS[i], 40.0);
-                                }
-                                text(l, v.t(key), 17.0, Color::WHITE);
-                            });
-                    }
+                    // Low screens show many answers in two columns, to leave
+                    // room for what is asked about.
+                    let pairs = v.h <= 480.0 && ask.options.len() > 3;
+                    b.spawn(Node {
+                        flex_wrap: FlexWrap::Wrap,
+                        justify_content: JustifyContent::SpaceBetween,
+                        row_gap: px(8),
+                        ..default()
+                    })
+                    .with_children(|b| {
+                        for (i, (key, asked)) in ask.options.iter().enumerate() {
+                            let color = if *asked { STONE } else { ROOF_BLUE };
+                            let node = Node {
+                                width: percent(if pairs { 49 } else { 100 }),
+                                ..default()
+                            };
+                            b.spawn(button_bundle(Act::Answer(i as u8), color, node))
+                                .with_children(|l| {
+                                    if ask.flags {
+                                        icon(l, v.art, emblems(v.g)[i], 40.0);
+                                    }
+                                    text(l, v.t(key), 17.0, Color::WHITE);
+                                });
+                        }
+                    });
                 });
             });
     });
