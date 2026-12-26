@@ -7,7 +7,7 @@ const DARK: u8 = 99;
 const SEAT: u8 = 98;
 /// Plays on until the step is reached, answering with `picks` (0-based) and
 /// winning every fight at once.
-fn play_to(g: &mut GameState, goal: &str, picks: &dyn Fn(&str) -> u8) {
+pub(super) fn play_to(g: &mut GameState, goal: &str, picks: &dyn Fn(&str) -> u8) {
     for _ in 0..2000 {
         if g.story.step == goal {
             return;
@@ -18,7 +18,7 @@ fn play_to(g: &mut GameState, goal: &str, picks: &dyn Fn(&str) -> u8) {
             let last = q.options.len() as u8 - 1;
             let unasked = q.options.iter().position(|o| !o.1).unwrap_or(0) as u8;
             let i = match g.story.step.as_str() {
-                "chat" => unasked,
+                "chat" | "stool" | "sniff" => unasked,
                 "door" => match picks("door") {
                     DARK => 1,
                     SEAT => 2,
@@ -53,6 +53,14 @@ fn reach_goal(g: &mut GameState) {
             g.end_harvest();
         }
         Some(Step::Goal(Goal::Visit(what))) => assert_eq!(g.visit(what), Visit::Story),
+        Some(Step::Goal(Goal::Raise)) => {
+            g.town.wall = false;
+            g.inventory.add("wood", 12);
+            g.inventory.add("ore", 6);
+            g.story.built = g.town.standing();
+            g.town.build_wall(&mut g.inventory).unwrap();
+            g.tick_town(0.1);
+        }
         Some(Step::Goal(Goal::Town)) => assert!(g.enter_town()),
         Some(Step::Fight(_)) => g.start_story_fight(),
         other => panic!("{other:?}"),
@@ -115,7 +123,12 @@ fn every_scene_is_told() {
         }
         for (q, n) in c.questions {
             assert!(c.position(q).is_some());
-            let answers = if ["chat", "sure"].contains(q) { 0 } else { *n };
+            let answers = match *q {
+                "chat" | "sure" => 0,
+                // The last one leads on instead of being answered.
+                "stool" | "sniff" => n - 1,
+                _ => *n,
+            };
             for i in 0..answers as usize {
                 let reply = c.lines(&format!("{q}.{}", LETTERS[i]));
                 assert!(!reply.is_empty(), "{q} {i}");
@@ -303,9 +316,13 @@ fn old_saves_play_on_to_the_end() {
             n += 1;
             assert_eq!(g.story.step, before.step);
             play_to(&mut g, DONE, &|_| 0);
+            // And from there into the second chapter.
+            assert!(g.begin_chapter2());
+            play_to(&mut g, DONE, &|_| 0);
+            assert!(!g.story.next_chapter());
         }
     }
-    assert!(n >= 14);
+    assert!(n >= 18);
 }
 #[test]
 fn a_step_that_is_gone_leads_back_into_the_chapter() {
@@ -327,7 +344,7 @@ fn a_step_that_is_gone_leads_back_into_the_chapter() {
     assert_eq!((g.story.step.as_str(), g.story.scale), ("evening", scale));
 }
 
-fn beast(seed: u64, goal: &str, picks: &dyn Fn(&str) -> u8) -> GameState {
+pub(super) fn beast(seed: u64, goal: &str, picks: &dyn Fn(&str) -> u8) -> GameState {
     let mut g = GameState::new_story(seed);
     play_to(&mut g, goal, &|q| match q {
         "door" => DARK,
@@ -410,7 +427,7 @@ fn monster_fights_are_fair_for_beginners() {
     }
 }
 
-fn god(seed: u64, goal: &str, picks: &dyn Fn(&str) -> u8) -> GameState {
+pub(super) fn god(seed: u64, goal: &str, picks: &dyn Fn(&str) -> u8) -> GameState {
     let mut g = GameState::new_story(seed);
     play_to(&mut g, goal, &|q| match q {
         "door" => SEAT,

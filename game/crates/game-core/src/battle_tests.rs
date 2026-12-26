@@ -11,6 +11,7 @@ pub fn loadout(skills: &[(&str, u8)], weapon: WeaponKind) -> Loadout {
         .collect();
     Loadout {
         form: None,
+        mending: 0.0,
         skills: best_skills(&owned),
         weapon,
         boost: None,

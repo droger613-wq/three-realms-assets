@@ -149,7 +149,7 @@ impl View<'_> {
         self.loc.with_name(key, self.g)
     }
     pub fn hero_face(&self) -> &'static str {
-        crate::cast::hero_face(self.g.story.form())
+        crate::cast::hero_face_now(&self.g.story)
     }
     pub fn skill(&self, id: &str) -> String {
         self.t(&format!("skill.{id}"))
@@ -200,9 +200,12 @@ fn signature(g: &GameState, ui: &UiState, w: &Window) -> String {
         g.in_town,
         g.town.fame,
         plots,
-        (wishes, g.town.wall),
+        (wishes, g.town.wall, g.town.thrift),
     );
-    let battle = g.battle.as_ref().map(|b| (b.magazine(), b.martial_exp > 0));
+    let battle = g
+        .battle
+        .as_ref()
+        .map(|b| (b.magazine(), b.martial_exp > 0, b.charging()));
     format!(
         "{}x{} {:?} {:?} {:?} {} {:?} {:?} {:?} {modes:?}",
         w.width() as u32,

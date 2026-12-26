@@ -80,7 +80,7 @@ pub(super) const BEAST: Chapter = Chapter {
         ("cook", "water_storage"), ("cook", "packing_knot"), ("cook", "pottery"),
         ("source", "swift_walk"), ("crystal", "keen_senses"), ("quiet", "puppet_play"),
     ],
-    errand: ["mushroom", "fireberry", "bitter_root"],
+    errand: &["mushroom", "fireberry", "bitter_root"],
     people: &["gob", "shaman", "buddy", "wolf", "hunter", "envoy", "kid"],
 };
 
@@ -117,12 +117,13 @@ impl super::Story {
         if self.reached("field") {
             add("beast", -6.4, 6.6);
         }
+        out.extend(self.den_friends());
         out
     }
     pub(super) fn nest_guests(&self) -> Vec<Npc> {
         let mut out = vec![];
         let mut add = |id: &str, x, z| out.push(Npc::new(id, x, z));
-        if self.active() && self.reached("plan") {
+        if self.gathered_at_home() {
             add("buddy", -1.3, 0.1);
             add("shaman", -2.5, 0.2);
             add("gob0", 1.2, 0.1);
@@ -133,6 +134,12 @@ impl super::Story {
             }
         }
         if self.town_open() {
+            if self.since("asked") && self.picked("helpers", 1) || self.since("bat") {
+                add("sisi", -9.4, 0.4);
+            }
+            if self.since("chapter2") && self.picked("hiel", 1) {
+                add("hiel", -9.2, -3.4);
+            }
             add("beast", 9.6, 0.4);
             if self.picked("chief", 2) {
                 add("lika", -9.4, 6.0);

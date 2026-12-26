@@ -9,10 +9,11 @@ use crate::{
 };
 use bevy::prelude::*;
 use game_core::{
+    battle::Wonder,
     dungeon::RoomKind,
     orb::OrbColor,
     quest::{QuestKind, QuestState},
-    story::{Naming as Named, Side, ERRAND_NEED},
+    story::{Fight, Naming as Named, Side, ERRAND_NEED, LEVEL2},
 };
 
 pub fn meter(parent: &mut ChildSpawnerCommands, width: Val, height: f32, fills: &[(Meter, Color)]) {
@@ -121,6 +122,9 @@ pub fn village(root: &mut ChildSpawnerCommands, v: &View) {
                 for item in ["herb", "wood", "ore"] {
                     chip(r, v, item, inv.count(item));
                 }
+                if v.g.story.has_faith() {
+                    chip(r, v, "faith", v.g.story.faith as u32);
+                }
             });
         });
         top.spawn(button_bundle(
@@ -144,6 +148,22 @@ pub fn village(root: &mut ChildSpawnerCommands, v: &View) {
     })
     .with_children(|bottom| {
         let story = v.g.story.goal_key();
+        if v.g.story.next_chapter() {
+            bottom
+                .spawn(button_bundle(
+                    Act::BeginChapter2,
+                    ROOF_ORANGE,
+                    Node {
+                        align_items: AlignItems::Center,
+                        ..column(0.0)
+                    },
+                ))
+                .with_children(|b| {
+                    text(b, v.t("ch2.begin"), 18.0, Color::WHITE);
+                    let level = format!("{} {LEVEL2}", v.t("ch2.level"));
+                    text(b, level, 13.0, PLASTER);
+                });
+        }
         if v.g.story.fight_waits() {
             let key = story.unwrap_or_default();
             button(bottom, &v.t(&key), Act::RetryFight, ROOF_ORANGE);
@@ -166,7 +186,8 @@ pub fn village(root: &mut ChildSpawnerCommands, v: &View) {
                     for item in
                         v.g.story
                             .errand()
-                            .into_iter()
+                            .iter()
+                            .copied()
                             .filter(|_| v.g.story.on_errand())
                     {
                         b.spawn(row(5.0)).with_children(|b| {
@@ -177,7 +198,7 @@ pub fn village(root: &mut ChildSpawnerCommands, v: &View) {
                     }
                 });
         }
-        if v.g.story.in_forest() {
+        if v.g.story.in_forest() || v.g.story.at_the_fair() {
             return; // nothing but the way ahead
         }
         bottom
@@ -297,6 +318,7 @@ fn face(c: &mut ChildSpawnerCommands, v: &View, who: &str) {
         // The god speaks as a light, the agent with the hero's face.
         "hero" if v.g.story.side() == Side::God => "face_me_lamp".into(),
         "hero" | "agent" => v.hero_face().into(),
+        "dragon" => cast::young_dragon_face(v.g.story.young_dragon().unwrap_or(0)).into(),
         _ => format!("face_{who}"),
     };
     c.spawn((
@@ -351,7 +373,8 @@ pub fn question(root: &mut ChildSpawnerCommands, v: &View) {
             .with_children(|c| {
                 // Low screens need the room for the answers.
                 if v.h > 480.0 {
-                    face(c, v, "hero");
+                    let dragon = v.g.naming() == Some(Named::Dragon);
+                    face(c, v, if dragon { "dragon" } else { "hero" });
                 }
                 c.spawn(panel(Node {
                     padding: UiRect::all(px(12)),
@@ -370,6 +393,7 @@ pub fn question(root: &mut ChildSpawnerCommands, v: &View) {
                     };
                     let Some(ask) = ask else {
                         let (title, whose) = match v.g.naming() {
+                            Some(Named::Dragon) => ("ch2.dragon.name", Naming::Dragon),
                             Some(Named::Buddy) => ("m1.buddy", Naming::Buddy),
                             _ => ("ch1.name", Naming::Base),
                         };
@@ -499,6 +523,35 @@ fn room_icon(kind: RoomKind, floor: u32) -> &'static str {
     }
 }
 
+/// Small miracles, below the bar of the line being defended.
+fn wonders(root: &mut ChildSpawnerCommands, v: &View, geo: &Geometry) {
+    let faith = v.g.story.faith;
+    root.spawn(Node {
+        position_type: PositionType::Absolute,
+        left: px(10),
+        right: px(v.w - geo.field.max.x + 10.0),
+        top: px(60),
+        ..row(6.0)
+    })
+    .with_children(|r| {
+        chip(r, v, "faith", faith as u32);
+        for wonder in Wonder::ALL {
+            let key = match wonder {
+                Wonder::Warm => "wonder.warm",
+                Wonder::Bright => "wonder.bright",
+                Wonder::Calm => "wonder.calm",
+            };
+            let color = if faith > 0 { ROOF_ORANGE } else { STONE };
+            let node = Node {
+                padding: UiRect::axes(px(14), px(5)),
+                ..default()
+            };
+            r.spawn(button_bundle(Act::Work(wonder), color, node))
+                .with_children(|b| text(b, v.t(key), 18.0, Color::WHITE));
+        }
+    });
+}
+
 pub fn battle(root: &mut ChildSpawnerCommands, v: &View) {
     let Some(b) = &v.g.battle else { return };
     let geo = Geometry::new(v.w, v.h);
@@ -522,7 +575,8 @@ pub fn battle(root: &mut ChildSpawnerCommands, v: &View) {
             let width = px((geo.field.width() * 0.28).min(240.0));
             let fills = [(Meter::BaseHp, LEAF), (Meter::Shield, SHIELD)];
             meter(p, width, 16.0, &fills);
-            p.spawn((text_bundle("", 15.0, INK), LiveText::BaseHp));
+            p.spawn((text_bundle("", 15.0, INK), LiveText::BaseHp))
+                .insert(TextLayout::no_wrap());
         });
         top.spawn((
             Node {
@@ -535,15 +589,23 @@ pub fn battle(root: &mut ChildSpawnerCommands, v: &View) {
         .with_children(|c| {
             let floor = v.g.dungeon.as_ref().map_or(0, |d| d.floor);
             let foe = match floor {
-                0 => "boss",
+                0 => match v.g.story.fight() {
+                    Some(Fight::Mochi) => "face_mochi",
+                    Some(Fight::Cloaks | Fight::Horns) => "face_bandit",
+                    _ => "boss",
+                },
                 _ => cast::floor_icon(floor),
             };
             icon(c, v.art, foe, 30.0);
-            c.spawn((text_bundle("", 17.0, INK), LiveText::Enemies));
+            c.spawn((text_bundle("", 17.0, INK), LiveText::Enemies))
+                .insert(TextLayout::no_wrap());
         });
         top.spawn(button_bundle(Act::Retreat, ROOF_BLUE, Node::default()))
             .with_children(|b| text(b, v.t("ui.retreat"), 15.0, Color::WHITE));
     });
+    if v.g.story.has_faith() {
+        wonders(root, v, &geo);
+    }
     let board_w = geo.cell * Geometry::COLS;
     // Element charge: when a bar fills, that element's skill is cast.
     root.spawn(Node {

@@ -91,6 +91,7 @@ pub fn origin(g: &GameState) -> Vec3 {
         Ground::Village => Vec3::ZERO,
         Ground::Den => DEN,
         Ground::Shrine => HILL,
+        Ground::Fair => crate::fair::FAIR,
     }
 }
 
@@ -347,19 +348,19 @@ pub fn become_form(
     game: Res<Game>,
     assets: Res<AssetServer>,
     old: Query<(Entity, &Transform), With<PlayerMarker>>,
-    mut shown: Local<Option<Option<Form>>>,
+    mut shown: Local<Option<(Option<Form>, &'static str)>>,
 ) {
     let form = game.0.story.form();
-    if *shown == Some(form) {
+    let look = cast::hero_now(&game.0.story);
+    if *shown == Some((form, look.model)) {
         return;
     }
-    *shown = Some(form);
+    *shown = Some((form, look.model));
     let mut place = Transform::default();
     for (e, at) in &old {
         place = *at;
         commands.entity(e).despawn();
     }
-    let look = cast::hero(form);
     place.scale = Vec3::splat(look.size);
     // A god without a body is only a light: see `shrine::float_spirit`.
     let body = if form == Some(Form::Lamp) {

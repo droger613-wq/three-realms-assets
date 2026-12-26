@@ -44,6 +44,7 @@ mod tests {
             include_str!("modes.rs"),
             include_str!("naming.rs"),
             include_str!("save.rs"),
+            include_str!("fair.rs"),
             include_str!("smithy.rs"),
             include_str!("town_view.rs"),
         ]
@@ -68,6 +69,8 @@ mod tests {
             "smithy.",
             "ch1.",
             "m1.",
+            "ch2.",
+            "wonder.",
         ];
         let mut keys: Vec<String> = source
             .split('"')

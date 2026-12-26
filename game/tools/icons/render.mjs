@@ -74,6 +74,16 @@ const jobs = [
   head('guru', '../characters_art/char_08_guru_goblin_elder', { head: 1.0, y: 1.42 }), head('mira', '../characters_art/char_16_mira_elf_chef', { head: .9, y: 1.22 }),
   ...['bamboo', 'flat_stone', 'water_grass'].map(n => ({ n, rune: n, w: 128, pitch: 15, yaw: 20 })), { n: 'flag_lamp', rune: 'flag_lamp', w: 256, pitch: 0, yaw: 0 },
   { n: 'face_me_lamp', rune: 'spirit', w: 256, pitch: 6, yaw: 0 },
+  // The second chapter.
+  head('turtle', '../catalog_f04/f04_02_tort_merch', { head: 1.0, y: 1.5, pose: 'Idle_Rig' }), head('cloak', '../catalog_f04/f04_09_crow_thief', { head: .95, y: 1.45, pose: 'Idle_Rig' }),
+  head('mochi', '../monsters/mob_boar_lp', { head: .55, y: .55, yaw: 28, pose: 'Idle_Rig' }), head('youth', '../catalog_b03/b03_10_gunner', { head: 1.0, y: 1.5, pose: 'Idle_Rig' }),
+  head('bandit', '../catalog_b03/b03_06_mercenary', { head: 1.0, y: 1.5, pose: 'Idle_Rig' }), head('hiel', '../characters_art/char_07_village_medic', { head: 1.0, y: 1.5 }),
+  head('adventurer', '../catalog_b01/b01_01_swordsman', { head: 1.0, y: 1.5, pose: 'Idle_Rig' }), head('sisi', '../characters_art/char_06_sisi_arachne_compact', { head: .95, y: 1.45 }),
+  head('alicia', '../characters_art/char_11_saintess_alicia', { head: .95, y: 1.4 }), head('trader', '../catalog_a02/a02_07_merchant', { head: 1.0, y: 1.5, pose: 'Idle_Rig' }),
+  { ...icon('face_big_slime', 'catalog_d01/d01_05_slime_king.glb', { yaw: 20, pitch: 10 }), w: 256 }, head('big_goblin', '../catalog_d01/d01_10_goblin_king', { head: 1.05, y: 1.6, pose: 'Idle_Rig' }),
+  head('big_skeleton', '../catalog_d02/d02_02_skel_knt', { head: 1.1, y: 1.65, pose: 'Idle_Rig' }), { ...icon('face_big_dragon', 'monsters/monster_adult_dragon.glb', { yaw: 25, pitch: 10 }), w: 256 },
+  ...[['red', '02_fire'], ['blue', '03_ice'], ['violet', '04_storm']].map(([n, f]) => head('young_' + n, `../catalog_d03/d03_${f}_drg`, { head: .85, y: .95, pose: 'Idle_Rig' })),
+  ...['big_leaf', 'beeswax', 'twine', 'honey', 'rush'].map(n => ({ n, rune: n, w: 128, pitch: 20, yaw: 20 })), { n: 'faith', rune: 'spirit', w: 128, pitch: 6, yaw: 0 },
 ].filter(j => !process.argv[2] || process.argv.slice(2).includes(j.n)); // names as arguments: only those
 const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
 const page = await browser.newPage();

@@ -1,0 +1,93 @@
+//! How a fight of the story begins, and what the choices before it change.
+use super::{Fight, Step, Story, MAIN_QUEST};
+use crate::{battle::EncounterDef, state::GameState};
+
+impl Story {
+    /// Everyone who helps in the second chapter makes the fight shorter.
+    fn ease(&self, fight: Fight, def: &mut EncounterDef, rest: &mut f32) {
+        match fight {
+            // A guard, a neighbour, or robbers who cannot stop laughing.
+            Fight::Horns if self.human() && self.picked("kingdom", 2) => *rest *= 0.85,
+            Fight::Horns if self.human() => def.count -= 1,
+            // Both sides know how many there are.
+            Fight::Cloaks if self.picked("listen", 2) => def.count -= 1,
+            Fight::Mochi => {
+                if self.comes_along("ryan") || self.comes_along("envoy") {
+                    *rest *= 0.85;
+                }
+                let calmer = [("order", 2), ("rescue", 2), ("glow", 2)];
+                if calmer.iter().any(|(q, o)| self.picked(q, *o)) {
+                    *rest *= 0.8;
+                }
+                if self.picked("shield", 2) {
+                    *rest *= 0.92;
+                }
+                if self.picked("bring", 1) {
+                    *rest *= 0.92;
+                }
+            }
+            _ => {}
+        }
+    }
+}
+impl GameState {
+    /// Start (again) the fight the story is waiting for.
+    pub fn start_story_fight(&mut self) {
+        let Some(Step::Fight(fight)) = self.story.now() else {
+            return;
+        };
+        if self.battle.is_some() || self.dungeon.is_some() || self.harvest.is_some() {
+            return;
+        }
+        let mut def = match fight {
+            Fight::Wolf => EncounterDef::WOLF,
+            Fight::Duel => EncounterDef::DUEL,
+            Fight::Night => EncounterDef::CHAPTER1,
+            Fight::Cloaks => EncounterDef::CLOAKS,
+            Fight::Horns => EncounterDef::HORNS,
+            Fight::Mochi => EncounterDef::MOCHI,
+        };
+        let mut rest = 0.8f32.powi(self.story.tries as i32);
+        match fight {
+            Fight::Wolf if self.story.picked("wolf", 1) => rest *= 0.7,
+            Fight::Wolf if self.story.picked("stray", 1) => rest *= 0.7,
+            Fight::Night if self.story.picked("water", 1) => def.count -= 1,
+            Fight::Night if !self.story.human() => {
+                // Lika's arrows, or those who come to their senses; else the
+                // leader is found first.
+                if self.story.picked("night", 0) || self.story.picked("night", 1) {
+                    def.count -= 1;
+                } else {
+                    def.leader_hp = def.leader_hp.map(|hp| hp * 0.75);
+                }
+                // The lantern at the gate, or one more on watch.
+                rest *= 0.9;
+            }
+            _ => self.story.ease(fight, &mut def, &mut rest),
+        }
+        def.hp *= rest;
+        def.leader_hp = def.leader_hp.map(|hp| hp * rest);
+        if fight == Fight::Night {
+            for q in self.quests.iter_mut().filter(|q| q.id == MAIN_QUEST) {
+                q.accept();
+            }
+        }
+        self.start_encounter(def);
+        if let Some(b) = self.battle.as_mut().filter(|_| fight == Fight::Mochi) {
+            Self::boar_charges(b);
+        }
+        if self.story.picked("stray", 0) && fight == Fight::Wolf {
+            // Little room to run between the rocks.
+            for e in self.battle.iter_mut().flat_map(|b| &mut b.enemies) {
+                e.speed *= 0.7;
+            }
+        }
+        if self.story.picked("rescue", 1) && fight == Fight::Mochi {
+            // A soft thread around its feet.
+            for e in self.battle.iter_mut().flat_map(|b| &mut b.enemies) {
+                e.speed *= 0.65;
+            }
+        }
+        self.story.fighting = true;
+    }
+}

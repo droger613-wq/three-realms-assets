@@ -169,12 +169,12 @@ pub fn sync_people(
     assets: Res<AssetServer>,
     locale: Res<UiLocale>,
     time: Res<Time>,
-    mut coming: Local<(Option<Side>, Vec<UntypedHandle>)>,
+    mut coming: Local<(Option<(Side, u8)>, Vec<UntypedHandle>)>,
     there: Query<(Entity, &Person)>,
     mut bobs: Query<(&Bob, &mut Transform)>,
 ) {
     let g = &game.0;
-    if g.story.active() && coming.0 != Some(g.story.side()) {
+    if g.story.active() && coming.0 != Some((g.story.side(), g.story.part)) {
         // Load them ahead, so nobody is missing when it is their turn.
         let load = |id: &&str| {
             let look = cast::person(id);
@@ -185,8 +185,8 @@ pub fn sync_people(
                 assets.load::<WorldAsset>(scene).untyped()
             }
         };
-        coming.0 = Some(g.story.side());
-        coming.1 = Vec::from_iter(g.story.side().cast().iter().map(load));
+        coming.0 = Some((g.story.side(), g.story.part));
+        coming.1 = Vec::from_iter(g.story.cast().iter().map(load));
     }
     let here = origin(g);
     let key = |town: bool, n: &Npc| format!("{town}{here}{}{}{}", n.id, n.x, n.z);

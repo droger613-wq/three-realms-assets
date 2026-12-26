@@ -97,6 +97,9 @@ pub struct Armory {
     pub in_hand: Make,
     #[serde(default)]
     pub armor: Armor,
+    /// The smith knows how to forge old blades anew.
+    #[serde(default)]
+    pub recast: bool,
 }
 impl Default for Armory {
     fn default() -> Self {
@@ -105,6 +108,7 @@ impl Default for Armory {
             owned: vec![Weapon { make, plus: 0 }],
             in_hand: make,
             armor: Armor::default(),
+            recast: false,
         }
     }
 }
@@ -176,6 +180,23 @@ impl Armory {
         self.receive(make);
         Ok(())
     }
+    /// What forging takes from this smith.
+    pub fn materials(
+        &self,
+        kind: WeaponKind,
+        element: OrbColor,
+        metal: Metal,
+    ) -> [(&'static str, u32); 4] {
+        // One who can recast old blades wastes little.
+        let less = |n: u32| {
+            if self.recast {
+                n - n.div_ceil(5).min(n - 1)
+            } else {
+                n
+            }
+        };
+        materials(kind, element, metal).map(|(item, n)| (item, less(n)))
+    }
     /// Forge an elemental weapon and take it in hand.
     pub fn forge(
         &mut self,
@@ -188,7 +209,7 @@ impl Armory {
         if self.weapon(make).is_some() {
             return Err(Refusal::Impossible);
         }
-        inv.pay(&materials(kind, element, metal))?;
+        inv.pay(&self.materials(kind, element, metal))?;
         self.receive(make);
         Ok(())
     }

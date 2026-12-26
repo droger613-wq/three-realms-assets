@@ -13,6 +13,7 @@ use bevy::{
 use game_core::{
     armor::Slot,
     armory::{self, Make},
+    battle::Wonder,
     harvest::Area,
     metal::Metal,
     orb::OrbColor,
@@ -32,6 +33,10 @@ pub enum Act {
     Answer(u8),
     /// Try the story fight again.
     RetryFight,
+    /// Go on with the story after the first chapter.
+    BeginChapter2,
+    /// A small miracle in battle.
+    Work(Wonder),
     AcceptMain,
     Practice,
     ClaimQuests,
@@ -84,7 +89,7 @@ pub enum Act {
     BuildWall,
     Upgrade(usize),
     /// Start this many batches on a plot.
-    Work(usize, u32),
+    Produce(usize, u32),
     CollectAll,
     TownDeliver(usize),
     Decline(usize),
@@ -186,7 +191,9 @@ pub fn carry_out(
     for DoAct(act) in acts.read() {
         let choice = matches!(
             act,
-            Act::Answer(_) | Act::AskName(Naming::Base | Naming::Buddy) | Act::SuggestName
+            Act::Answer(_)
+                | Act::AskName(Naming::Base | Naming::Buddy | Naming::Dragon)
+                | Act::SuggestName
         );
         if choice && early {
             continue;
@@ -211,6 +218,13 @@ fn run(g: &mut GameState, ui: &mut UiState, loc: &UiLocale, act: &Act) -> Option
         Act::NextLine => g.next_line(),
         Act::Answer(i) => g.answer(*i),
         Act::RetryFight => g.start_story_fight(),
+        Act::BeginChapter2 => {
+            ui.open(Modal::None);
+            g.begin_chapter2();
+        }
+        Act::Work(wonder) => {
+            return done(g.work_wonder(*wonder), wonder_text(*wonder));
+        }
         Act::AcceptMain => {
             g.accept_quest("main_ch1_unregistered");
             ui.open(Modal::None);
@@ -351,11 +365,13 @@ fn run(g: &mut GameState, ui: &mut UiState, loc: &UiLocale, act: &Act) -> Option
                 Naming::Rename => &g.player_name,
                 Naming::Base => &g.story.base,
                 Naming::Buddy => &g.story.buddy,
+                Naming::Dragon => &g.story.dragon,
             };
             naming::ask(loc, *purpose, current, "");
         }
         Act::SuggestName => {
             let (names, purpose) = match (g.naming(), g.story.side()) {
+                (Some(Named::Dragon), _) => ("ch2.dragons", Naming::Dragon),
                 (Some(Named::Buddy), _) => ("m1.buddies", Naming::Buddy),
                 (_, Side::Beast) => ("m1.names", Naming::Base),
                 (_, Side::God) => ("g1.names", Naming::Base),
@@ -416,7 +432,7 @@ fn run(g: &mut GameState, ui: &mut UiState, loc: &UiLocale, act: &Act) -> Option
             let result = g.town.upgrade(&mut g.inventory, *plot);
             return Some(t(told(result, "ui.upgraded")));
         }
-        Act::Work(plot, n) => {
+        Act::Produce(plot, n) => {
             let n = g.town.start(&mut g.inventory, *plot, *n);
             return (n > 0).then(|| format!("{} ×{n}", t("town.started")));
         }
@@ -439,6 +455,13 @@ fn run(g: &mut GameState, ui: &mut UiState, loc: &UiLocale, act: &Act) -> Option
         Act::Decline(i) => g.town.decline(*i),
     }
     None
+}
+fn wonder_text(wonder: Wonder) -> &'static str {
+    match wonder {
+        Wonder::Warm => "wonder.warm.done",
+        Wonder::Bright => "wonder.bright.done",
+        Wonder::Calm => "wonder.calm.done",
+    }
 }
 fn told(result: Result<(), Refusal>, ok: &'static str) -> &'static str {
     match result {

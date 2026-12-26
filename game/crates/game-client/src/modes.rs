@@ -105,7 +105,8 @@ pub fn harvest(root: &mut ChildSpawnerCommands, v: &View) {
                 for item in
                     v.g.story
                         .errand()
-                        .into_iter()
+                        .iter()
+                        .copied()
                         .filter(|_| v.g.story.on_errand())
                 {
                     live_chip(r, v, item, LiveText::Loot(item));
@@ -212,6 +213,9 @@ pub fn harvest_report(root: &mut ChildSpawnerCommands, v: &View) {
                     _ => "harvest.gift",
                 };
                 text(b, v.t(from), 17.0, LEAF);
+            }
+            if report.dragon {
+                text(b, v.t("harvest.dragon"), 17.0, LEAF);
             }
             if report.items.is_empty() {
                 text(b, v.t("harvest.empty"), 16.0, INK_SOFT);
@@ -335,7 +339,8 @@ pub fn town(root: &mut ChildSpawnerCommands, v: &View) {
         return; // the talk takes the bottom of the screen
     }
     bottom_bar(root, |b| {
-        hint(b, v.t(town_goal(v)));
+        let story = v.g.story.goal_key();
+        hint(b, v.t(story.as_deref().unwrap_or(town_goal(v))));
         b.spawn(plank(Node {
             padding: UiRect::all(px(6)),
             ..row(8.0)
@@ -362,7 +367,7 @@ fn town_goal(v: &View) -> &'static str {
     let free = t.plots[..t.open_plots()].iter().any(|p| p.is_none());
     let can = Kind::ALL
         .iter()
-        .any(|k| t.level() >= k.unlock() && affords(&v.g.inventory, k.cost(1)));
+        .any(|k| t.level() >= k.unlock() && affords(&v.g.inventory, t.price(k.cost(1))));
     match (t.workers(), free && can) {
         (_, true) => "town.goal.build",
         (0, _) => "town.goal.start",
@@ -430,9 +435,9 @@ fn build_menu(root: &mut ChildSpawnerCommands, v: &View, plot: usize) {
                     .with_children(|l| {
                         text(l, v.t("town.wall"), 17.0, INK);
                         text(l, v.t("town.wall.note"), 13.0, INK_SOFT);
-                        cost_line(l, v, WALL);
+                        cost_line(l, v, t.price(WALL));
                     });
-                    if affords(&v.g.inventory, WALL) {
+                    if affords(&v.g.inventory, t.price(WALL)) {
                         button(c, &v.t("ui.build"), Act::BuildWall, ROOF_ORANGE);
                     } else {
                         disabled(c, &v.t("ui.not_enough"));
@@ -458,7 +463,7 @@ fn build_menu(root: &mut ChildSpawnerCommands, v: &View, plot: usize) {
                             None => v.t("town.kind.house.note"),
                         };
                         text(l, note, 13.0, INK_SOFT);
-                        cost_line(l, v, kind.cost(1));
+                        cost_line(l, v, t.price(kind.cost(1)));
                     });
                     match t.can_build(&v.g.inventory, plot, kind) {
                         Ok(()) => button(c, &v.t("ui.build"), Act::Build(plot, kind), ROOF_ORANGE),
@@ -507,10 +512,10 @@ fn building(root: &mut ChildSpawnerCommands, v: &View, plot: usize, b: &Building
                         disabled(r, &v.t("ui.not_enough"));
                         return;
                     }
-                    button(r, &v.t("town.start_one"), Act::Work(plot, 1), LEAF);
+                    button(r, &v.t("town.start_one"), Act::Produce(plot, 1), LEAF);
                     if n > 1 {
                         let all = format!("{} ×{n}", v.t("town.start_all"));
-                        button(r, &all, Act::Work(plot, n), LEAF);
+                        button(r, &all, Act::Produce(plot, n), LEAF);
                     }
                 });
             }
@@ -531,7 +536,7 @@ fn building(root: &mut ChildSpawnerCommands, v: &View, plot: usize, b: &Building
                     next.cap()
                 ),
             };
-            let cost = b.kind.cost(next.level);
+            let cost = v.g.town.price(b.kind.cost(next.level));
             s.spawn(card(Node {
                 flex_shrink: 0.0,
                 ..row(10.0)

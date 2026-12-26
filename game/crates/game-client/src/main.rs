@@ -6,6 +6,7 @@ mod board;
 mod burst;
 mod cast;
 mod den;
+mod fair;
 mod harvest_view;
 mod hud;
 mod i18n;
@@ -54,6 +55,7 @@ impl UiLocale {
             .replace("{name}", name)
             .replace("{base}", base)
             .replace("{buddy}", &g.story.buddy)
+            .replace("{dragon}", &g.story.dragon)
             .replace("{form}", form)
             .replace("{agent}", agent)
     }
@@ -102,6 +104,7 @@ fn main() {
                 temple::setup,
                 den::setup,
                 shrine::setup,
+                fair::setup,
                 ui::setup_ui,
                 sound::setup,
                 ui::spawn_labels,
@@ -145,6 +148,7 @@ fn main() {
                     scene::sync_nodes,
                     scene::place_labels,
                     lane::stage_hero,
+                    lane::bring_friends,
                     lane::sync_enemies,
                     lane::sync_enemy_bars,
                     lane::show_casts,
@@ -174,6 +178,9 @@ fn main() {
                         shrine::light_lanterns,
                         shrine::let_it_rain,
                         shrine::float_spirit,
+                        fair::sync_scenery,
+                        fair::sync_egg,
+                        fair::follow_hero,
                     ),
                 )
                     .chain(),

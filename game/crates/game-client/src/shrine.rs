@@ -278,8 +278,9 @@ pub fn light_lanterns(game: Res<Game>, mut flames: Query<(&Flame, &mut Visibilit
     } else {
         0
     };
+    let dark = story.dark_lantern();
     for (flame, mut visible) in &mut flames {
-        visible.set_if_neq(show(flame.0 < lit));
+        visible.set_if_neq(show(flame.0 < lit && dark != Some(flame.0)));
     }
 }
 

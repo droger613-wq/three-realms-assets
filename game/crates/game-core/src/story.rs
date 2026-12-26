@@ -7,7 +7,6 @@
 //! fight only means trying again against tired opponents.
 use crate::{
     armory::{Refusal, FOR_SALE},
-    battle::EncounterDef,
     dialogue::{Dialogue, Line},
     form::Form,
     skill::Skill,
@@ -27,6 +26,11 @@ pub enum Fight {
     /// A hunter's test of strength, only if the player wanted it.
     Duel,
     Night,
+    /// Robbers dressed up as soldiers, and the same ones with horns.
+    Cloaks,
+    Horns,
+    /// The big boar of the caravan, not itself.
+    Mochi,
 }
 /// Something the player does in the world before the story goes on.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -39,6 +43,8 @@ pub enum Goal {
     Visit(&'static str),
     /// Enter the settlement.
     Town,
+    /// Build or improve something there.
+    Raise,
 }
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Step {
@@ -57,6 +63,8 @@ pub enum Step {
     Form,
     /// The player names the first follower.
     NameBuddy,
+    /// The player names the young dragon.
+    NameDragon,
 }
 /// Whose story it is.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -93,12 +101,15 @@ pub enum Ground {
     Den,
     /// The hill between the village and the woods.
     Shrine,
+    /// Where two roads cross: the caravan and its auction.
+    Fair,
 }
 /// Who is being named.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Naming {
     Base,
     Buddy,
+    Dragon,
 }
 
 struct Chapter {
@@ -111,7 +122,7 @@ struct Chapter {
     /// Skills learned on the way, with the scene that ends with it.
     lessons: &'static [(&'static str, &'static str)],
     /// What has to be brought home.
-    errand: [&'static str; 3],
+    errand: &'static [&'static str],
     /// Those who have small talk.
     people: &'static [&'static str],
 }
@@ -121,7 +132,21 @@ use beast::BEAST;
 #[path = "story_shrine.rs"]
 mod shrine;
 use shrine::SHRINE;
-const CHAPTERS: [&Chapter; 3] = [&HUMAN, &BEAST, &SHRINE];
+#[path = "story_two.rs"]
+mod two;
+pub use two::{Egg, HILL_STAGE, LEVEL2, MAX_FAITH};
+#[path = "story2_human.rs"]
+mod human2;
+use human2::HUMAN2;
+#[path = "story2_beast.rs"]
+mod beast2;
+use beast2::BEAST2;
+#[path = "story2_god.rs"]
+mod god2;
+use god2::GOD2;
+#[path = "story_fight.rs"]
+mod fight;
+const CHAPTERS: [&Chapter; 6] = [&HUMAN, &BEAST, &SHRINE, &HUMAN2, &BEAST2, &GOD2];
 
 /// The chapter in order. Saves remember the name of the step: when one is
 /// renamed or removed, `Story::repair` finds the way back into the chapter.
@@ -175,7 +200,7 @@ const LIKA_HIDES: (f32, f32) = (-4.0, -5.0);
 /// How close is close enough for `Goal::Near`.
 const NEAR: f32 = 3.2;
 /// Material for the water filter and how much of each it takes.
-const FILTER: [&str; 3] = ["sand", "stone", "charcoal"];
+const FILTER: &[&str] = &["sand", "stone", "charcoal"];
 /// Things for the story only: they cannot be sold.
 pub fn for_errand(item: &str) -> bool {
     CHAPTERS.iter().any(|c| c.errand.contains(&item))
@@ -276,7 +301,10 @@ pub struct Story {
     /// Option taken for each question.
     pub picks: BTreeMap<String, u8>,
     asked: Vec<u8>,
-    /// Balance between humans (-3) and monsters (+3).
+    /// 0 in the first chapter, 2 in the second.
+    #[serde(default)]
+    pub part: u8,
+    /// Balance between humans (-6) and monsters (+6).
     pub scale: i8,
     pub trust: u8,
     pub lika: u8,
@@ -285,6 +313,15 @@ pub struct Story {
     /// Name of the first follower in the monster story.
     #[serde(default)]
     pub buddy: String,
+    /// Name of the young dragon.
+    #[serde(default)]
+    pub dragon: String,
+    /// What the god has to spend on small miracles.
+    #[serde(default)]
+    pub faith: u8,
+    /// What stood in the settlement when the story asked for more.
+    #[serde(default)]
+    built: u32,
     /// The current battle belongs to the story.
     pub fighting: bool,
     /// Lost tries at the current fight; the opponents stay tired.
@@ -360,10 +397,16 @@ impl Chapter {
             }
         }
         keys.extend(self.lessons.iter().map(|l| format!("{p}.learn.{}", l.1)));
-        keys.extend(self.errand.map(|i| format!("item.{i}")));
+        keys.extend(self.errand.iter().map(|i| format!("item.{i}")));
+        let first = CHAPTERS[..3].iter().any(|c| c.prefix == p);
         for who in self.people {
             keys.push(format!("npc.{who}"));
-            keys.extend(["before", "after"].map(|w| format!("dialogue.chat.{who}.{w}")));
+            let when: &[_] = if first {
+                &["before", "after"]
+            } else {
+                &["after"]
+            };
+            keys.extend(when.iter().map(|w| format!("dialogue.chat.{who}.{w}")));
         }
         keys.retain(|k| !k.is_empty());
         keys
@@ -375,7 +418,7 @@ pub fn text_keys() -> Vec<String> {
     let more = ["learn.own", "buddy", "buddy.ask", "buddies", "names"];
     keys.extend(more.map(|k| format!("m1.{k}")));
     keys.extend(["learn.own", "names"].map(|k| format!("g1.{k}")));
-    keys.push("npc.agent".into());
+    keys.extend(["npc.agent", "npc.dragon"].map(String::from));
     keys
 }
 
@@ -396,6 +439,9 @@ impl Story {
     }
     fn chapter(&self) -> &'static Chapter {
         match self.side() {
+            Side::Human if self.part == 2 => &HUMAN2,
+            Side::Beast if self.part == 2 => &BEAST2,
+            Side::God if self.part == 2 => &GOD2,
             Side::Human => &HUMAN,
             Side::Beast => &BEAST,
             Side::God => &SHRINE,
@@ -421,7 +467,7 @@ impl Story {
         Form::AGENTS.get(i).copied()
     }
     /// What has to be brought home.
-    pub fn errand(&self) -> [&'static str; 3] {
+    pub fn errand(&self) -> &'static [&'static str] {
         self.chapter().errand
     }
     pub fn now(&self) -> Option<Step> {
@@ -464,6 +510,7 @@ impl Story {
     pub fn ground(&self) -> Ground {
         match self.side() {
             _ if !self.reached("door") || self.step == "door" => Ground::Temple,
+            _ if self.at_the_fair() => Ground::Fair,
             Side::Human if self.in_forest() => Ground::Forest,
             Side::Human => Ground::Village,
             Side::Beast if self.in_temple() => Ground::Pool,
@@ -485,6 +532,7 @@ impl Story {
             Ground::Village => Village::miru(),
             Ground::Den => Village::den(),
             Ground::Shrine => Village::hill(),
+            Ground::Fair => Village::fair(),
             _ => Village::forest(),
         }
     }
@@ -499,11 +547,12 @@ impl Story {
         match (self.side(), who) {
             (Side::Human, "lika") => true,
             (Side::Human, "baru") => self.baru_here(),
-            (Side::Beast, "buddy") => self.reached("grown"),
+            // He was told to look after the bowls.
+            (Side::Beast, "buddy") => self.reached("grown") && !self.during("leave", "taller"),
             (Side::Beast | Side::God, "lika") => {
                 self.step == "night_fight" && self.picked("night", 0)
             }
-            _ => false,
+            _ => self.comes_along(who),
         }
     }
     pub fn dueling(&self) -> bool {
@@ -524,14 +573,16 @@ impl Story {
     /// The road beast, or a small goblin, left something beside the path.
     pub fn beast_brings_gifts(&self) -> bool {
         match self.side() {
-            Side::Human => self.picked("beast", 1),
+            Side::Human => self.picked("beast", 1) || self.shown_the_way(),
             Side::Beast => false,
-            Side::God => self.picked("wish", 1),
+            Side::God => self.picked("wish", 1) || self.shown_the_way(),
         }
     }
     pub fn sky(&self) -> Sky {
         if self.in_temple() {
             Sky::Temple
+        } else if self.part == 2 {
+            self.sky2()
         } else if self.at("whisper", "finish") {
             Sky::Night
         } else if self.side() == Side::God {
@@ -584,6 +635,8 @@ impl Story {
             Ground::Pool => return vec![],
             Ground::Den => return self.den_people(),
             Ground::Shrine => return self.hill_people(),
+            Ground::Fair if self.human() => return self.road_people(),
+            Ground::Fair => return self.market_people(),
             _ => {}
         }
         if self.in_forest() {
@@ -631,6 +684,9 @@ impl Story {
     }
     /// The scenes of the current step, some of them different for some heroes.
     fn scenes(&self) -> Vec<String> {
+        if self.part == 2 {
+            return self.scenes2();
+        }
         if self.side() == Side::God {
             return self.hill_scenes();
         }
@@ -658,7 +714,7 @@ impl Story {
         }
         let mut out = vec![];
         let mut add = |id, x, z| out.push(Npc::new(id, x, z));
-        if self.active() && self.reached("plan") {
+        if self.gathered_at_home() {
             add("baru", -1.3, 0.1);
             add("lika", -2.5, 0.2);
             add("villager", 1.3, 0.1);
@@ -735,6 +791,7 @@ impl GameState {
             _ if self.dialogue.is_some() => None,
             Some(Step::Name) => Some(Naming::Base),
             Some(Step::NameBuddy) => Some(Naming::Buddy),
+            Some(Step::NameDragon) => Some(Naming::Dragon),
             _ => None,
         }
     }
@@ -786,7 +843,11 @@ impl GameState {
         }
         let form = self.story.form().filter(|_| id == "sure");
         let reply = form.map_or(LETTERS[option as usize], Form::id);
-        self.show(&[format!("{id}.{reply}")]);
+        let mut scenes = vec![format!("{id}.{reply}")];
+        if self.story.own_idea(&id, option) {
+            scenes.insert(0, "sign.own".into());
+        }
+        self.show(&scenes);
         if form.is_some() {
             if let Some(d) = &mut self.dialogue {
                 let own = format!("{}.learn.own", self.story.chapter().prefix);
@@ -797,6 +858,9 @@ impl GameState {
     }
     /// What a choice changes. The player is only told in words.
     fn choose(&mut self, question: &str, option: u8) {
+        if self.story.part == 2 {
+            return self.choose2(question, option);
+        }
         let s = &mut self.story;
         // Three questions weigh on the scale: to the humans, to the
         // monsters, or back towards the middle.
@@ -806,11 +870,7 @@ impl GameState {
             Side::God => ["stream", "night", "lamps"],
         };
         if weighty.contains(&question) {
-            s.scale = match option {
-                0 => s.scale - 1,
-                1 => s.scale + 1,
-                _ => s.scale - s.scale.signum(),
-            };
+            s.weigh(option);
         }
         match (question, option) {
             ("wolf", 2) => s.lika += 1,
@@ -854,6 +914,7 @@ impl GameState {
         match self.naming() {
             Some(Naming::Base) => self.story.base = name.into(),
             Some(Naming::Buddy) => self.story.buddy = name.into(),
+            Some(Naming::Dragon) => self.story.dragon = name.into(),
             None => return,
         }
         self.next_step();
@@ -863,11 +924,16 @@ impl GameState {
         let Some(i) = c.position(&self.story.step) else {
             return;
         };
+        let ground = self.story.ground();
+        self.leave_step2();
         let mut next = c.steps[i + 1..].iter().map(|s| s.0);
         let duel = self.story.picked("hunters", 0);
         self.story.step = next.find(|s| *s != "duel" || duel).unwrap_or(DONE).into();
         self.story.tries = 0;
         self.story.asked.clear();
+        if self.story.ground() != ground && self.story.part == 2 {
+            self.village = self.story.arrive();
+        }
         self.enter_step();
     }
     fn enter_step(&mut self) {
@@ -886,6 +952,7 @@ impl GameState {
             // Out of bed and to the others in front of the shrine.
             (self.village.player_x, self.village.player_z) = (-2.6, -0.8);
         }
+        self.enter_step2();
         self.place_people();
         match self.story.now() {
             Some(Step::Say) => {
@@ -950,58 +1017,15 @@ impl GameState {
             }
         }
     }
-    /// Start (again) the fight the story is waiting for.
-    pub fn start_story_fight(&mut self) {
-        let Some(Step::Fight(fight)) = self.story.now() else {
-            return;
-        };
-        if self.battle.is_some() || self.dungeon.is_some() || self.harvest.is_some() {
-            return;
-        }
-        let mut def = match fight {
-            Fight::Wolf => EncounterDef::WOLF,
-            Fight::Duel => EncounterDef::DUEL,
-            Fight::Night => EncounterDef::CHAPTER1,
-        };
-        let mut rest = 0.8f32.powi(self.story.tries as i32);
-        match fight {
-            Fight::Wolf if self.story.picked("wolf", 1) => rest *= 0.7,
-            Fight::Wolf if self.story.picked("stray", 1) => rest *= 0.7,
-            Fight::Night if self.story.picked("water", 1) => def.count -= 1,
-            Fight::Night if !self.story.human() => {
-                // Lika's arrows, or those who come to their senses; else the
-                // leader is found first.
-                if self.story.picked("night", 0) || self.story.picked("night", 1) {
-                    def.count -= 1;
-                } else {
-                    def.leader_hp = def.leader_hp.map(|hp| hp * 0.75);
-                }
-                // The lantern at the gate, or one more on watch.
-                rest *= 0.9;
-            }
-            _ => {}
-        }
-        def.hp *= rest;
-        def.leader_hp = def.leader_hp.map(|hp| hp * rest);
-        if fight == Fight::Night {
-            for q in self.quests.iter_mut().filter(|q| q.id == MAIN_QUEST) {
-                q.accept();
-            }
-        }
-        self.start_encounter(def);
-        if self.story.picked("stray", 0) && fight == Fight::Wolf {
-            // Little room to run between the rocks.
-            for e in self.battle.iter_mut().flat_map(|b| &mut b.enemies) {
-                e.speed *= 0.7;
-            }
-        }
-        self.story.fighting = true;
-    }
     pub(crate) fn story_fight_won(&mut self) {
         self.story.fighting = false;
         self.next_step();
     }
     pub(crate) fn story_fight_lost(&mut self) {
+        if self.story.has_faith() {
+            // Somebody has lit another lantern.
+            self.story.faith = (self.story.faith + 1).min(two::MAX_FAITH);
+        }
         self.story.fighting = false;
         self.story.tries = self.story.tries.saturating_add(1);
     }
@@ -1010,7 +1034,7 @@ impl GameState {
         if let Some(Step::Goal(Goal::Near(x, z))) = self.story.now() {
             let v = &self.village;
             if (v.player_x - x).hypot(v.player_z - z) <= NEAR {
-                if ["well", "pot", "source"].contains(&self.story.step.as_str()) {
+                if ["well", "pot", "source", "cart", "lamp"].contains(&self.story.step.as_str()) {
                     for item in self.story.errand() {
                         self.inventory.take(item, ERRAND_NEED);
                     }
@@ -1029,7 +1053,7 @@ impl GameState {
     }
     pub(crate) fn check_errand(&mut self) {
         let ready = |i: &str| self.inventory.count(i) >= ERRAND_NEED;
-        if self.story.on_errand() && self.story.errand().into_iter().all(ready) {
+        if self.story.on_errand() && self.story.errand().iter().all(|i| ready(i)) {
             self.next_step();
         }
     }
@@ -1051,7 +1075,7 @@ impl GameState {
             Step::Goal(Goal::Near(x, z)) => Some((x, z)),
             Step::Goal(Goal::Errand) => place("walk"),
             Step::Goal(Goal::Visit(what)) => place(what),
-            Step::Goal(Goal::Town) => place("farm"),
+            Step::Goal(Goal::Town | Goal::Raise) => place("farm"),
             _ => None,
         }
     }
@@ -1077,3 +1101,6 @@ pub const MAIN_QUEST: &str = "main_ch1_unregistered";
 #[cfg(test)]
 #[path = "story_tests.rs"]
 mod tests;
+#[cfg(test)]
+#[path = "story2_tests.rs"]
+mod tests2;

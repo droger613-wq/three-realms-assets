@@ -7,7 +7,7 @@ use crate::{
     Game, UiLocale,
 };
 use bevy::prelude::*;
-use game_core::{orb::OrbColor, skill_catalog::skill_def, weapon::WeaponKind};
+use game_core::{orb::OrbColor, skill_catalog::skill_def, story::Fight, weapon::WeaponKind};
 
 #[derive(Component)]
 pub struct EnemyMarker {
@@ -69,9 +69,25 @@ pub fn element_color(c: OrbColor) -> Color {
     }
 }
 
-pub fn setup(mut commands: Commands, assets: Res<AssetServer>) {
+/// What robbers put on their heads.
+#[derive(Resource)]
+pub struct Horn(Handle<Mesh>, Handle<StandardMaterial>);
+
+pub fn setup(
+    mut commands: Commands,
+    assets: Res<AssetServer>,
+    mut meshes: ResMut<Assets<Mesh>>,
+    mut mats: ResMut<Assets<StandardMaterial>>,
+) {
     let bolts = OrbColor::ALL.map(|c| assets.load(format!("{}#Scene0", bolt_model(c))));
     commands.insert_resource(BoltArt(bolts));
+    let black = mats.add(StandardMaterial {
+        base_color: Color::srgb(0.16, 0.13, 0.18),
+        perceptual_roughness: 0.8,
+        ..default()
+    });
+    let horn = meshes.add(Cone::new(0.17, 0.85).mesh().resolution(7));
+    commands.insert_resource(Horn(horn, black));
     for (who, file, weapon, x, z) in [
         // Baru's model already holds a blade.
         (
@@ -94,6 +110,40 @@ pub fn setup(mut commands: Commands, assets: Res<AssetServer>) {
             Visibility::default(),
             Companion { beat: z, who },
         ));
+    }
+}
+
+/// Friends of the second chapter, who are only there for one fight.
+const FRIENDS: [(&str, f32, f32); 4] = [
+    ("ryan", -1.3, -1.5),
+    ("envoy", -1.6, -1.7),
+    ("sisi", -1.5, -1.5),
+    ("hiel", -2.4, -1.3),
+];
+pub fn bring_friends(
+    mut commands: Commands,
+    game: Res<Game>,
+    assets: Res<AssetServer>,
+    there: Query<(Entity, &Companion)>,
+) {
+    let g = &game.0;
+    for (who, x, z) in FRIENDS {
+        let old = there.iter().find(|c| c.1.who == who).map(|c| c.0);
+        match (g.battle.is_some() && g.story.beside(who), old) {
+            (true, None) => {
+                let look = cast::person(who);
+                commands.spawn((
+                    Actor::new(&assets, look.model),
+                    Transform::from_xyz(LANE_X + x, look.lift, z)
+                        .with_scale(Vec3::splat(look.size))
+                        .with_rotation(Quat::from_rotation_y(std::f32::consts::FRAC_PI_2)),
+                    Visibility::default(),
+                    Companion { beat: z, who },
+                ));
+            }
+            (false, Some(e)) => commands.entity(e).despawn(),
+            _ => {}
+        }
     }
 }
 
@@ -155,7 +205,7 @@ pub fn stage_hero(
         if beat < time.delta_secs() && !friend.busy() {
             friend.play_once(match c.who {
                 "baru" => Clip::Cheer,
-                "buddy" => Clip::Slice,
+                "buddy" | "ryan" => Clip::Slice,
                 _ => Clip::Shoot,
             });
         }
@@ -170,10 +220,15 @@ pub fn sync_enemies(
     time: Res<Time>,
     mut models: Query<(Entity, &mut EnemyMarker, &mut Transform)>,
     bars: Query<Entity, With<EnemyBar>>,
+    horn: Res<Horn>,
     camera: Single<(&Camera, &GlobalTransform), With<Camera3d>>,
-    mut shown: Local<Option<(usize, bool)>>,
+    mut shown: Local<Option<(usize, bool, Option<Fight>)>>,
 ) {
-    let now = game.0.battle.as_ref().map(|b| (b.enemies.len(), b.boss));
+    let now = game
+        .0
+        .battle
+        .as_ref()
+        .map(|b| (b.enemies.len(), b.boss, game.0.story.fight()));
     if *shown != now {
         *shown = now;
         for e in models.iter().map(|m| m.0).chain(bars.iter()) {
@@ -182,11 +237,10 @@ pub fn sync_enemies(
         let Some(b) = &game.0.battle else { return };
         for (index, e) in b.enemies.iter().enumerate() {
             let floor = game.0.dungeon.as_ref().map_or(0, |d| d.floor);
-            let look = if game.0.story.dueling() {
-                cast::RIVAL
-            } else {
-                cast::enemy(floor, b.boss, index, index + 1 == b.enemies.len())
-            };
+            let fight = game.0.story.fight();
+            let look = fight
+                .and_then(|f| cast::story_enemy(f, index))
+                .unwrap_or_else(|| cast::enemy(floor, b.boss, index, index + 1 == b.enemies.len()));
             let mut foe = commands.spawn((
                 Visibility::default(),
                 Transform::from_xyz(LANE_X + e.x, 0.0, 0.0).with_scale(Vec3::ZERO),
@@ -207,6 +261,19 @@ pub fn sync_enemies(
                 foe.insert(WorldAssetRoot(
                     assets.load(format!("{}#Scene0", look.model)),
                 ));
+            }
+            if fight == Some(Fight::Horns) {
+                // Two carrots, painted black.
+                foe.with_children(|f| {
+                    for side in [-1.0, 1.0] {
+                        f.spawn((
+                            Mesh3d(horn.0.clone()),
+                            MeshMaterial3d(horn.1.clone()),
+                            Transform::from_xyz(side * 0.46, 2.32, 0.1)
+                                .with_rotation(Quat::from_rotation_z(side * -0.5)),
+                        ));
+                    }
+                });
             }
             commands
                 .spawn((
@@ -268,7 +335,13 @@ pub fn sync_enemies(
         let lane = if m.index % 2 == 0 { -0.45 } else { 0.45 };
         let goal = Vec3::new(LANE_X + e.x + 0.6, 0.05, lane);
         at.translation = at.translation.lerp(goal, (dt * 12.0).min(1.0));
-        at.rotation = Quat::from_rotation_y(-std::f32::consts::FRAC_PI_2 + 0.45);
+        let mut lean = 0.0;
+        if b.charging() {
+            // Head down, and dust behind.
+            lean = 0.16 + (t * 22.0).sin() * 0.05;
+        }
+        at.rotation = Quat::from_rotation_y(-std::f32::consts::FRAC_PI_2 + 0.45)
+            * Quat::from_rotation_x(lean);
     }
 }
 
