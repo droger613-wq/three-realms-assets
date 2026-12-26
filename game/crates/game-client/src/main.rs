@@ -3,6 +3,7 @@
 mod act;
 mod actors;
 mod board;
+mod cast;
 mod harvest_view;
 mod hud;
 mod i18n;
@@ -123,6 +124,7 @@ fn main() {
                     harvest_view::show_strikes,
                     harvest_view::fade_flashes,
                     town_view::sync_town,
+                    town_view::staff,
                     town_view::stroll,
                     town_view::place_tags,
                 )

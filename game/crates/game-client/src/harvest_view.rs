@@ -2,6 +2,7 @@
 use crate::{
     act::Press,
     actors::{Actor, Clip},
+    cast,
     input::Pointer,
     lane::{element_color, BoltArt},
     scene::{Kit, PlayerMarker, TreeParts},
@@ -11,7 +12,7 @@ use crate::{
 };
 use bevy::prelude::*;
 use game_core::{
-    harvest::{Area, Foe, Growth, ARENA},
+    harvest::{Area, Growth, ARENA},
     orb::OrbColor,
 };
 
@@ -306,36 +307,6 @@ pub fn sync_growth(
     }
 }
 
-/// (model, size, walk cycle); slimes wobble instead of walking.
-fn foe_look(area: Area, f: &Foe) -> (&'static str, f32, Option<Clip>) {
-    let mushroom = ("models/monsters/mushroom.glb", 0.36, Some(Clip::Waddle));
-    let king = (
-        "models/monsters/mushroom_king.glb",
-        0.62,
-        Some(Clip::Waddle),
-    );
-    // Animated models cost more, so slimes make up most of the crowd.
-    let special = f.id % 5 == 0;
-    match (area, f.elite) {
-        (Area::Quarry, true) => {
-            let path = "models/characters_art/char_23_skeleton_knight.glb";
-            (path, 1.15, Some(Clip::March))
-        }
-        (Area::Meadow, true) => {
-            let path = "models/characters_art/char_20_king_slime.glb";
-            (path, 1.9, Some(Clip::Waddle))
-        }
-        (_, true) => king,
-        (Area::Quarry, _) if special => {
-            let path = "models/monsters/skeleton_minion.glb";
-            (path, 0.72, Some(Clip::March))
-        }
-        (_, _) if special => mushroom,
-        (Area::Meadow, _) => ("models/monsters/slime_water.glb", 1.05, None),
-        _ => ("models/monsters/slime_black_crystal.glb", 1.05, None),
-    }
-}
-
 pub fn sync_foes(
     mut commands: Commands,
     game: Res<Game>,
@@ -370,7 +341,7 @@ pub fn sync_foes(
         at.rotation = Quat::from_rotation_y((run.x - f.x).atan2(run.z - f.z));
     }
     for f in run.foes.iter().filter(|f| !known.contains(&f.id)) {
-        let (model, size, walk) = foe_look(run.area, f);
+        let look = cast::foe(run.area, f.id, f.elite);
         let mut e = commands.spawn((
             Transform::from_translation(FIELD + Vec3::new(f.x, 0.03, f.z))
                 .with_scale(Vec3::splat(0.01)),
@@ -378,18 +349,20 @@ pub fn sync_foes(
             RunPiece,
             FoeView {
                 id: f.id,
-                size,
-                wobbles: walk.is_none(),
+                size: look.size,
+                wobbles: look.walk.is_none(),
                 seen_hp: f.hp,
                 squash: 0.0,
             },
         ));
-        if let Some(walk) = walk {
-            let mut actor = Actor::new(&assets, model);
+        if let Some(walk) = look.walk {
+            let mut actor = Actor::new(&assets, look.model);
             actor.base = walk;
             e.insert(actor);
         } else {
-            e.insert(WorldAssetRoot(assets.load(format!("{model}#Scene0"))));
+            e.insert(WorldAssetRoot(
+                assets.load(format!("{}#Scene0", look.model)),
+            ));
         }
     }
 }

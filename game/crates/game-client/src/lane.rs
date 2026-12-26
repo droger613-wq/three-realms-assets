@@ -1,6 +1,7 @@
 //! What happens on the battle lane: enemies, companions, spells, numbers.
 use crate::{
     actors::{Actor, Clip},
+    cast,
     scene::{stage, PlayerMarker, Stage, LANE_X},
     theme::{text_bundle, BERRY, HONEY, PLASTER, TIMBER_DARK},
     Game, UiLocale,
@@ -156,54 +157,6 @@ pub fn stage_hero(
     }
 }
 
-struct Look {
-    model: &'static str,
-    size: f32,
-    /// Health bar height at scale 1.
-    tall: f32,
-    /// Walk cycle; None for slimes, which wobble.
-    walk: Option<Clip>,
-}
-
-/// Slimes and mushrooms attack the village, led by the mushroom king; the
-/// dungeon mixes slimes with skeletons, with more kinds further down.
-fn enemy_look(floor: u32, boss: bool, index: usize) -> Look {
-    let slime = |model, size| Look {
-        model,
-        size,
-        tall: 1.12,
-        walk: None,
-    };
-    let black = |size| slime("models/monsters/slime_black_crystal.glb", size);
-    let skeleton = |model, size| Look {
-        model,
-        size,
-        tall: 2.35,
-        walk: Some(Clip::March),
-    };
-    let mushroom = |model, size, tall| Look {
-        model,
-        size,
-        tall,
-        walk: Some(Clip::Waddle),
-    };
-    let minion = || skeleton("models/monsters/skeleton_minion.glb", 0.75);
-    match (floor, boss, index) {
-        (0, _, 4) => mushroom("models/monsters/mushroom_king.glb", 0.72, 3.8),
-        (0, _, i) if i % 2 == 1 => mushroom("models/monsters/mushroom.glb", 0.42, 3.5),
-        (0, ..) => black(1.25),
-        (_, true, 0) => skeleton("models/characters_art/char_23_skeleton_knight.glb", 1.1),
-        (_, true, _) => black(1.4),
-        (1, _, i) if i % 2 == 0 => slime("models/monsters/slime_water.glb", 1.25),
-        (1, ..) => minion(),
-        (_, _, i) => match i % 3 {
-            0 => minion(),
-            1 => skeleton("models/monsters/skeleton_rogue.glb", 0.75),
-            _ => skeleton("models/monsters/skeleton_mage.glb", 0.75),
-        },
-    }
-}
-
 /// Spawn models when a battle starts, remove them when it ends.
 pub fn sync_enemies(
     mut commands: Commands,
@@ -224,7 +177,7 @@ pub fn sync_enemies(
         let Some(b) = &game.0.battle else { return };
         for (index, e) in b.enemies.iter().enumerate() {
             let floor = game.0.dungeon.as_ref().map_or(0, |d| d.floor);
-            let look = enemy_look(floor, b.boss, index);
+            let look = cast::enemy(floor, b.boss, index);
             let mut foe = commands.spawn((
                 Visibility::default(),
                 Transform::from_xyz(LANE_X + e.x, 0.0, 0.0).with_scale(Vec3::ZERO),

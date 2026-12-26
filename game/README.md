@@ -20,7 +20,7 @@
 - `crates/game-client`：Bevy 0.20.1 畫面。
   - `input` 觸控與滑鼠合成同一個指標；`act` 所有可點的動作；`ui`／`hud`／`modals` 介面；`theme` 配色、字型與元件
   - `board` 轉珠盤；`lane` 戰場；`scene` 村莊與鏡頭；`actors` 角色動作與手持武器；`save` 存檔
-  - `modes` 採集與據點的面板；`harvest_view`、`town_view` 對應的 3D 場景；`sound` 比對前後狀態決定播放哪個音效；`naming` 主角命名（用網頁的輸入欄，才能打中文）
+  - `modes` 採集與據點的面板；`cast` 決定誰在哪裡登場（完整名單見 `CHARACTERS.md`）；`harvest_view`、`town_view` 對應的 3D 場景；`sound` 比對前後狀態決定播放哪個音效；`naming` 主角命名（用網頁的輸入欄，才能打中文）
 
 ## 規範
 - 單檔不超過 1200 行；提交前跑 `cargo fmt`。

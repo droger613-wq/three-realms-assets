@@ -2,6 +2,7 @@
 use crate::{
     act::{visit, Press},
     actors::{Actor, Clip},
+    cast,
     harvest_view::FIELD,
     input::Pointer,
     town_view::{TOWN, TOWN_DEPTH, TOWN_WIDTH},
@@ -245,16 +246,25 @@ fn setup_village(kit: &mut Kit, trees: &TreeParts, g: &GameState) {
         );
     }
     for npc in &g.village.npcs {
-        let file = match npc.id.as_str() {
-            "lika" => "models/characters/female_lika_slim.glb",
-            "baru" => "models/characters_art/char_28_baru_and_dragon.glb",
-            _ => "models/characters/race_human_blacksmith_male.glb",
-        };
         kit.commands.spawn((
-            Actor::new(kit.assets, file),
+            Actor::new(kit.assets, cast::npc(&npc.id)),
             Transform::from_xyz(npc.x, 0.0, npc.z)
                 .with_scale(Vec3::splat(0.7))
                 .with_rotation(Quat::from_rotation_y(0.7)),
+            Visibility::default(),
+        ));
+    }
+    for p in &g.village.places {
+        let Some((_, file)) = cast::KEEPERS.iter().find(|k| k.0 == p.id) else {
+            continue;
+        };
+        // Beside the door, looking at the square.
+        let door = Vec3::new(p.x, 0.0, p.z) + Vec3::new(1.5, 0.0, 2.5);
+        kit.commands.spawn((
+            Actor::new(kit.assets, file),
+            Transform::from_translation(door)
+                .with_scale(Vec3::splat(0.68))
+                .with_rotation(Quat::from_rotation_y(0.5)),
             Visibility::default(),
         ));
     }
