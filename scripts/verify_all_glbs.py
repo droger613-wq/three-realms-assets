@@ -50,6 +50,8 @@ for path in glb_files:
             ok = ok and len(arms) >= 1 and acts >= 1
         else:
             ok = ok and len(arms) >= 1 and acts >= 10
+    elif rel.startswith("catalog_"):
+        ok = ok and len(arms) >= 1 and acts >= 3
     elif rel.startswith("monsters/"):
         ok = ok and acts >= 1
     status = "OK" if ok else "FAIL"
