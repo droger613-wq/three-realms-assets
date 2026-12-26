@@ -3,6 +3,7 @@
 mod act;
 mod actors;
 mod board;
+mod burst;
 mod cast;
 mod harvest_view;
 mod hud;
@@ -75,6 +76,7 @@ fn main() {
         .init_resource::<act::Press>()
         .init_resource::<board::BoardPlay>()
         .init_resource::<scene::Walk>()
+        .init_resource::<harvest_view::Blows>()
         .init_resource::<ui::UiState>()
         .add_message::<act::DoAct>()
         .add_systems(
@@ -85,6 +87,7 @@ fn main() {
                 lane::setup,
                 wear::setup,
                 harvest_view::setup,
+                burst::setup,
                 town_view::setup,
                 story_view::setup,
                 ui::setup_ui,
@@ -108,6 +111,7 @@ fn main() {
                     ui::tick_game,
                     save::autosave,
                     sound::listen,
+                    sound::play_music,
                 )
                     .chain(),
                 (
@@ -140,7 +144,7 @@ fn main() {
                     harvest_view::sync_foes,
                     harvest_view::sync_drops,
                     harvest_view::show_strikes,
-                    harvest_view::fade_flashes,
+                    burst::move_pieces,
                     town_view::sync_town,
                     town_view::staff,
                     town_view::stroll,

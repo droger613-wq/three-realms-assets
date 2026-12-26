@@ -14,6 +14,7 @@ use game_core::{
     orb::OrbColor,
     skill_catalog::skill_def,
     state::{GameState, Outcome},
+    story::Sky,
 };
 
 /// File in `assets/sounds` (made by `tools/build_sounds.py`) and its loudness.
@@ -78,6 +79,13 @@ mod page {
         pub fn level() -> usize;
         #[wasm_bindgen(js_name = keepSoundLevel)]
         pub fn keep_level(level: usize);
+        /// Scenes in order of preference, separated by commas.
+        #[wasm_bindgen(js_name = playMusic)]
+        pub fn music(scenes: &str, gain: f32);
+        #[wasm_bindgen(js_name = musicLevel)]
+        pub fn music_level() -> usize;
+        #[wasm_bindgen(js_name = keepMusicLevel)]
+        pub fn keep_music_level(level: usize);
     }
 }
 /// The desktop development build is silent.
@@ -89,15 +97,56 @@ mod page {
         2
     }
     pub fn keep_level(_: usize) {}
+    pub fn music(_: &str, _: f32) {}
+    pub fn music_level() -> usize {
+        2
+    }
+    pub fn keep_music_level(_: usize) {}
 }
 
 pub fn setup(mut ui: ResMut<UiState>) {
     ui.sound = page::level().min(LEVELS.len() - 1);
+    ui.music = page::music_level().min(LEVELS.len() - 1);
     page::load(&SOUNDS.map(|s| s.0).join(","));
 }
 pub fn set_level(ui: &mut UiState, level: usize) {
     ui.sound = level.min(LEVELS.len() - 1);
     page::keep_level(ui.sound);
+}
+
+pub fn set_music_level(ui: &mut UiState, level: usize) {
+    ui.music = level.min(LEVELS.len() - 1);
+    page::keep_music_level(ui.music);
+}
+
+/// Music stays behind the sound effects.
+const MUSIC_GAIN: f32 = 0.6;
+/// What should be playing, best match first; the page takes the first scene
+/// that has a file. Every new fight takes the next battle tune.
+fn scene(g: &GameState, ui: &UiState) -> &'static str {
+    let night = g.story.sky() != Sky::Day;
+    match (&g.battle, &g.dungeon, &g.harvest) {
+        _ if matches!(ui.modal, Modal::Title | Modal::NewGame) => "title,village",
+        (Some(b), _, _) if b.boss => "boss,battle",
+        (Some(_), _, _) => "battle",
+        (None, Some(_), _) => "dungeon,gather",
+        (None, None, Some(_)) => "gather",
+        _ if g.in_town && night => "night,base",
+        _ if g.in_town => "base",
+        _ if night => "night,village",
+        _ => "village",
+    }
+}
+pub fn play_music(
+    game: Res<Game>,
+    ui: Res<UiState>,
+    mut last: Local<Option<(&'static str, usize)>>,
+) {
+    let now = (scene(&game.0, &ui), ui.music);
+    if *last != Some(now) {
+        *last = Some(now);
+        page::music(now.0, LEVELS[ui.music] * MUSIC_GAIN);
+    }
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -379,6 +428,24 @@ mod tests {
         }
         for c in OrbColor::ALL {
             assert!(SOUNDS.iter().any(|s| s.0 == element(c)));
+        }
+    }
+    #[test]
+    fn every_place_has_its_music() {
+        let mut ui = UiState::default();
+        ui.open(Modal::None);
+        let mut g = GameState::new_game(1);
+        assert_eq!(scene(&g, &ui), "village");
+        assert!(g.start_harvest(Area::Meadow));
+        assert_eq!(scene(&g, &ui), "gather");
+        g.harvest = None;
+        g.in_town = true;
+        assert_eq!(scene(&g, &ui), "base");
+        ui.open(Modal::Title);
+        assert_eq!(scene(&g, &ui), "title,village");
+        let list = include_str!("../assets/music/list.json");
+        for name in ["base", "gather", "battle"] {
+            assert!(list.contains(&format!("\"{name}\"")));
         }
     }
     #[test]

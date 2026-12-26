@@ -16,6 +16,7 @@
 - 打輸由夥伴帶回村，練到的經驗保留，可以再試。
 
 - 音效：選單可調靜音、小、中、大。瀏覽器要等玩家碰過畫面才准許出聲。素材來自 Kenney（CC0），由 `tools/build_sounds.py` 產生。
+- 背景音樂：原始檔放 `audio/bgm/bgm_<場景>.*`，名字加進 `tools/build_music.py` 的 `USED` 後執行即可；同一場景可以有多首（`battle_2`、`battle_3`…），每場戰鬥輪流換下一首。場景有 title、village、night、base、gather、dungeon、battle、boss，沒有檔案的場景會用替代曲或保持安靜。
 - 存檔：每 5 秒自動存在瀏覽器的 localStorage（戰鬥和採集途中不存），開場可選繼續或新遊戲。主角名字由玩家輸入。
 
 ## 模組
@@ -24,13 +25,14 @@
 - `crates/game-client`：Bevy 0.20.1 畫面。
   - `input` 觸控與滑鼠合成同一個指標；`act` 所有可點的動作；`ui`／`hud`／`modals` 介面；`theme` 配色、字型與元件
   - `board` 轉珠盤；`lane` 戰場；`scene` 村莊與鏡頭；`actors` 角色動作與手持武器；`save` 存檔
-  - `modes` 採集與據點的面板；`smithy` 武器店與鍛造的面板；`cast` 決定誰在哪裡登場（完整名單見 `CHARACTERS.md`）；`harvest_view`、`town_view` 對應的 3D 場景；`story_view` 劇情人物、目標指標、旗幟、圍牆和天色；`sound` 比對前後狀態決定播放哪個音效；`naming` 主角命名（用網頁的輸入欄，才能打中文）
+  - `modes` 採集與據點的面板；`smithy` 武器店與鍛造的面板；`cast` 決定誰在哪裡登場（完整名單見 `CHARACTERS.md`）；`harvest_view`、`town_view` 對應的 3D 場景；`story_view` 劇情人物、目標指標、旗幟、圍牆和天色；`burst` 採集時各元素的打擊特效；`sound` 比對前後狀態決定播放哪個音效；`naming` 主角命名（用網頁的輸入欄，才能打中文）
 
 ## 規範
 - 單檔不超過 1200 行；提交前跑 `cargo fmt`。
 - 玩家看得到的字都放 `assets/i18n/zh-TW.json`。加字後執行 `python3 tools/build_font.py` 重建字型；字型另含 5401 個常用字供玩家取名；缺字或缺 key 時測試會失敗。
 - 劇情台詞的 key 是 `ch1.<場景>.<第幾句>`，誰說話和場景順序在 `story.rs`；兩邊句數不合時測試會失敗。
 - 介面圖示由遊戲模型算圖，不另外畫：`cd tools/icons && npm i && npm run render`。
+- 新的建築模型先跑 `python3 tools/fix_overlaps.py <檔案>`：同一平面上疊了兩種顏色的牆會閃爍破碎，加 `--write` 可直接修正。
 - 直式、橫式都要能玩；不顯示鍵盤提示。
 - 平衡以「玩家模擬」測試把關（`state_tests.rs`）：完全不操作會輸，新手隨手拖第一章要會贏。
 - 可發展關係的角色都是成年人，關係需要雙方同意；畫面保持全年齡。

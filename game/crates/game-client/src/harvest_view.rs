@@ -2,19 +2,17 @@
 use crate::{
     act::Press,
     actors::{Actor, Clip},
+    burst::{BurstArt, Piece, Thrower},
     cast,
     input::Pointer,
-    lane::{element_color, BoltArt},
+    lane::BoltArt,
     scene::{Kit, PlayerMarker, TreeParts, FLOWERS},
     theme::{PLASTER, TIMBER_DARK},
     ui::UiState,
     Game,
 };
 use bevy::prelude::*;
-use game_core::{
-    harvest::{Area, Growth, ARENA},
-    orb::OrbColor,
-};
+use game_core::harvest::{Area, Growth, ARENA};
 
 /// Centre of the field in the world.
 pub const FIELD: Vec3 = Vec3::new(0.0, 0.0, 600.0);
@@ -30,11 +28,6 @@ pub struct FieldArt {
     meat: (Handle<Mesh>, Handle<StandardMaterial>),
     sand: Handle<StandardMaterial>,
     charcoal: Handle<StandardMaterial>,
-    disc: Handle<Mesh>,
-    ring: Handle<Mesh>,
-    arc: Handle<Mesh>,
-    glow: [Handle<StandardMaterial>; OrbColor::COUNT],
-    slash: Handle<StandardMaterial>,
 }
 /// Everything that belongs to the current run.
 #[derive(Component)]
@@ -51,17 +44,13 @@ pub struct FoeView {
     lift: f32,
     seen_hp: f32,
     squash: f32,
+    tall: f32,
 }
 #[derive(Component)]
 pub struct DropView(u32);
-/// Flat flash on the ground, or a spark flying off (when it has a velocity).
-#[derive(Component)]
-pub struct Flash {
-    age: f32,
-    life: f32,
-    size: f32,
-    fly: Vec3,
-}
+/// Who was hit since the last frame: where, how tall, and whether that was all.
+#[derive(Resource, Default)]
+pub struct Blows(Vec<(Vec3, f32, bool)>);
 #[derive(Component)]
 pub struct Stick {
     knob: bool,
@@ -87,21 +76,6 @@ pub fn setup(
         MeshMaterial3d(ground_mat.clone()),
         Transform::from_translation(FIELD),
     ));
-    let glow = OrbColor::ALL.map(|c| {
-        kit.mats.add(StandardMaterial {
-            base_color: element_color(c).with_alpha(0.55),
-            alpha_mode: AlphaMode::Blend,
-            unlit: true,
-            ..default()
-        })
-    });
-    let slash = kit.mats.add(StandardMaterial {
-        base_color: Color::srgba(1.0, 0.98, 0.9, 0.5),
-        alpha_mode: AlphaMode::Blend,
-        unlit: true,
-        cull_mode: None,
-        ..default()
-    });
     let art = FieldArt {
         grass: kit.meshes.add(grass_mesh()),
         grass_mat: kit.mat(Color::WHITE),
@@ -112,11 +86,6 @@ pub fn setup(
         ),
         sand: kit.mat(Color::srgb(0.92, 0.82, 0.57)),
         charcoal: kit.mat(Color::srgb(0.20, 0.18, 0.22)),
-        disc: kit.meshes.add(Circle::new(1.0)),
-        ring: kit.meshes.add(Annulus::new(0.86, 1.0)),
-        arc: kit.meshes.add(CircularSector::from_degrees(1.0, 150.0)),
-        glow,
-        slash,
         trees,
     };
     commands.insert_resource(art);
@@ -345,6 +314,7 @@ pub fn sync_foes(
     game: Res<Game>,
     assets: Res<AssetServer>,
     time: Res<Time>,
+    mut blows: ResMut<Blows>,
     mut views: Query<(Entity, &mut FoeView, &mut Transform)>,
 ) {
     let Some(run) = &game.0.harvest else { return };
@@ -354,6 +324,10 @@ pub fn sync_foes(
         known.push(v.id);
         let Some(f) = run.foes.iter().find(|f| f.id == v.id) else {
             // Calmed: puff away.
+            if v.seen_hp > 0.0 {
+                v.seen_hp = 0.0;
+                blows.0.push((at.translation, v.tall, true));
+            }
             at.scale *= (1.0 - dt * 9.0).max(0.0);
             if at.scale.x < 0.08 {
                 commands.entity(e).despawn();
@@ -362,6 +336,7 @@ pub fn sync_foes(
         };
         if v.seen_hp > f.hp {
             v.squash = 1.0;
+            blows.0.push((at.translation, v.tall, false));
             v.seen_hp = f.hp;
         }
         v.squash = (v.squash - dt * 5.0).max(0.0);
@@ -388,6 +363,7 @@ pub fn sync_foes(
                 lift: look.lift,
                 seen_hp: f.hp,
                 squash: 0.0,
+                tall: look.size * look.tall,
             },
         ));
         if let Some(walk) = look.walk {
@@ -457,10 +433,13 @@ pub fn sync_drops(
 pub fn show_strikes(
     mut commands: Commands,
     mut game: ResMut<Game>,
-    art: Res<FieldArt>,
+    art: Res<BurstArt>,
     bolts: Res<BoltArt>,
     time: Res<Time>,
     hero: Single<(&mut Transform, &mut Actor), With<PlayerMarker>>,
+    camera: Single<&GlobalTransform, With<Camera3d>>,
+    pieces: Query<(), With<Piece>>,
+    mut blows: ResMut<Blows>,
     mut swings: Local<u32>,
 ) {
     let Some(run) = &mut game.0.harvest else {
@@ -475,87 +454,26 @@ pub fn show_strikes(
         actor.play_once(Clip::Slice);
     }
     *swings = run.swings;
-    let flat = Quat::from_rotation_x(-std::f32::consts::FRAC_PI_2);
+    let mut thrower = Thrower {
+        commands: &mut commands,
+        art: &art,
+        facing: camera.rotation(),
+        alive: pieces.iter().len(),
+        seed: time.elapsed().as_millis() as u32,
+    };
     for s in std::mem::take(&mut run.strikes) {
-        let at = FIELD + Vec3::new(s.x, 0.12, s.z);
-        let mut flash = |mesh: &Handle<Mesh>, mat, at: Vec3, turn: Quat, size, life| {
-            commands.spawn((
-                Mesh3d(mesh.clone()),
-                MeshMaterial3d(mat),
-                Transform::from_translation(at)
-                    .with_rotation(turn)
-                    .with_scale(Vec3::splat(size * 0.3)),
-                bevy::light::NotShadowCaster,
-                RunPiece,
-                Flash {
-                    age: 0.0,
-                    life,
-                    size,
-                    fly: Vec3::ZERO,
-                },
-            ));
-        };
-        let Some(element) = s.element else {
-            let turn = Quat::from_rotation_y((-run.face.0).atan2(-run.face.1)) * flat;
-            let hero = FIELD + Vec3::new(run.x, 0.55, run.z);
-            flash(
-                &art.arc,
-                match run.boost {
-                    Some((e, _)) => art.glow[e as usize].clone(),
-                    None => art.slash.clone(),
-                },
-                hero,
-                turn,
-                2.6 * run.reach,
-                0.16,
-            );
-            continue;
-        };
-        let glow = &art.glow[element as usize];
-        flash(&art.disc, glow.clone(), at, flat, s.radius, 0.3);
-        let above = at + Vec3::Y * 0.05;
-        flash(&art.ring, glow.clone(), above, flat, s.radius * 1.08, 0.42);
-        for i in 0..4 {
-            let a = i as f32 * std::f32::consts::FRAC_PI_2 + s.x;
-            let out = Vec3::new(a.cos() * s.radius * 1.6, 4.2, a.sin() * s.radius * 1.6);
-            commands.spawn((
-                WorldAssetRoot(bolts.0[element as usize].clone()),
-                Transform::from_translation(at)
-                    .with_rotation(Quat::from_rotation_y(out.x.atan2(out.z)))
-                    .with_scale(Vec3::splat(0.9)),
-                Visibility::default(),
-                RunPiece,
-                Flash {
-                    age: 0.0,
-                    life: 0.45,
-                    size: 0.9,
-                    fly: out,
-                },
-            ));
+        if let Some(element) = s.element {
+            thrower.element(element, FIELD + Vec3::new(s.x, 0.0, s.z), s.radius, &bolts);
+        } else {
+            let turn = Quat::from_rotation_y((-run.face.0).atan2(-run.face.1));
+            let at = FIELD + Vec3::new(run.x, 0.55, run.z);
+            thrower.swing(at, turn, 2.6 * run.reach, run.boost.map(|b| b.0));
         }
     }
-}
-
-pub fn fade_flashes(
-    mut commands: Commands,
-    time: Res<Time>,
-    mut flashes: Query<(Entity, &mut Flash, &mut Transform)>,
-) {
-    let dt = time.delta_secs();
-    for (e, mut f, mut t) in &mut flashes {
-        f.age += dt;
-        if f.age >= f.life {
-            commands.entity(e).despawn();
-            continue;
-        }
-        let k = f.age / f.life;
-        if f.fly == Vec3::ZERO {
-            t.scale = Vec3::splat(f.size * (1.0 - 0.7 * (1.0 - k).powi(3)));
-        } else {
-            let pull = 11.0 * dt;
-            t.translation += f.fly * dt;
-            f.fly.y -= pull;
-            t.scale = Vec3::splat(f.size * (1.0 - k));
+    for (at, tall, calmed) in blows.0.drain(..) {
+        thrower.hit(at, tall);
+        if calmed {
+            thrower.puff(at, tall);
         }
     }
 }
