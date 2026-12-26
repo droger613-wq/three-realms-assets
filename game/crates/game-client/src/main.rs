@@ -18,6 +18,7 @@ mod scene;
 mod smithy;
 mod sound;
 mod story_view;
+mod temple;
 mod theme;
 mod town_view;
 mod ui;
@@ -90,6 +91,7 @@ fn main() {
                 burst::setup,
                 town_view::setup,
                 story_view::setup,
+                temple::setup,
                 ui::setup_ui,
                 sound::setup,
                 ui::spawn_labels,

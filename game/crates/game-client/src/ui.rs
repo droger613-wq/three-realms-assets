@@ -12,7 +12,9 @@ use crate::{
     Game, UiLocale,
 };
 use bevy::{prelude::*, ui::UiGlobalTransform};
-use game_core::{harvest, level::exp_for_next, metal::Metal, orb::OrbColor, state::GameState};
+use game_core::{
+    harvest, level::exp_for_next, metal::Metal, orb::OrbColor, save::Problem, state::GameState,
+};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Modal {
@@ -45,6 +47,8 @@ pub struct UiState {
     pub forge: (usize, usize),
     /// Name and level of the saved game, for the title screen.
     pub saved: Option<(String, u32)>,
+    /// There is a saved game, but this version cannot use it.
+    pub save_problem: Option<Problem>,
     /// How far the settlement is dragged on wide screens: 0 = back rows, 1 = front.
     pub town_pan: f32,
     /// Index into `sound::LEVELS`.
@@ -63,7 +67,9 @@ impl UiState {
         self.scroll = 0.0;
     }
     pub fn show_title(&mut self) {
-        self.saved = save::load().map(|g| (g.player_name.clone(), g.level()));
+        let saved = save::load();
+        self.save_problem = saved.as_ref().and_then(|s| s.as_ref().err().copied());
+        self.saved = saved.and_then(|s| s.ok().map(|g| (g.player_name.clone(), g.level())));
         self.naming = None;
         self.open(Modal::Title);
     }
@@ -203,7 +209,7 @@ fn signature(g: &GameState, ui: &UiState, w: &Window) -> String {
             ui.tab,
             (ui.tree, ui.forge, ui.sound, ui.music),
             g.last_outcome,
-            &ui.saved,
+            (&ui.saved, ui.save_problem),
             &g.player_name,
             g.level(),
             g.rested

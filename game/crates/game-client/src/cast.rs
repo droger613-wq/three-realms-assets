@@ -230,6 +230,7 @@ pub fn person(id: &str) -> Look {
         "baru" => human(BARU),
         "chief" => human("models/characters_art/char_04_village_chief_ram.glb"),
         "fio" => human("models/characters_art/char_03_fio_fox_merchant.glb"),
+        "sephia" => human("models/characters_art/char_09_goddess_sephia.glb"),
         "ryan" => human("models/characters_art/char_10_hero_ryan.glb"),
         "taxman" => human("models/catalog_c01/c01_01_noble_m.glb"),
         "wolf" => STORY_WOLF,
@@ -259,7 +260,8 @@ mod tests {
         let mut all: Vec<&str> = RESIDENTS.to_vec();
         all.extend(KEEPERS.map(|k| k.1));
         let people = [
-            "lika", "baru", "villager", "chief", "fio", "ryan", "taxman", "wolf", "beast", "slime0",
+            "sephia", "lika", "baru", "villager", "chief", "fio", "ryan", "taxman", "wolf",
+            "beast", "slime0",
         ];
         all.extend(people.map(|id| person(id).model));
         all.extend(Kind::ALL.into_iter().filter_map(worker));

@@ -13,6 +13,7 @@ use bevy::prelude::*;
 use game_core::{
     battle::best_skills,
     quest::{QuestKind, QuestState},
+    save::Problem,
     skill::exp_for_next,
     skill_catalog::{skill_def, EffectKind, WEAPON_ARTS},
     skill_tree::{TreeKind, SKILL_TREES},
@@ -578,6 +579,13 @@ pub fn title(root: &mut ChildSpawnerCommands, v: &View) {
                 text(p, v.t("title.hint"), 14.0, INK_SOFT);
             }
             _ => {
+                if let Some(why) = v.ui.save_problem {
+                    let key = match why {
+                        Problem::Newer => "title.save.newer",
+                        Problem::Unreadable => "title.save.unreadable",
+                    };
+                    text(p, v.t(key), 17.0, INK);
+                }
                 let ask = Act::AskName(Naming::NewGame);
                 button(p, &v.t("title.new"), ask, ROOF_ORANGE);
                 text(p, v.t("title.hint"), 14.0, INK_SOFT);

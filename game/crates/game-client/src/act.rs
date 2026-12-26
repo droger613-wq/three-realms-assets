@@ -336,7 +336,7 @@ fn run(g: &mut GameState, ui: &mut UiState, loc: &UiLocale, act: &Act) -> Option
             ui.show_title();
         }
         Act::Continue => {
-            let Some(state) = save::load() else {
+            let Some(Ok(state)) = save::load() else {
                 return Some(t("ui.no_save"));
             };
             *g = state;

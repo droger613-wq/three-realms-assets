@@ -6,6 +6,7 @@ use crate::{
     harvest_view::FIELD,
     input::Pointer,
     story_view::{sky_color, FOREST},
+    temple::{DOORS, TEMPLE},
     town_view::{TOWN, TOWN_DEPTH, TOWN_WIDTH},
     ui::UiState,
     Game, UiLocale,
@@ -79,7 +80,9 @@ pub fn in_village(g: &GameState) -> bool {
 
 /// Where the coordinates of `GameState::village` start in the world.
 pub fn origin(g: &GameState) -> Vec3 {
-    if g.story.in_forest() {
+    if g.story.in_temple() {
+        TEMPLE
+    } else if g.story.in_forest() {
         FOREST
     } else {
         Vec3::ZERO
@@ -637,7 +640,13 @@ pub fn camera_rig(
         look(at + Vec3::Y * 0.8, back, distance, Vec2::ZERO)
     };
     let v = &game.0.village;
-    let goal = if stage == Stage::Village {
+    let goal = if game.0.story.in_temple() {
+        // The doors above the box with the words and answers.
+        let distance = (13.5 / (2.0 * half * aspect)).max(17.0);
+        let lift = if aspect < 1.0 { 0.32 } else { 0.40 };
+        let back = Vec3::new(1.0, 0.8, 1.0).normalize();
+        look(TEMPLE + DOORS, back, distance, Vec2::new(0.0, lift))
+    } else if stage == Stage::Village {
         follow(origin(&game.0) + Vec3::new(v.player_x, 0.0, v.player_z))
     } else if let (Stage::Harvest, Some(run)) = (stage, &game.0.harvest) {
         follow(FIELD + Vec3::new(run.x, 0.0, run.z))

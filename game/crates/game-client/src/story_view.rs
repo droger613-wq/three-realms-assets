@@ -372,6 +372,7 @@ pub fn sky_color(g: &GameState) -> Color {
         Sky::Day => SKY,
         Sky::Dusk => Color::srgb(0.93, 0.69, 0.52),
         Sky::Night => Color::srgb(0.13, 0.15, 0.29),
+        Sky::Temple => crate::temple::DARK,
     }
 }
 pub fn sync_sky(
@@ -389,6 +390,7 @@ pub fn sync_sky(
         Sky::Day => ((1.0, 0.96, 0.90), 750.0, (1.0, 0.95, 0.85), 11_500.0),
         Sky::Dusk => ((1.0, 0.88, 0.80), 680.0, (1.0, 0.80, 0.60), 8_500.0),
         Sky::Night => ((0.55, 0.65, 1.0), 480.0, (0.60, 0.70, 1.0), 2_600.0),
+        Sky::Temple => ((0.86, 0.88, 1.0), 620.0, (0.95, 0.92, 1.0), 6_500.0),
     };
     ambient.color = Color::srgb(soft.0, soft.1, soft.2);
     ambient.brightness = brightness;

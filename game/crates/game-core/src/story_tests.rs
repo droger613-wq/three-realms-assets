@@ -15,6 +15,7 @@ fn play_to(g: &mut GameState, goal: &str, picks: &dyn Fn(&str) -> u8) {
             let unasked = q.options.iter().position(|o| !o.1).unwrap_or(0) as u8;
             let i = match g.story.step.as_str() {
                 "chat" => unasked,
+                "door" => [1, 2, 0][q.options.iter().filter(|o| o.1).count()],
                 id => picks(id).min(last),
             };
             g.answer(i);
@@ -239,4 +240,60 @@ fn story_fights_are_fair_for_beginners() {
         }
     }
     assert!(won[0] >= 38 && won[1] >= 30, "{won:?} of 40");
+}
+
+#[test]
+fn only_the_door_of_light_opens() {
+    let mut g = GameState::new_story(1);
+    assert!(g.story.in_temple() && g.story.sky() == Sky::Temple);
+    play_to(&mut g, "door", &|_| 0);
+    for closed in [1, 2] {
+        g.answer(closed);
+        while g.dialogue.is_some() {
+            g.next_line();
+        }
+        assert_eq!(g.story.step, "door");
+        assert!(g.question().unwrap().options[closed as usize].1);
+    }
+    play_to(&mut g, "voice", &|_| 0);
+    assert!(!g.story.in_temple() && g.story.in_forest());
+}
+#[test]
+fn old_saves_play_on_to_the_end() {
+    let dir = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/saves");
+    let mut n = 0;
+    for f in std::fs::read_dir(dir).unwrap() {
+        let text = std::fs::read_to_string(f.unwrap().path()).unwrap();
+        let data = crate::save::SaveData::from_json(&text).unwrap();
+        let before = data.state.as_ref().unwrap().story.clone();
+        let mut g = data.resume(0).unwrap();
+        assert_eq!(g.story.picks, before.picks);
+        if before.step.is_empty() {
+            assert!(!g.talking() && g.enter_town());
+        } else {
+            n += 1;
+            assert_eq!(g.story.step, before.step);
+            play_to(&mut g, DONE, &|_| 0);
+        }
+    }
+    assert!(n >= 10);
+}
+#[test]
+fn a_step_that_is_gone_leads_back_into_the_chapter() {
+    let mut g = GameState::new_story(1);
+    play_to(&mut g, "dawn", &|_| 1);
+    g.story.step = "renamed".into();
+    g.dialogue = None;
+    g.resume_story();
+    assert_eq!(g.story.step, "dawn");
+    assert!(g.dialogue.is_some());
+
+    // An answer whose scene is gone is not asked for a second time.
+    let mut g = GameState::new_story(1);
+    play_to(&mut g, "water", &|_| 0);
+    g.answer(0);
+    let scale = g.story.scale;
+    g.dialogue.as_mut().unwrap().lines[0].text_key = "ch1.water.gone".into();
+    g.resume_story();
+    assert_eq!((g.story.step.as_str(), g.story.scale), ("evening", scale));
 }
