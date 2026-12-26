@@ -25,6 +25,12 @@ pub struct Village {
     pub player_x: f32,
     pub player_z: f32,
     pub bounds: f32,
+    /// Something solid that is not a place: (x, z, radius).
+    #[serde(default = "well")]
+    pub round: (f32, f32, f32),
+}
+fn well() -> (f32, f32, f32) {
+    WELL
 }
 impl Npc {
     /// `id` may end in a number to tell several of a kind apart.
@@ -47,12 +53,15 @@ pub const WELL: (f32, f32, f32) = (-2.0, 1.0, 1.0);
 pub const DEN_POT: (f32, f32) = (2.6, 2.4);
 /// The spring on the hill, with stones around it.
 pub const SPRING: (f32, f32) = (-3.4, 3.6);
+/// The stage of the auction.
+pub const FAIR_STAGE: (f32, f32) = (-1.6, -5.0);
 /// How close the player stands to use a place or talk.
 pub const INTERACT_RANGE: f32 = 3.6;
 
 impl Village {
     pub fn miru() -> Self {
         Self {
+            round: WELL,
             player_x: 0.0,
             player_z: 0.0,
             bounds: 12.0,
@@ -158,6 +167,7 @@ impl Village {
     pub fn den() -> Self {
         let tent = "models/scenes/scene_orc_tent.glb";
         Self {
+            round: (DEN_POT.0, DEN_POT.1, 0.9),
             player_x: -7.4,
             player_z: -6.6,
             bounds: 12.0,
@@ -212,6 +222,7 @@ impl Village {
     /// better days, home in the god's story.
     pub fn hill() -> Self {
         Self {
+            round: (SPRING.0, SPRING.1, 1.7),
             player_x: -3.2,
             player_z: -2.6,
             bounds: 12.0,
@@ -287,11 +298,21 @@ impl Village {
     /// The clearing where the story begins: nothing but woods around it.
     pub fn forest() -> Self {
         Self {
+            round: WELL,
             places: vec![],
             npcs: vec![],
             player_x: 5.5,
             player_z: 6.0,
             bounds: 11.0,
+        }
+    }
+    /// Where two roads cross: room for the caravan, its stage and a crowd.
+    pub fn fair() -> Self {
+        Self {
+            round: (FAIR_STAGE.0, FAIR_STAGE.1, 2.3),
+            player_x: 0.9,
+            player_z: 2.6,
+            ..Self::forest()
         }
     }
     pub fn move_player(&mut self, dx: f32, dz: f32, dt: f32) {
@@ -301,15 +322,7 @@ impl Village {
             self.player_x = (self.player_x + dx * s).clamp(-self.bounds, self.bounds);
             self.player_z = (self.player_z + dz * s).clamp(-self.bounds, self.bounds);
             let solid = self.places.iter().map(|p| (p.x, p.z, BUILDING_RADIUS));
-            let has = |part| self.places.iter().any(|p| p.name_key.contains(part));
-            let round = if has(".den.") {
-                (DEN_POT.0, DEN_POT.1, 0.9)
-            } else if has(".hill.") {
-                (SPRING.0, SPRING.1, 1.7)
-            } else {
-                WELL
-            };
-            for (x, z, radius) in solid.chain([round]) {
+            for (x, z, radius) in solid.chain([self.round]) {
                 let d = dist(x, z, self.player_x, self.player_z);
                 if d < radius && d > 0.0 {
                     self.player_x = x + (self.player_x - x) / d * radius;

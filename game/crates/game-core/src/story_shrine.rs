@@ -14,7 +14,7 @@ const fn near(at: (f32, f32)) -> Step {
 pub(super) const SHRINE: Chapter = Chapter {
     prefix: "g1",
     steps: &[
-        ("temple", Say), ("door", Door),
+        ("past", Say), ("temple", Say), ("door", Door),
         ("wake", Say), ("lantern", near(LANTERN)), ("lit", Say),
         ("rain", Say), ("agent", Form), ("sure", Pick), ("bond", Say),
         ("growl", Say), ("stray", Pick), ("stray_fight", Fight(Fight::Wolf)), ("stray_after", Say),
@@ -78,7 +78,7 @@ pub(super) const SHRINE: Chapter = Chapter {
         ("pipe", "water_storage"), ("pipe", "pottery"), ("pipe", "packing_knot"),
         ("later", "swift_walk"), ("crystal", "temperature_control"), ("quiet", "puppet_play"),
     ],
-    errand: ["bamboo", "flat_stone", "water_grass"],
+    errand: &["bamboo", "flat_stone", "water_grass"],
     people: &["koyuki", "noah", "guru", "mira", "shaman", "gob", "wolf"],
 };
 /// Where the three wait out the rain.
@@ -95,6 +95,9 @@ impl super::Story {
         match lit.iter().filter(|s| self.reached(s)).count() {
             // The night puts out all but the first.
             _ if self.at("alarm", "crystal") => 1,
+            // Everything was spent on one quiet moment.
+            _ if self.during("mochi_fight", "small") && self.picked("glow", 2) => 0,
+            _ if self.during("small", "hatch") => 3,
             n @ 0..=2 => n,
             n => n * 2 - 2,
         }
@@ -138,12 +141,13 @@ impl super::Story {
             add("shaman", -5.4, 0.2);
             add("beast", -1.0, -3.6);
         }
+        out.extend(self.festival_people());
         out
     }
     pub(super) fn yard_guests(&self) -> Vec<Npc> {
         let mut out = vec![];
         let mut add = |id: &str, x, z| out.push(Npc::new(id, x, z));
-        if self.active() && self.reached("plan") {
+        if self.gathered_at_home() {
             add("koyuki", -1.3, 0.1);
             for (i, id) in self.lodgers().enumerate() {
                 add(id, -2.6 - 1.2 * i as f32, 0.2);

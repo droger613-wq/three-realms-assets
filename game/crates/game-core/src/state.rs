@@ -210,6 +210,7 @@ impl GameState {
     /// The settlement keeps working whatever the player is doing.
     pub fn tick_town(&mut self, dt: f32) {
         self.town.tick(dt, &mut self.rng);
+        self.check_raised();
     }
     pub fn area_open(&self, area: Area) -> bool {
         area as usize <= self.areas_opened
@@ -223,9 +224,10 @@ impl GameState {
         let mut run = Harvest::new(area, &player, &mut self.rng);
         if self.story.on_errand() {
             for _ in 0..ERRAND_NEED {
-                run.errand.extend(self.story.errand().map(String::from));
+                run.errand
+                    .extend(self.story.errand().iter().map(|i| i.to_string()));
             }
-            for item in self.story.errand() {
+            for item in self.story.errand().iter().copied() {
                 for _ in 0..self.inventory.count(item) {
                     if let Some(i) = run.errand.iter().position(|e| e == item) {
                         run.errand.remove(i);
@@ -233,6 +235,7 @@ impl GameState {
                 }
             }
         }
+        self.ready_run(&mut run);
         self.harvest = Some(run);
         self.rested = false;
         true
@@ -263,6 +266,7 @@ impl GameState {
                 }
             }
         }
+        self.friends_gather(&mut run);
         for (item, n) in &run.report.items {
             self.inventory.add(item, *n);
         }
@@ -354,6 +358,9 @@ impl GameState {
                     self.inventory.gold -= MEAL_PRICE;
                 }
                 self.rested = true;
+                if interact == "rest" {
+                    self.sleep_well();
+                }
                 if self.story_visit(interact) {
                     Visit::Story
                 } else {
@@ -468,8 +475,10 @@ impl GameState {
             form.shape(&mut stats);
             form.teach(&mut bonuses);
         }
+        self.story.grow(&mut stats);
         Loadout {
             form,
+            mending: self.story.mending(),
             skills: best_skills(&self.skills),
             weapon: make.kind,
             boost: make.boost(),

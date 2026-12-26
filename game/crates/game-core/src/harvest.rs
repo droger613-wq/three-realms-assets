@@ -25,6 +25,9 @@ const SWING_EVERY: f32 = 0.6;
 /// Percent of mined rocks that also hold an element's ore.
 const ORE_CHANCE: u64 = 30;
 const ELITE_EVERY: f32 = 35.0;
+fn every() -> f32 {
+    ELITE_EVERY
+}
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Serialize, Deserialize)]
 pub enum Area {
@@ -138,6 +141,9 @@ pub struct HarvestReport {
     /// The road beast left something beside the path.
     #[serde(default)]
     pub gift: bool,
+    /// The young dragon picked up a few things as well.
+    #[serde(default)]
+    pub dragon: bool,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -183,6 +189,8 @@ pub struct Harvest {
     pub report: HarvestReport,
     spawn: f32,
     elite: f32,
+    #[serde(default = "every")]
+    lookout: f32,
     next_id: u32,
     pub finished: bool,
     /// Things looked for on this run, still to be found.
@@ -275,6 +283,7 @@ impl Harvest {
             report: HarvestReport::default(),
             spawn: 0.5,
             elite: ELITE_EVERY,
+            lookout: ELITE_EVERY,
             next_id: 0,
             finished: false,
             errand: vec![],
@@ -283,6 +292,11 @@ impl Harvest {
         run.grow(rng);
         run.make_offer(rng); // the first skill to wake
         run
+    }
+    /// Big ones are found this often.
+    pub fn look_out(&mut self, seconds: f32) {
+        self.lookout = seconds;
+        self.elite = self.elite.min(seconds);
     }
     fn grow(&mut self, rng: &mut Rng) {
         let kinds = [Growth::Herb, Growth::Tree, Growth::Rock];
@@ -401,7 +415,7 @@ impl Harvest {
         let depth = self.area.level() as f32;
         let mut hp = (7.0 + depth * 4.0) * (1.0 + gone * 1.6);
         if elite {
-            self.elite = ELITE_EVERY;
+            self.elite = self.lookout;
             hp *= 11.0;
         } else {
             self.spawn = 0.75 - gone * 0.5;

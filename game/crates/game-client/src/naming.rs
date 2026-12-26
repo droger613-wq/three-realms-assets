@@ -11,6 +11,8 @@ pub enum Naming {
     Base,
     /// So does the first follower.
     Buddy,
+    /// And the young dragon.
+    Dragon,
 }
 pub const MAX_NAME: usize = 8;
 
@@ -40,6 +42,7 @@ pub fn ask(loc: &UiLocale, purpose: Naming, current: &str, problem: &str) {
         t(match purpose {
             Naming::Base => "ch1.name.ask",
             Naming::Buddy => "m1.buddy.ask",
+            Naming::Dragon => "ch2.dragon.ask",
             _ => "hero.name.ask",
         }),
         current,
@@ -84,7 +87,7 @@ pub fn receive_name(
             acts.write(DoAct(match purpose {
                 Naming::NewGame => crate::act::Act::NewGame(name),
                 Naming::Rename => crate::act::Act::Rename(name),
-                Naming::Base | Naming::Buddy => crate::act::Act::GiveName(name),
+                Naming::Base | Naming::Buddy | Naming::Dragon => crate::act::Act::GiveName(name),
             }));
         }
         Err(problem) => ask(&locale, purpose, typed.trim(), &problem),

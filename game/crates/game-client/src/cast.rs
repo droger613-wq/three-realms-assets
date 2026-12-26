@@ -1,7 +1,14 @@
 //! Who plays whom: every choice of character and monster model that depends on
 //! the situation. `game/CHARACTERS.md` lists the models still waiting for a part.
 use crate::actors::Clip;
-use game_core::{armory::Make, form::Form, harvest::Area, town::Kind, weapon::WeaponKind};
+use game_core::{
+    armory::Make,
+    form::Form,
+    harvest::Area,
+    story::{Fight, Story},
+    town::Kind,
+    weapon::WeaponKind,
+};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Look {
@@ -39,6 +46,43 @@ pub fn hero(form: Option<Form>) -> Look {
     };
     look(model, size, 2.0, Some(Clip::Walk))
 }
+/// The hero as the story has it by now: monsters grow in the second chapter.
+pub fn grown(form: Form) -> Option<Look> {
+    let (model, size, tall) = match form {
+        Form::Slime => ("models/catalog_d01/d01_05_slime_king.glb", 1.15, 1.5),
+        Form::Goblin => ("models/catalog_d01/d01_10_goblin_king.glb", 0.92, 2.2),
+        Form::Skeleton => ("models/catalog_d02/d02_02_skel_knt.glb", 0.86, 2.4),
+        Form::Dragon => ("models/monsters/monster_adult_dragon.glb", 0.95, 2.2),
+        _ => return None,
+    };
+    Some(look(model, size, tall, Some(Clip::Walk)))
+}
+pub fn hero_now(story: &Story) -> Look {
+    let form = story.form();
+    let grown = form.filter(|_| story.grown()).and_then(grown);
+    grown.unwrap_or_else(|| hero(form))
+}
+pub fn hero_face_now(story: &Story) -> &'static str {
+    match story.form().filter(|_| story.grown()) {
+        Some(Form::Slime) => "face_big_slime",
+        Some(Form::Goblin) => "face_big_goblin",
+        Some(Form::Skeleton) => "face_big_skeleton",
+        Some(Form::Dragon) => "face_big_dragon",
+        form => hero_face(form),
+    }
+}
+/// The one that hatched: red, blue or violet.
+pub fn young_dragon(color: u8) -> Look {
+    let model = [
+        "models/catalog_d03/d03_02_fire_drg.glb",
+        "models/catalog_d03/d03_03_ice_drg.glb",
+        "models/catalog_d03/d03_04_storm_drg.glb",
+    ][color as usize % 3];
+    look(model, 0.55, 1.6, Some(Clip::Walk))
+}
+pub fn young_dragon_face(color: u8) -> &'static str {
+    ["face_young_red", "face_young_blue", "face_young_violet"][color as usize % 3]
+}
 /// Portrait of the hero.
 pub fn hero_face(form: Option<Form>) -> &'static str {
     match form {
@@ -70,6 +114,32 @@ const KING_SLIME: Look = look(
     1.3,
     WADDLE,
 );
+/// The big boar of the caravan.
+const MOCHI: Look = look("models/monsters/mob_boar_lp.glb", 2.7, 0.87, MARCH);
+/// Robbers in the cloaks of the kingdom, and without them.
+const SOLDIERS: [Look; 2] = [
+    look("models/catalog_b01/b01_03_lancer.glb", 0.78, 2.6, MARCH),
+    look(
+        "models/catalog_b01/b01_07_shield_guard.glb",
+        0.78,
+        2.6,
+        MARCH,
+    ),
+];
+const ROBBERS: [Look; 2] = [
+    look("models/catalog_b03/b03_06_mercenary.glb", 0.78, 3.0, MARCH),
+    look("models/catalog_b03/b03_05_pirate.glb", 0.78, 3.0, MARCH),
+];
+/// Opponents that only turn up in one fight of the story.
+pub fn story_enemy(fight: Fight, index: usize) -> Option<Look> {
+    match fight {
+        Fight::Duel => Some(RIVAL),
+        Fight::Cloaks => Some(SOLDIERS[index % 2]),
+        Fight::Horns => Some(ROBBERS[index % 2]),
+        Fight::Mochi => Some(MOCHI),
+        _ => None,
+    }
+}
 pub const MUSHROOM: Look = look("models/monsters/mushroom.glb", 0.42, 3.5, WADDLE);
 const MUSHROOM_KING: Look = look("models/monsters/mushroom_king.glb", 0.72, 3.8, WADDLE);
 const BEAST: Look = look(
@@ -95,7 +165,8 @@ const GOBLIN_ARCHER: Look = look(
     2.1,
     MARCH,
 );
-const GOBLIN_KING: Look = look("models/catalog_d01/d01_10_goblin_king.glb", 1.1, 2.5, MARCH);
+// Not the king of the goblins: a hero may become one.
+const ORC: Look = look("models/catalog_d04/d04_01_orc_war.glb", 1.1, 2.5, MARCH);
 const BONES: Look = look("models/monsters/skeleton_minion.glb", 0.75, 2.35, MARCH);
 const BONES_ROGUE: Look = look("models/monsters/skeleton_rogue.glb", 0.75, 2.35, MARCH);
 const BONES_MAGE: Look = look("models/monsters/skeleton_mage.glb", 0.75, 2.35, MARCH);
@@ -123,7 +194,7 @@ pub fn enemy(floor: u32, boss: bool, index: usize, last: bool) -> Look {
         };
     }
     let (chief, crowd) = match (floor - 1) % 3 {
-        0 => (GOBLIN_KING, [GOBLIN, WATER_SLIME, GOBLIN_ARCHER]),
+        0 => (ORC, [GOBLIN, WATER_SLIME, GOBLIN_ARCHER]),
         1 => (BONES_KNIGHT, [BONES, BONES_ROGUE, BONES_MAGE]),
         _ => (GARGOYLE, [SPIDER, BAT, WOLF]),
     };
@@ -154,7 +225,7 @@ pub fn foe(area: Area, id: u32, elite: bool) -> Look {
             BLACK_SLIME,
             [SMALL_WOLF, SMALL_GOBLIN],
             SMALL_BOAR,
-            [GOBLIN_KING; 2],
+            [ORC; 2],
         ),
         Area::Quarry => (
             BLACK_SLIME,
@@ -312,6 +383,20 @@ pub fn person(id: &str) -> Look {
         "kid" => look("models/catalog_a03/a03_04_child.glb", 0.5, 2.5, MARCH),
         "hunter" => human(RIVAL.model),
         "envoy" => GARGOYLE,
+        "turtle" => human("models/catalog_f04/f04_02_tort_merch.glb"),
+        "cloak" => human("models/catalog_f04/f04_09_crow_thief.glb"),
+        "mochi" => Look { size: 2.2, ..MOCHI },
+        "bandit" => human(ROBBERS[id.ends_with('1') as usize].model),
+        "youth" => human("models/catalog_b03/b03_10_gunner.glb"),
+        "trader" => human("models/catalog_a02/a02_07_merchant.glb"),
+        "hiel" => human("models/characters_art/char_07_village_medic.glb"),
+        "sisi" => human("models/characters_art/char_06_sisi_arachne_compact.glb"),
+        "alicia" => human("models/characters_art/char_11_saintess_alicia.glb"),
+        "adventurer" => human(match id.as_bytes().last() {
+            Some(b'0') => "models/catalog_b01/b01_01_swordsman.glb",
+            Some(b'1') => "models/catalog_b01/b01_04_archer.glb",
+            _ => "models/catalog_b01/b01_05_axe_warrior.glb",
+        }),
         "wolf" => STORY_WOLF,
         "beast" => Look { size: 0.7, ..BEAST },
         "slime" => Look {
@@ -339,10 +424,46 @@ mod tests {
         let mut all: Vec<&str> = RESIDENTS.to_vec();
         all.extend(KEEPERS.map(|k| k.1));
         let people = [
-            "sephia", "lika", "baru", "villager", "chief", "fio", "ryan", "taxman", "wolf",
-            "beast", "slime0", "gob0", "buddy", "shaman", "kid0", "hunter0", "envoy", "koyuki",
-            "noah", "guru", "mira",
+            "sephia",
+            "lika",
+            "baru",
+            "villager",
+            "chief",
+            "fio",
+            "ryan",
+            "taxman",
+            "wolf",
+            "beast",
+            "slime0",
+            "gob0",
+            "buddy",
+            "shaman",
+            "kid0",
+            "hunter0",
+            "envoy",
+            "koyuki",
+            "noah",
+            "guru",
+            "mira",
+            "turtle",
+            "cloak",
+            "mochi",
+            "bandit0",
+            "bandit1",
+            "youth",
+            "trader0",
+            "hiel",
+            "sisi",
+            "alicia",
+            "adventurer0",
+            "adventurer1",
+            "adventurer2",
         ];
+        all.extend((0..3).map(|c| young_dragon(c).model));
+        all.extend(Form::ALL.map(|f| grown(f).unwrap().model));
+        for f in [Fight::Duel, Fight::Cloaks, Fight::Horns, Fight::Mochi] {
+            all.extend((0..2).map(|i| story_enemy(f, i).unwrap().model));
+        }
         all.extend(people.map(|id| person(id).model));
         all.extend(NEST_RESIDENTS);
         all.extend(HILL_RESIDENTS);

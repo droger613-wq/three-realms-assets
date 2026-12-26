@@ -10,7 +10,7 @@ use crate::{
 use bevy::prelude::*;
 use game_core::{
     armor::Slot,
-    armory::{materials, Make, Weapon, FOR_SALE},
+    armory::{Make, Weapon, FOR_SALE},
     harvest::Area,
     metal::{Metal, Source},
     orb::OrbColor,
@@ -221,7 +221,7 @@ pub fn forge(b: &mut ChildSpawnerCommands, v: &View) {
             continue;
         }
         let new = Weapon { make, plus: 0 };
-        let (needs, ready) = needs(v, &materials(kind, element, metal));
+        let (needs, ready) = needs(v, &v.g.armory.materials(kind, element, metal));
         let note = format!("{}\n{needs}", about(v, &new));
         entry(b, v, &weapon_icon(make), title(v, &new), note, |p| {
             if ready {

@@ -10,6 +10,8 @@ const FAME: [u32; 5] = [0, 6, 18, 40, 75];
 const PLOTS_OPEN: [usize; 5] = [4, 6, 8, 10, PLOTS];
 const ORDERS: usize = 3;
 const NEXT_ORDER_AFTER: f32 = 20.0;
+/// Percent of the customers who come for the goods the settlement is known for.
+const KNOWN_FOR: u64 = 45;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Serialize, Deserialize)]
 pub enum Kind {
@@ -196,6 +198,18 @@ pub struct Town {
     /// Residents who came because of the story, on top of those in houses.
     #[serde(default)]
     pub newcomers: u32,
+    /// Known for food (1), tools (2) or medicine (3); 0 = for nothing yet.
+    #[serde(default)]
+    pub ware: u8,
+    /// The road is safe: the next customer comes sooner.
+    #[serde(default)]
+    pub busy: bool,
+    /// Customers pay a little more.
+    #[serde(default)]
+    pub tips: bool,
+    /// Building takes less material.
+    #[serde(default)]
+    pub thrift: bool,
 }
 impl Default for Town {
     fn default() -> Self {
@@ -220,6 +234,10 @@ impl Default for Town {
             first_crop: false,
             cart: false,
             newcomers: 0,
+            ware: 0,
+            busy: false,
+            tips: false,
+            thrift: false,
         }
     }
 }
@@ -227,6 +245,31 @@ impl Town {
     /// 1..=5
     pub fn level(&self) -> usize {
         FAME.iter().filter(|f| self.fame >= **f).count()
+    }
+    /// What building something, or its next level, takes here.
+    pub fn price(&self, cost: Cost) -> Cost {
+        let less = |n: u32| if self.thrift { n - n / 5 } else { n };
+        Cost {
+            gold: cost.gold,
+            wood: less(cost.wood),
+            ore: less(cost.ore),
+        }
+    }
+    /// Everything built so far, every level counted.
+    pub(crate) fn standing(&self) -> u32 {
+        self.buildings().map(|b| b.level as u32).sum::<u32>() + self.wall as u32
+    }
+    /// Nothing is left to build or improve for now.
+    pub(crate) fn complete(&self) -> bool {
+        let done = |p: &Option<Building>| p.as_ref().is_some_and(|b| b.level >= MAX_LEVEL);
+        self.wall && self.plots[..self.open_plots()].iter().all(done)
+    }
+    fn pause(&self) -> f32 {
+        if self.busy {
+            NEXT_ORDER_AFTER * 0.6
+        } else {
+            NEXT_ORDER_AFTER
+        }
     }
     /// Fame that brings the next level, if there is one.
     pub fn next_level_at(&self) -> Option<u32> {
@@ -256,7 +299,7 @@ impl Town {
             Err(Refusal::Full)
         } else if kind != Kind::House && self.workers() >= self.residents() {
             Err(Refusal::NoResident)
-        } else if !affords(inv, kind.cost(1)) {
+        } else if !affords(inv, self.price(kind.cost(1))) {
             Err(Refusal::Material)
         } else {
             Ok(())
@@ -264,7 +307,7 @@ impl Town {
     }
     pub fn build(&mut self, inv: &mut Inventory, plot: usize, kind: Kind) -> Result<(), Refusal> {
         self.can_build(inv, plot, kind)?;
-        pay(inv, kind.cost(1));
+        pay(inv, self.price(kind.cost(1)));
         self.plots[plot] = Some(Building::new(kind));
         self.fame += 1;
         Ok(())
@@ -281,20 +324,21 @@ impl Town {
         if self.wall {
             return Err(Refusal::Full);
         }
-        if !affords(inv, WALL) {
+        if !affords(inv, self.price(WALL)) {
             return Err(Refusal::Material);
         }
-        pay(inv, WALL);
+        pay(inv, self.price(WALL));
         self.wall = true;
         self.fame += 1;
         Ok(())
     }
     pub fn upgrade(&mut self, inv: &mut Inventory, plot: usize) -> Result<(), Refusal> {
+        let less = self.clone();
         let b = self.building_mut(plot)?;
         if b.level >= MAX_LEVEL {
             return Err(Refusal::Full);
         }
-        let cost = b.kind.cost(b.level + 1);
+        let cost = less.price(b.kind.cost(b.level + 1));
         if !affords(inv, cost) {
             return Err(Refusal::Material);
         }
@@ -353,21 +397,24 @@ impl Town {
             .sum()
     }
     pub fn deliver(&mut self, inv: &mut Inventory, i: usize) -> Option<(u32, u32)> {
+        let pause = self.pause();
         let o = self.orders.get_mut(i).filter(|o| o.wait <= 0.0)?;
         if !inv.take(&o.item, o.qty) {
             return None;
         }
-        let gold = if self.cart { o.gold * 11 / 10 } else { o.gold };
+        let more = 10 + self.cart as u32 + self.tips as u32;
+        let gold = o.gold * more / 10;
         inv.gold += gold;
         self.fame += o.fame;
-        o.wait = NEXT_ORDER_AFTER;
+        o.wait = pause;
         o.qty = 0; // the next customer is drawn on arrival
         Some((gold, o.fame))
     }
     /// Turn a customer away; someone else comes a little later.
     pub fn decline(&mut self, i: usize) {
+        let pause = self.pause();
         if let Some(o) = self.orders.get_mut(i).filter(|o| o.wait <= 0.0) {
-            o.wait = NEXT_ORDER_AFTER;
+            o.wait = pause;
             o.qty = 0;
         }
     }
@@ -397,6 +444,22 @@ impl Town {
         let mut wanted: Vec<_> = raw.into_iter().chain(made).collect();
         wanted.dedup();
         wanted.retain(|(i, _)| !taken(i));
+        let known: &[&str] = match self.ware {
+            1 => &["stew", "bread", "pumpkin", "meat"],
+            2 => &["ingot", "wood", "ore"],
+            3 => &["potion", "herb"],
+            _ => &[],
+        };
+        let fits: Vec<_> = wanted
+            .iter()
+            .copied()
+            .filter(|w| known.contains(&w.0))
+            .collect();
+        // Nothing is rolled for a settlement without a name for something.
+        let special = !fits.is_empty() && rng.below(100) < KNOWN_FOR;
+        if special {
+            wanted = fits;
+        }
         let (item, made) = wanted[rng.below(wanted.len() as u64) as usize];
         let level = self.level() as u32;
         let qty = if made { 2 } else { 5 } + rng.below(3 + level as u64) as u32;
@@ -404,7 +467,7 @@ impl Town {
             item: item.into(),
             qty,
             // Always better than selling the same goods in the shop.
-            gold: base_price(item) * qty * 8 / 5 + 5,
+            gold: (base_price(item) * qty * 8 / 5 + 5) * if special { 6 } else { 5 } / 5,
             fame: if made { 2 } else { 1 },
             wait: 0.0,
         }

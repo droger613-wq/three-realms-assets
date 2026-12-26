@@ -30,6 +30,25 @@ const BASIC_SHARE: f32 = 0.4;
 /// Shield granted to a rested player.
 pub const RESTED_SHIELD: f32 = 30.0;
 
+/// An opponent that charges does so this often, this long and this fast.
+const CHARGE_EVERY: f32 = 8.0;
+const CHARGE_SECONDS: f32 = 1.3;
+const CHARGE_SPEED: f32 = 4.0;
+
+/// Small miracles of the god, each paid for with faith.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Wonder {
+    /// Health comes back.
+    Warm,
+    /// Opponents get slower.
+    Bright,
+    /// Everybody stands still for a moment.
+    Calm,
+}
+impl Wonder {
+    pub const ALL: [Self; 3] = [Self::Warm, Self::Bright, Self::Calm];
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Enemy {
     pub id: String,
@@ -63,6 +82,8 @@ pub struct Loadout {
     pub bonuses: BranchBonus,
     /// Of the hero in the monster story.
     pub form: Option<Form>,
+    /// Share of the health that comes back every second.
+    pub mending: f32,
 }
 
 /// Size of an encounter, independent of who fights it.
@@ -107,6 +128,31 @@ impl EncounterDef {
         reward_exp: 30,
         boss: false,
         colors: 4,
+    };
+    /// Robbers on the road, first in the cloaks of the kingdom and then with
+    /// horns on their heads.
+    pub const CLOAKS: Self = Self {
+        count: 6,
+        hp: 78.0,
+        leader_hp: None,
+        source_level: 5,
+        reward_exp: 70,
+        boss: false,
+        colors: 5,
+    };
+    pub const HORNS: Self = Self {
+        hp: 92.0,
+        ..Self::CLOAKS
+    };
+    /// The big boar of the caravan.
+    pub const MOCHI: Self = Self {
+        count: 1,
+        hp: 720.0,
+        leader_hp: None,
+        source_level: 7,
+        reward_exp: 180,
+        boss: false,
+        colors: 5,
     };
     pub fn dungeon(floor: u32, level: u32, boss: bool) -> Self {
         let (count, hp) = if boss { (3, 110.0) } else { (4, 45.0) };
@@ -172,6 +218,15 @@ pub struct Battle {
     /// Share of the health that comes back with every calmed opponent.
     #[serde(default)]
     pub snack: f32,
+    /// Share of the health that comes back every second.
+    #[serde(default)]
+    pub mending: f32,
+    /// Seconds for which nobody moves.
+    #[serde(default)]
+    pub still_left: f32,
+    /// Seconds to the next run of an opponent that charges.
+    #[serde(default)]
+    pub charge: Option<f32>,
     /// Opponents that were already counted for it.
     #[serde(default)]
     fed: usize,
@@ -232,6 +287,9 @@ impl Battle {
             bonuses: player.bonuses,
             second_wind: player.form == Some(Form::Skeleton),
             snack: player.form.map_or(0.0, Form::snack),
+            mending: player.mending,
+            still_left: 0.0,
+            charge: None,
             fed: 0,
             finished: false,
             won: false,
@@ -355,6 +413,24 @@ impl Battle {
             e.calmed = e.hp <= 0.0;
         }
     }
+    /// A small miracle, paid for by the caller.
+    pub fn work(&mut self, wonder: Wonder) {
+        match wonder {
+            Wonder::Warm => {
+                let more = self.base_max_hp * 0.35;
+                self.base_hp = (self.base_hp + more).min(self.base_max_hp);
+            }
+            Wonder::Bright => self.slow_left = self.slow_left.max(10.0),
+            Wonder::Calm => {
+                self.still_left = 5.0;
+                self.charge = self.charge.map(|_| CHARGE_EVERY);
+            }
+        }
+    }
+    /// The charging opponent is on the run right now.
+    pub fn charging(&self) -> bool {
+        self.charge.is_some_and(|c| c < CHARGE_SECONDS)
+    }
     fn front_enemy(&self) -> Option<usize> {
         (0..self.enemies.len())
             .filter(|i| self.enemies[*i].hp > 0.0)
@@ -385,11 +461,23 @@ impl Battle {
                 e.calmed = e.hp <= 0.0;
             }
         }
-        let slow = if self.slow_left > 0.0 { 0.4 } else { 1.0 };
+        let mut slow = if self.slow_left > 0.0 { 0.4 } else { 1.0 };
+        if self.still_left > 0.0 {
+            self.still_left -= dt;
+            slow = 0.0;
+        } else if let Some(c) = &mut self.charge {
+            *c -= dt;
+            if *c <= 0.0 {
+                *c = CHARGE_EVERY;
+            } else if *c < CHARGE_SECONDS {
+                slow *= CHARGE_SPEED;
+            }
+        }
+        let still = slow == 0.0;
         let mut damage = 0.0;
         for e in self.enemies.iter_mut().filter(|e| e.hp > 0.0) {
             e.x -= e.speed * self.bonuses.enemy_speed_mult * slow * dt;
-            if e.x <= 0.0 {
+            if e.x <= 0.0 && !still {
                 e.x = 0.0;
                 damage += 10.0 * self.bonuses.base_damage_mult * self.base_damage_mult * dt;
             }
@@ -406,7 +494,7 @@ impl Battle {
         let bites = calm.saturating_sub(self.fed) as f32;
         self.fed = calm;
         if self.base_hp > 0.0 {
-            let more = self.base_max_hp * self.snack * bites;
+            let more = self.base_max_hp * (self.snack * bites + self.mending * dt);
             self.base_hp = (self.base_hp + more).min(self.base_max_hp);
         }
         if self.front_enemy().is_none() {
