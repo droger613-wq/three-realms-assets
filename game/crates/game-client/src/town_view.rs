@@ -2,6 +2,7 @@
 use crate::{
     act::Press,
     actors::{Actor, Clip},
+    cast,
     input::Pointer,
     scene::{stage, Kit, PlayerMarker, Stage, TreeParts},
     theme::{text_bundle, HONEY, INK, LEAF, PLASTER, STONE, TIMBER, TIMBER_DARK},
@@ -44,6 +45,12 @@ pub struct Resident {
     to: (i32, i32),
     gone: f32,
     turns: u32,
+}
+/// Works at the building on this plot.
+#[derive(Component)]
+pub struct Worker {
+    plot: usize,
+    kind: Kind,
 }
 #[derive(Resource)]
 pub struct TownArt {
@@ -235,7 +242,51 @@ pub fn sync_town(
     }
 }
 
-/// One villager per resident (up to eight) strolls along the lanes.
+/// Every workplace has its craftsman beside it, busy while there is work.
+pub fn staff(
+    mut commands: Commands,
+    game: Res<Game>,
+    assets: Res<AssetServer>,
+    time: Res<Time>,
+    mut people: Query<(Entity, &Worker, &mut Actor)>,
+) {
+    let g = &game.0;
+    if stage(g) != Stage::Town {
+        return;
+    }
+    let (now, dt) = (time.elapsed_secs(), time.delta_secs());
+    let mut there = [false; PLOTS];
+    for (e, w, mut actor) in &mut people {
+        let Some(b) = g.town.plots[w.plot].as_ref().filter(|b| b.kind == w.kind) else {
+            commands.entity(e).despawn();
+            continue;
+        };
+        there[w.plot] = true;
+        // Not all at the same moment.
+        let beat = (now + w.plot as f32 * 0.7) % 2.6;
+        if b.working() && beat < dt && !actor.busy() {
+            actor.play_once(Clip::Slice);
+        }
+    }
+    for (plot, b) in g.town.plots.iter().enumerate() {
+        let Some(b) = b.as_ref().filter(|_| !there[plot]) else {
+            continue;
+        };
+        let Some(file) = cast::worker(b.kind) else {
+            continue;
+        };
+        commands.spawn((
+            Actor::new(&assets, file),
+            Transform::from_translation(plot_at(plot) + Vec3::new(1.75, 0.1, 1.75))
+                .with_scale(Vec3::splat(0.62))
+                .with_rotation(Quat::from_rotation_y(-0.6)),
+            Visibility::default(),
+            Worker { plot, kind: b.kind },
+        ));
+    }
+}
+
+/// Residents without a job (up to six) stroll along the lanes.
 pub fn stroll(
     mut commands: Commands,
     game: Res<Game>,
@@ -247,7 +298,8 @@ pub fn stroll(
     if stage(g) != Stage::Town {
         return;
     }
-    let wanted = (g.town.residents() as usize).min(8);
+    let free = g.town.residents().saturating_sub(g.town.workers());
+    let wanted = (free as usize).min(cast::RESIDENTS.len());
     let spot = |c: (i32, i32)| {
         TOWN + Vec3::new((c.0 as f32 - 0.5) * COLUMN, 0.04, (c.1 as f32 - 2.0) * ROW)
     };
@@ -282,14 +334,7 @@ pub fn stroll(
     }
     if count < wanted {
         let index = count;
-        let file = [
-            "char_02_dwarf_smith",
-            "char_07_village_medic",
-            "char_27_elf_female_archer",
-            "char_21_goblin_adventurer",
-            "char_01_wolf_archer",
-        ][index % 5];
-        let mut actor = Actor::new(&assets, &format!("models/characters_art/{file}.glb"));
+        let mut actor = Actor::new(&assets, cast::RESIDENTS[index]);
         actor.base = Clip::Walk;
         actor.pace = 0.55;
         let from = (index as i32 % 2, index as i32 % 5);

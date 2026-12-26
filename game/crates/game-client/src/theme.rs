@@ -45,6 +45,8 @@ const ICONS: &[&str] = &[
     "slime",
     "boss",
     "skeleton",
+    "goblin",
+    "bat",
     "meat",
     "ingot",
     "pumpkin",

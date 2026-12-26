@@ -29,11 +29,14 @@ impl Clip {
     /// names); `web/copy_models.py` keeps exactly these.
     fn names(self) -> &'static [&'static str] {
         match self {
-            Self::Idle => &["Idle", "Idle_Bounce"],
-            Self::Walk => &["Running_A"],
-            Self::March => &["Walking_D_Skeletons", "Walking_A"],
-            Self::Waddle => &["Walk", "Hop_Move"],
-            Self::Slice => &["1H_Melee_Attack_Slice_Horizontal"],
+            Self::Idle => &["Idle", "Idle_Bounce", "Idle_Rig"],
+            Self::Walk => &["Running_A", "Walking_A_Rig"],
+            Self::March => &["Walking_D_Skeletons", "Walking_A", "Walking_A_Rig"],
+            Self::Waddle => &["Walk", "Hop_Move", "Walking_A_Rig"],
+            Self::Slice => &[
+                "1H_Melee_Attack_Slice_Horizontal",
+                "1H_Melee_Attack_Chop_Rig",
+            ],
             Self::Shoot => &["2H_Ranged_Shoot"],
             Self::Cast => &["Spellcast_Shoot"],
             Self::Cheer => &["Cheer", "Cheer_Squish"],
