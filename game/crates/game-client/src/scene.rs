@@ -102,6 +102,7 @@ pub fn origin(g: &GameState) -> Vec3 {
         Ground::City => crate::capital::CITY,
         Ground::Castle => crate::capital::CASTLE,
         Ground::Gate => crate::capital::GATE,
+        Ground::Candles => crate::crossing::CANDLES,
     }
 }
 
@@ -719,6 +720,12 @@ pub fn camera_rig(
         let back = Vec3::new(1.0, 0.72, 1.0).normalize();
         let at = origin(&game.0) + Vec3::new(-5.0, 2.4, -5.0);
         look(at, back, distance, Vec2::new(0.0, lift))
+    } else if stage == Stage::Village && game.0.talking() && game.0.story.sky_cracks() {
+        // Lying on the bridge: more sky than river.
+        let back = Vec3::new(1.0, 0.16, 1.0).normalize();
+        let lift = if aspect < 1.0 { 0.12 } else { 0.2 };
+        let at = origin(&game.0) + Vec3::new(-6.0, 4.6, -6.0);
+        look(at, back, 24.0, Vec2::new(0.0, lift))
     } else if stage == Stage::Village {
         follow(origin(&game.0) + Vec3::new(v.player_x, 0.0, v.player_z))
     } else if let (Stage::Harvest, Some(run)) = (stage, &game.0.harvest) {

@@ -6,7 +6,7 @@ use super::*;
 use crate::battle::EncounterDef;
 
 /// Finishes four chapters and plays on in the fifth.
-fn fifth(side: Side, seed: u64, goal: &str, picks: Picks) -> GameState {
+pub(super) fn fifth(side: Side, seed: u64, goal: &str, picks: Picks) -> GameState {
     let mut g = third(side, seed, DONE, picks);
     assert!(g.begin_chapter());
     play_to(&mut g, DONE, picks);
@@ -39,7 +39,7 @@ fn every_road_through_the_fifth_chapter_ends() {
             assert!(!g.talking() && g.story.goal_key().is_none(), "{n}");
             assert!((-15..=15).contains(&g.story.scale));
             assert_eq!(chapter.prefix, g.story.chapter().prefix);
-            assert!(g.story.next_chapter().is_none() && g.story.abroad().is_none());
+            assert!(g.story.next_chapter() == Some(6) && g.story.abroad().is_none());
             assert!(!g.story.away() && g.story.young_dragon() == Some(pick("warm")));
         }
     }

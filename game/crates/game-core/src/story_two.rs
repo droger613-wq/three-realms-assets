@@ -23,6 +23,8 @@ const LANTERN_SALE: u32 = 200;
 const COLLECTED: (u32, u32, u32) = (90, 16, 6);
 /// How often big ones turn up when somebody quick is on the lookout.
 const SCOUTED: f32 = 22.0;
+/// More seconds for a run with the map of both banks.
+const MAPPED: f32 = 15.0;
 
 /// The egg that is for sale: where it is, in the ground's own coordinates.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -42,6 +44,7 @@ impl Story {
             2 => Some(3),
             3 => Some(4),
             4 => Some(5),
+            5 => Some(6),
             _ => None,
         }
         .filter(|_| self.step == DONE)
@@ -119,9 +122,10 @@ impl Story {
             (Ground::Fair, Side::Beast) => (8.6, 7.4),
             (Ground::Fair | Ground::Woods | Ground::Ruins, _) => (v.player_x, v.player_z),
             (Ground::Hall | Ground::Room | Ground::Deep, _) => (v.player_x, v.player_z),
-            (Ground::Bridge | Ground::City | Ground::Castle | Ground::Gate, _) => {
-                (v.player_x, v.player_z)
-            }
+            (
+                Ground::Bridge | Ground::City | Ground::Castle | Ground::Gate | Ground::Candles,
+                _,
+            ) => (v.player_x, v.player_z),
             _ => (2.8, -0.4),
         };
         v
@@ -138,6 +142,8 @@ impl Story {
             self.sky4()
         } else if self.part == 5 {
             self.sky5()
+        } else if self.part == 6 {
+            self.sky6()
         } else if self.at("whisper", "finish") {
             Sky::Night
         } else if self.side() == Side::God {
@@ -320,6 +326,7 @@ impl Story {
             _ if self.part == 3 => self.cast3(),
             _ if self.part == 4 => self.cast4(),
             _ if self.part == 5 => self.cast5(),
+            _ if self.part == 6 => self.cast6(),
             side if self.part != 2 => side.cast(),
             Side::Human => &[
                 "fio", "baru", "chief", "turtle", "mochi", "bandit", "youth", "ryan", "envoy",
@@ -447,6 +454,10 @@ impl GameState {
     pub(crate) fn ready_run(&self, run: &mut Harvest) {
         if self.story.part >= 2 && self.story.picked("helpers", 2) {
             run.look_out(SCOUTED);
+        }
+        // With both halves of the map there is no walking in circles.
+        if self.story.picked("gift6", 1) {
+            run.time_left += MAPPED;
         }
     }
     /// What friends add to the bag.

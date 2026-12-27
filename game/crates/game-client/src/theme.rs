@@ -180,6 +180,9 @@ const ICONS: &[&str] = &[
     "face_granny",
     "face_knight",
     "face_statue",
+    "face_soldier",
+    "face_guard",
+    "face_frost",
 ];
 /// Emblems for the flag of the settlement, in the order of the choice.
 pub fn emblems(g: &GameState) -> [&'static str; 3] {

@@ -407,7 +407,7 @@ impl Harvest {
     fn spawn_foes(&mut self, dt: f32, rng: &mut Rng) {
         self.spawn -= dt;
         self.elite -= dt;
-        let gone = 1.0 - self.time_left / RUN_SECONDS;
+        let gone = (1.0 - self.time_left / RUN_SECONDS).max(0.0);
         let elite = self.elite <= 0.0;
         if !elite && (self.spawn > 0.0 || self.foes.len() >= MAX_FOES) {
             return;

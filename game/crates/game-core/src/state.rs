@@ -395,6 +395,7 @@ impl GameState {
             let mut b = Battle::new(&mut self.rng, def, &player);
             self.story.guard_with_plate(&mut b);
             self.story.ring_and_glow(&mut b);
+            self.story.wrap_up_warm(&mut b);
             self.rested = false;
             self.battle = Some(b);
             self.battle_from_dungeon = true;
@@ -458,6 +459,7 @@ impl GameState {
         let mut b = Battle::new(&mut self.rng, def, &player);
         self.story.guard_with_plate(&mut b);
         self.story.ring_and_glow(&mut b);
+        self.story.wrap_up_warm(&mut b);
         self.rested = false;
         self.battle = Some(b);
     }
@@ -527,7 +529,7 @@ impl GameState {
         }
     }
     fn win_battle(&mut self, b: &Battle, from_dungeon: bool) {
-        self.gain_exp(b.reward_exp, b.source_level);
+        self.gain_exp(self.story.sweeten(b.reward_exp), b.source_level);
         self.complete_quest("daily_calm_slime");
         if from_dungeon {
             if let Some(d) = &mut self.dungeon {

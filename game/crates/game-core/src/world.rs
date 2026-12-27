@@ -392,6 +392,13 @@ impl Village {
             ..Self::forest()
         }
     }
+    /// The candles stand around one who sits in the middle.
+    pub fn candles() -> Self {
+        Self {
+            round: (-1.6, -1.6, 1.3),
+            ..Self::room()
+        }
+    }
     /// Where two roads cross: room for the caravan, its stage and a crowd.
     pub fn fair() -> Self {
         Self {

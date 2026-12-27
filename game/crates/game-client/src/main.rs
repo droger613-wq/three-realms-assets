@@ -6,6 +6,7 @@ mod board;
 mod burst;
 mod capital;
 mod cast;
+mod crossing;
 mod den;
 mod fair;
 mod harvest_view;
@@ -112,6 +113,7 @@ fn main() {
                 north::setup,
                 vault::setup,
                 capital::setup,
+                crossing::setup,
                 winter::setup,
                 ui::setup_ui,
                 sound::setup,
@@ -180,6 +182,7 @@ fn main() {
                     story_view::sync_people,
                     vault::darken,
                     capital::repaint,
+                    crossing::freeze,
                     story_view::point_the_way,
                     story_view::sync_flag,
                     story_view::sync_wall,

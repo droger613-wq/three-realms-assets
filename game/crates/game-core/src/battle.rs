@@ -41,6 +41,14 @@ const WIDE_AWAKE: f32 = 2.9;
 /// How much more a chain does to one that has stopped to think.
 const SEEKING_OPEN: f32 = 1.5;
 
+/// What the ice of the frost king can take. A chain chips off one piece for
+/// its first link, two for its second and so on.
+pub const ICE: f32 = 12.0;
+/// Seconds it is bare once the ice has cracked.
+const BARE_SECONDS: f32 = 6.0;
+const THROUGH_ICE: f32 = 0.6;
+const WITHOUT_ICE: f32 = 1.7;
+
 /// Small miracles of the god, each paid for with faith.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Wonder {
@@ -227,6 +235,33 @@ impl EncounterDef {
         boss: false,
         colors: 5,
     };
+    /// The guard of the palace makes a show of it.
+    pub const GUARDS: Self = Self {
+        count: 5,
+        hp: 290.0,
+        leader_hp: Some(420.0),
+        source_level: 15,
+        reward_exp: 260,
+        boss: false,
+        colors: 5,
+    };
+    /// Drafts in the shape of small shadows.
+    pub const CHILLS: Self = Self {
+        count: 7,
+        hp: 230.0,
+        leader_hp: None,
+        ..Self::GUARDS
+    };
+    /// The chair that stood up.
+    pub const FROST: Self = Self {
+        count: 1,
+        hp: 5200.0,
+        leader_hp: None,
+        source_level: 17,
+        reward_exp: 560,
+        boss: false,
+        colors: 5,
+    };
     pub fn dungeon(floor: u32, level: u32, boss: bool) -> Self {
         let (count, hp) = if boss { (3, 110.0) } else { (4, 45.0) };
         Self {
@@ -312,6 +347,9 @@ pub struct Battle {
     /// The opponent stops to look for its orders, and is open while it does.
     #[serde(default)]
     pub seeking: bool,
+    /// Ice around the opponent; below zero it has cracked and grows back.
+    #[serde(default)]
+    pub ice: Option<f32>,
     /// Damage of the first chain of the fight.
     #[serde(default = "one")]
     pub opening: f32,
@@ -385,6 +423,7 @@ impl Battle {
             charge: None,
             doze: None,
             seeking: false,
+            ice: None,
             opening: 1.0,
             fed: 0,
             finished: false,
@@ -429,6 +468,12 @@ impl Battle {
         if self.finished {
             return true;
         }
+        if let Some(ice) = self.ice.as_mut().filter(|i| **i > 0.0) {
+            *ice -= self.last_combo as f32;
+            if *ice <= 0.0 {
+                *ice = -BARE_SECONDS;
+            }
+        }
         let combo_mult = 1.0 + 0.15 * self.last_combo.saturating_sub(1) as f32;
         if self.lantern {
             self.slow_left = self.slow_left.max(0.9 * self.last_combo as f32);
@@ -466,10 +511,11 @@ impl Battle {
             Some((e, more)) if e as usize == element => combo_mult * more,
             _ => combo_mult,
         };
-        let open = if self.seeking && self.dozing() {
-            SEEKING_OPEN
-        } else {
-            1.0
+        let open = match self.ice {
+            Some(ice) if ice > 0.0 => THROUGH_ICE,
+            Some(_) => WITHOUT_ICE,
+            None if self.seeking && self.dozing() => SEEKING_OPEN,
+            None => 1.0,
         };
         let mult =
             combo_mult * self.attack_mult * self.bonuses.skill_damage_mult * self.opening * open;
@@ -549,9 +595,19 @@ impl Battle {
     pub fn dozing(&self) -> bool {
         self.doze.is_some_and(|d| d < 0.0)
     }
+    /// The ice has cracked, for a moment.
+    pub fn bare(&self) -> bool {
+        self.ice.is_some_and(|i| i <= 0.0)
+    }
     pub fn tick(&mut self, dt: f32) {
         if self.finished {
             return;
+        }
+        if let Some(ice) = self.ice.as_mut().filter(|i| **i <= 0.0) {
+            *ice += dt;
+            if *ice >= 0.0 {
+                *ice = ICE;
+            }
         }
         let (dps, range, kb) = self.weapon.stats();
         let buff = if self.buff_left > 0.0 {

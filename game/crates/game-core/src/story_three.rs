@@ -118,6 +118,7 @@ impl Story {
         match who {
             "cloak" => self.during("northward", "whither"),
             "wolf" => self.side() == Side::Beast && self.during("silent", "count"),
+            "king" | "grum" => self.asleep(who),
             _ => false,
         }
     }
