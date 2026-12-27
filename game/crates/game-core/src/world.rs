@@ -405,7 +405,7 @@ impl Village {
             round: (-5.0, -5.0, 1.7),
             player_x: 5.4,
             player_z: 5.4,
-            bounds: 9.0,
+            bounds: 7.0,
             ..Self::forest()
         }
     }

@@ -382,7 +382,10 @@ pub fn sync_enemies(
         }
         if b.board.blanks() > *blanks {
             let over = at.translation + Vec3::Y * m.height * 0.7;
-            if let Ok(p) = cam.world_to_viewport(cam_at, over) {
+            if let Ok(mut p) = cam.world_to_viewport(cam_at, over) {
+                // The words are wide, and it comes from the edge.
+                let edge = cam.logical_viewport_size().map_or(f32::MAX, |s| s.x);
+                p.x = p.x.min(edge - 125.0);
                 let words = locale.0.t("ui.forgotten").into();
                 floating(&mut commands, words, p, 24.0, PLASTER, 1.8);
             }

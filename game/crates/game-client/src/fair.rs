@@ -497,6 +497,14 @@ pub fn sync_egg(
     t.rotation = Quat::from_rotation_y(0.4) * Quat::from_rotation_z(rock);
 }
 
+/// Where it waits: a big one would hide the hero.
+fn beside(grown: bool) -> Vec3 {
+    if grown {
+        Vec3::new(2.6, 0.0, -0.4)
+    } else {
+        Vec3::new(1.0, 0.0, 1.0)
+    }
+}
 /// The young dragon runs after the hero, everywhere.
 pub fn follow_hero(
     mut commands: Commands,
@@ -518,7 +526,7 @@ pub fn follow_hero(
             let look = cast::young_dragon(c, grown);
             commands.spawn((
                 Actor::new(&assets, look.model),
-                Transform::from_translation(hero.translation + Vec3::new(1.0, 0.0, 1.0))
+                Transform::from_translation(hero.translation + beside(grown))
                     .with_scale(Vec3::splat(look.size)),
                 Visibility::default(),
                 Young(c, grown),
@@ -543,16 +551,17 @@ pub fn follow_hero(
         actor.base = Clip::Idle;
         return;
     }
-    let way = (hero.translation - t.translation).with_y(0.0);
+    // The small one runs up from behind, the big one walks beside the hero.
+    let aim = if grown { beside(true) } else { Vec3::ZERO };
+    let way = (hero.translation + aim - t.translation).with_y(0.0);
     let far = way.length();
     if far > 9.0 {
         // Another part of the world.
-        t.translation = hero.translation + Vec3::new(1.0, 0.0, 0.9);
+        t.translation = hero.translation + beside(grown);
         t.rotation = Quat::from_rotation_y(PI * 0.25);
         return;
     }
-    // Room for the wings.
-    let near = if grown { 2.4 } else { 1.3 };
+    let near = if grown { 0.2 } else { 1.3 };
     let walks = actor.base == Clip::Walk;
     let runs = far > near + if walks { 0.05 } else { 0.5 };
     let pace = if runs { Clip::Walk } else { Clip::Idle };

@@ -8,7 +8,7 @@ use crate::{
     scene::{origin, Kit},
     Game,
 };
-use bevy::prelude::*;
+use bevy::{light::NotShadowCaster, prelude::*};
 use game_core::story::{Fight, Ground, Sky, Story, FALLEN};
 use std::f32::consts::{FRAC_PI_2, FRAC_PI_4, TAU};
 
@@ -62,7 +62,7 @@ fn mountain(kit: &mut Kit) {
     put(kit, r, &rock, STONE, Transform::from_xyz(0.0, -0.05, 0.0));
     let sea = kit
         .meshes
-        .add(Cylinder::new(90.0, 0.1).mesh().resolution(24));
+        .add(Cylinder::new(260.0, 0.1).mesh().resolution(24));
     put(kit, r, &sea, CLOUD, Transform::from_xyz(0.0, -0.09, 0.0));
     let puff = kit.meshes.add(Sphere::new(1.0).mesh().ico(1).unwrap());
     let white = kit.mat(CLOUD);
@@ -70,11 +70,11 @@ fn mountain(kit: &mut Kit) {
         let k = i as f32;
         let (a, far) = (k * 2.4, 14.2 + (k * 0.37).fract() * 13.0);
         let size = 1.3 + (k * 0.61).fract() * 1.5;
-        let at = Transform::from_xyz(a.cos() * far, 0.1, a.sin() * far).with_scale(Vec3::new(
-            size * 1.6,
-            size * 0.7,
-            size * 1.2,
-        ));
+        // Further down in front, or they would hide the hero.
+        let front = (a.cos() + a.sin()).max(0.0);
+        let far = far + front * 3.5;
+        let at = Transform::from_xyz(a.cos() * far, 0.1 - front * 0.5, a.sin() * far)
+            .with_scale(Vec3::new(size * 1.6, size * 0.7, size * 1.2));
         kit.commands.spawn((
             Mesh3d(puff.clone()),
             MeshMaterial3d(white.clone()),
@@ -123,7 +123,7 @@ fn camps(kit: &mut Kit) {
     let door = kit.meshes.add(Cone::new(0.62, 1.4).mesh().resolution(3));
     let pale = Color::srgb(0.95, 0.92, 0.84);
     let dark = Color::srgb(0.30, 0.26, 0.36);
-    let spots = [(-9.4, -0.8), (-9.0, 3.0), (-8.0, 6.6), (-4.6, 8.4)];
+    let spots = [(-9.9, -0.8), (-9.6, 3.0), (-8.6, 7.0), (-5.2, 9.2)];
     for (i, (x, z)) in spots.into_iter().enumerate() {
         let turn = Quat::from_rotation_y(i as f32 * 0.7);
         // The other side is the same place, seen in a mirror.
@@ -254,8 +254,13 @@ fn crack(kit: &mut Kit) {
             ..default()
         });
         let at = far.mul_transform(at);
-        kit.commands
-            .spawn((Mesh3d(mesh), MeshMaterial3d(mat), at, ChildOf(of)));
+        kit.commands.spawn((
+            Mesh3d(mesh),
+            MeshMaterial3d(mat),
+            at,
+            ChildOf(of),
+            NotShadowCaster,
+        ));
     };
     for (of, more, deep) in [(line, 0.0, 0.0), (wide, 0.75, 0.2)] {
         for pair in bends.windows(2) {
@@ -377,7 +382,9 @@ pub fn stick_together(
         parts.push((sock, red, hang));
         commands.entity(foe).with_children(|f| {
             for (mesh, mat, at) in parts {
-                f.spawn((Mesh3d(mesh), MeshMaterial3d(mat), at));
+                // What is not there should be seen: half turned to the player.
+                let turned = Transform::from_rotation(Quat::from_rotation_y(0.65));
+                f.spawn((Mesh3d(mesh), MeshMaterial3d(mat), turned * at));
             }
         });
     }
