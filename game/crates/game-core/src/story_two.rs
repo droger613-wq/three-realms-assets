@@ -46,6 +46,21 @@ impl Story {
         }
         .filter(|_| self.step == DONE)
     }
+    /// The goal is a place in the village, not in the settlement.
+    pub fn goal_in_village(&self) -> bool {
+        use super::Goal;
+        matches!(self.goal(), Some(Goal::Near(..) | Goal::Visit(_)))
+    }
+    /// The last chapter there is so far is over.
+    pub fn all_told(&self) -> bool {
+        self.step == super::DONE && self.next_chapter().is_none()
+    }
+    pub fn goal(&self) -> Option<super::Goal> {
+        match self.now() {
+            Some(Step::Goal(goal)) => Some(goal),
+            _ => None,
+        }
+    }
     /// The second or third chapter has got to this step.
     pub fn since(&self, step: &str) -> bool {
         // A step of a chapter still to come has not been got to.

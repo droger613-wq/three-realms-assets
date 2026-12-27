@@ -4543,5 +4543,12 @@
  "npc.mom": "媽媽",
  "npc.granny": "老婆婆",
  "npc.knight": "守門的騎士",
- "npc.statue": "石頭騎士"
+ "npc.statue": "石頭騎士",
+ "ch1.begin": "第一章　未登錄者",
+ "ui.chapter_over": "這一章完成了！按下面的橘色按鈕，進入下一章",
+ "ui.keep_talking": "故事正在進行，點畫面繼續",
+ "ui.story_over": "目前的故事都看完了，下一章製作中",
+ "ui.no_story": "這是故事推出前的舊存檔。想看故事，請回到標題開新遊戲",
+ "ui.lead": "點這裡帶路",
+ "ui.raise_here": "點綠色的「＋」蓋一樣設施，或點房子升級"
 }

@@ -19,6 +19,7 @@ use game_core::{
     orb::OrbColor,
     rune::ReleaseMode,
     state::{GameState, Visit},
+    story::Goal,
     story::{Naming as Named, Side},
     town::{Kind, Refusal},
     weapon::WeaponKind,
@@ -35,6 +36,8 @@ pub enum Act {
     RetryFight,
     /// Go on with the story after a chapter.
     NextChapter,
+    /// Go where the story points.
+    FollowGoal,
     /// The player wants the snow to stay, or not.
     KeepSnow(bool),
     /// A small miracle in battle.
@@ -224,6 +227,18 @@ fn run(g: &mut GameState, ui: &mut UiState, loc: &UiLocale, act: &Act) -> Option
             ui.open(Modal::None);
             g.begin_chapter();
         }
+        Act::FollowGoal => match g.story.goal() {
+            Some(Goal::Errand) => ui.open(Modal::Harvest),
+            Some(Goal::Town | Goal::Raise) => {
+                g.enter_town();
+            }
+            Some(Goal::Near(..) | Goal::Visit(_)) => {
+                g.in_town = false;
+                ui.open(Modal::None);
+                ui.lead = g.goal_spot();
+            }
+            None => {}
+        },
         Act::KeepSnow(yes) => g.story.keep_snow = *yes,
         Act::Work(wonder) => {
             return done(g.work_wonder(*wonder), wonder_text(*wonder));

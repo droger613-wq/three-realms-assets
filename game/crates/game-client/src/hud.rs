@@ -148,61 +148,48 @@ pub fn village(root: &mut ChildSpawnerCommands, v: &View) {
     })
     .with_children(|bottom| {
         let story = v.g.story.goal_key();
-        if let Some(next) = v.g.story.next_chapter() {
-            let (level, begin) = match next {
-                2 => (LEVEL2, "ch2.begin"),
-                3 => (LEVEL3, "ch3.begin"),
-                4 => (LEVEL4, "ch4.begin"),
-                _ => (LEVEL5, "ch5.begin"),
-            };
-            bottom
-                .spawn(button_bundle(
-                    Act::NextChapter,
-                    ROOF_ORANGE,
-                    Node {
-                        align_items: AlignItems::Center,
-                        ..column(0.0)
-                    },
-                ))
-                .with_children(|b| {
-                    text(b, v.t(begin), 18.0, Color::WHITE);
-                    let level = format!("{} {level}", v.t("ch2.level"));
-                    text(b, level, 13.0, PLASTER);
-                });
-        }
+        next_chapter(bottom, v);
         if v.g.story.fight_waits() {
             let key = story.unwrap_or_default();
             button(bottom, &v.t(&key), Act::RetryFight, ROOF_ORANGE);
         } else {
-            bottom
-                .spawn((
-                    Node {
-                        padding: UiRect::axes(px(14), px(5)),
-                        border_radius: BorderRadius::all(px(14)),
-                        max_width: percent(94),
-                        flex_wrap: FlexWrap::Wrap,
-                        justify_content: JustifyContent::Center,
-                        ..row(8.0)
-                    },
-                    BackgroundColor(TIMBER_DARK.with_alpha(0.85)),
-                ))
-                .with_children(|b| {
-                    let size = if story.is_some() { 16.0 } else { 14.0 };
-                    text(b, v.t(story.as_deref().unwrap_or(goal(v))), size, PLASTER);
-                    for item in
-                        v.g.story
-                            .errand()
-                            .iter()
-                            .copied()
-                            .filter(|_| v.g.story.on_errand())
-                    {
-                        b.spawn(row(5.0)).with_children(|b| {
-                            icon(b, v.art, item, 26.0);
-                            let have = v.g.inventory.count(item).min(ERRAND_NEED);
-                            text(b, format!("{have}/{ERRAND_NEED}"), 15.0, PLASTER);
-                        });
-                    }
-                });
+            let node = Node {
+                padding: UiRect::axes(px(14), px(5)),
+                border_radius: BorderRadius::all(px(14)),
+                max_width: percent(94),
+                flex_wrap: FlexWrap::Wrap,
+                justify_content: JustifyContent::Center,
+                ..row(8.0)
+            };
+            let color = TIMBER_DARK.with_alpha(0.85);
+            // Tapping the goal of the story leads there.
+            let mut bar = if v.g.story.goal().is_some() {
+                bottom.spawn(button_bundle(Act::FollowGoal, color, node))
+            } else {
+                bottom.spawn((node, BackgroundColor(color)))
+            };
+            bar.with_children(|b| {
+                let size = if story.is_some() { 16.0 } else { 14.0 };
+                text(b, v.t(story.as_deref().unwrap_or(goal(v))), size, PLASTER);
+                if v.g.story.goal().is_some() {
+                    text(b, v.t("ui.lead"), 14.0, HONEY);
+                } else if v.g.story.all_told() {
+                    text(b, v.t("ui.story_over"), 14.0, HONEY);
+                }
+                for item in
+                    v.g.story
+                        .errand()
+                        .iter()
+                        .copied()
+                        .filter(|_| v.g.story.on_errand())
+                {
+                    b.spawn(row(5.0)).with_children(|b| {
+                        icon(b, v.art, item, 26.0);
+                        let have = v.g.inventory.count(item).min(ERRAND_NEED);
+                        text(b, format!("{have}/{ERRAND_NEED}"), 15.0, PLASTER);
+                    });
+                }
+            });
         }
         if v.g.story.in_forest() || v.g.story.away() {
             return; // nothing but the way ahead
@@ -240,6 +227,50 @@ pub fn village(root: &mut ChildSpawnerCommands, v: &View) {
                 }
             });
     });
+}
+
+/// Leads on to the next chapter, wherever the last one ended.
+pub fn next_chapter(parent: &mut ChildSpawnerCommands, v: &View) {
+    let Some(next) = v.g.story.next_chapter() else {
+        return;
+    };
+    let level = match next {
+        2 => LEVEL2,
+        3 => LEVEL3,
+        4 => LEVEL4,
+        _ => LEVEL5,
+    };
+    parent
+        .spawn(button_bundle(
+            Act::NextChapter,
+            ROOF_ORANGE,
+            Node {
+                align_items: AlignItems::Center,
+                ..column(0.0)
+            },
+        ))
+        .with_children(|b| {
+            text(b, v.t(&format!("ch{next}.begin")), 18.0, Color::WHITE);
+            let level = format!("{} {level}", v.t("ch2.level"));
+            text(b, level, 13.0, PLASTER);
+        });
+}
+/// Which chapter it is and what comes next, for the menu.
+pub fn progress(b: &mut ChildSpawnerCommands, v: &View) {
+    let s = &v.g.story;
+    if s.step.is_empty() {
+        text(b, v.t("ui.no_story"), 16.0, INK);
+        return;
+    }
+    text(b, v.t(&format!("ch{}.begin", s.part.max(1))), 18.0, INK);
+    let next = match (s.goal_key(), s.next_chapter()) {
+        (Some(goal), _) => goal,
+        (_, Some(_)) => "ui.chapter_over".into(),
+        _ if s.active() => "ui.keep_talking".into(),
+        _ => "ui.story_over".into(),
+    };
+    text(b, v.t(&next), 16.0, INK_SOFT);
+    next_chapter(b, v);
 }
 
 /// One line telling the player what to do next.
