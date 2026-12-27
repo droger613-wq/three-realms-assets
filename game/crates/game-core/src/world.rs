@@ -327,6 +327,37 @@ impl Village {
             ..Self::forest()
         }
     }
+    /// The two rows of chairs, with a small one between them.
+    pub const SEAT: (f32, f32) = (-3.4, -3.4);
+    pub fn hall() -> Self {
+        Self {
+            round: (Self::SEAT.0, Self::SEAT.1, 1.0),
+            player_x: 7.4,
+            player_z: 7.4,
+            ..Self::forest()
+        }
+    }
+    /// A small room somebody lived in.
+    pub fn room() -> Self {
+        Self {
+            round: (-2.6, -2.6, 2.0),
+            player_x: 2.2,
+            player_z: 2.2,
+            bounds: 5.0,
+            ..Self::forest()
+        }
+    }
+    /// The round door at the very bottom.
+    pub const WELL_DOOR: (f32, f32) = (-3.6, -3.6);
+    pub fn deep() -> Self {
+        Self {
+            round: (Self::WELL_DOOR.0, Self::WELL_DOOR.1, 2.6),
+            player_x: 3.4,
+            player_z: 3.4,
+            bounds: 9.0,
+            ..Self::forest()
+        }
+    }
     /// Where two roads cross: room for the caravan, its stage and a crowd.
     pub fn fair() -> Self {
         Self {

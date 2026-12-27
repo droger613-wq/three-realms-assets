@@ -1,6 +1,6 @@
 //! What the second chapter adds to the rules, for all three stories: when it
 //! begins, who comes along, the young dragon, faith, and what choices change.
-use super::{Chapter, Form, Ground, Side, Sky, Step, Story, BEAST3, DONE, GOD3, HUMAN3, LETTERS};
+use super::{Chapter, Form, Ground, Side, Sky, Step, Story, DONE, LETTERS};
 use crate::{
     battle::{Battle, Wonder},
     harvest::Harvest,
@@ -40,14 +40,16 @@ impl Story {
         match self.part {
             0 => Some(2),
             2 => Some(3),
+            3 => Some(4),
             _ => None,
         }
         .filter(|_| self.step == DONE)
     }
     /// The second or third chapter has got to this step.
     pub fn since(&self, step: &str) -> bool {
-        let later = [&HUMAN3, &BEAST3, &GOD3];
-        let ahead = self.part == 2 && later.iter().any(|c| c.position(step).is_some());
+        // A step of a chapter still to come has not been got to.
+        let later = &super::CHAPTERS[(self.part as usize * 3).min(super::CHAPTERS.len())..];
+        let ahead = later.iter().any(|c| c.position(step).is_some());
         self.part >= 2 && !ahead && self.reached(step)
     }
     /// It is between these two steps, the second not included.
@@ -89,7 +91,10 @@ impl Story {
     }
     /// On the road, in the woods or at the door.
     pub fn away(&self) -> bool {
-        matches!(self.ground(), Ground::Fair | Ground::Woods | Ground::Ruins)
+        !matches!(
+            self.ground(),
+            Ground::Village | Ground::Den | Ground::Shrine
+        ) && self.part >= 2
     }
     /// A new ground, and where on it the hero turns up.
     pub(super) fn arrive(&self) -> Village {
@@ -97,9 +102,46 @@ impl Story {
         (v.player_x, v.player_z) = match (self.ground(), self.side()) {
             (Ground::Fair, Side::Beast) => (8.6, 7.4),
             (Ground::Fair | Ground::Woods | Ground::Ruins, _) => (v.player_x, v.player_z),
+            (Ground::Hall | Ground::Room | Ground::Deep, _) => (v.player_x, v.player_z),
             _ => (2.8, -0.4),
         };
         v
+    }
+    /// The light of the day, for every chapter.
+    pub fn sky(&self) -> Sky {
+        if self.in_temple() {
+            Sky::Temple
+        } else if self.part == 2 {
+            self.sky2()
+        } else if self.part == 3 {
+            self.sky3()
+        } else if self.part == 4 {
+            self.sky4()
+        } else if self.at("whisper", "finish") {
+            Sky::Night
+        } else if self.side() == Side::God {
+            if self.at("wake", "spring") || self.at("alarm", "field") {
+                Sky::Night
+            } else if self.at("later", "alarm") || self.at("name", "whisper") {
+                Sky::Dusk
+            } else {
+                Sky::Day
+            }
+        } else if !self.human() {
+            if self.at("alarm", "field") {
+                Sky::Night
+            } else if self.at("leader", "morning") || self.at("envoy", "whisper") {
+                Sky::Dusk
+            } else {
+                Sky::Day
+            }
+        } else if self.at("warning", "dawn") {
+            Sky::Night
+        } else if self.at("evening", "warning") || self.at("pole", "whisper") {
+            Sky::Dusk
+        } else {
+            Sky::Day
+        }
     }
     pub(super) fn sky2(&self) -> Sky {
         let night = [
@@ -255,6 +297,7 @@ impl Story {
     pub fn cast(&self) -> &'static [&'static str] {
         match self.side() {
             _ if self.part == 3 => self.cast3(),
+            _ if self.part == 4 => self.cast4(),
             side if self.part != 2 => side.cast(),
             Side::Human => &[
                 "fio", "baru", "chief", "turtle", "mochi", "bandit", "youth", "ryan", "envoy",

@@ -5,7 +5,7 @@ use super::*;
 use crate::{harvest::Area, inventory::Inventory, town::Building};
 
 /// Finishes two chapters and plays on in the third.
-fn third(side: Side, seed: u64, goal: &str, picks: Picks) -> GameState {
+pub(super) fn third(side: Side, seed: u64, goal: &str, picks: Picks) -> GameState {
     let mut g = second(side, seed, DONE, picks);
     assert_eq!(g.story.next_chapter(), Some(3));
     assert!(g.begin_chapter() && !g.begin_chapter());
@@ -36,7 +36,7 @@ fn every_road_through_the_third_chapter_ends() {
             assert!(!g.talking() && g.story.goal_key().is_none(), "{n}");
             assert!((-9..=9).contains(&g.story.scale));
             assert_eq!(chapter.prefix, g.story.chapter().prefix);
-            assert!(g.story.next_chapter().is_none() && g.story.north().is_none());
+            assert!(g.story.next_chapter() == Some(4) && g.story.north().is_none());
             // The winter is over, and what was won before is still there.
             assert!(!g.story.winter() && !g.town.snow && g.story.feast().is_none());
             assert_eq!(g.story.young_dragon(), Some(pick("warm")));

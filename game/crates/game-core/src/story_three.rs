@@ -33,7 +33,7 @@ impl Story {
     /// Snow lies everywhere: during the chapter, later only if the player
     /// likes it that way.
     pub fn winter(&self) -> bool {
-        self.part == 3 && (self.active() || self.keep_snow)
+        self.part >= 3 && (self.part == 3 && self.active() || self.keep_snow)
     }
     /// It is snowing right now.
     pub fn snowing(&self) -> bool {
@@ -41,7 +41,7 @@ impl Story {
     }
     /// The third chapter is over: the player decides about the snow.
     pub fn owns_weather(&self) -> bool {
-        self.part == 3 && !self.active()
+        self.part == 3 && !self.active() || self.part > 3
     }
     /// Deep in the woods or in front of the door, away from home.
     pub(super) fn north(&self) -> Option<Ground> {
@@ -135,7 +135,12 @@ impl Story {
     /// What stands around for the feast, once it has been chosen.
     pub fn feast(&self) -> Option<Feast> {
         let all = [Feast::Lanterns, Feast::Pot, Feast::Snowmen];
-        let pick = self.picks.get("feast").filter(|_| self.winter())?;
+        // Come spring, what is left of it can be seen for one morning.
+        let spring = self.part == 4 && self.during("melt", "supply4");
+        let pick = self
+            .picks
+            .get("feast")
+            .filter(|_| self.winter() || spring)?;
         all.get(*pick as usize).copied()
     }
     /// The idea for the winter that was put up first: 0, 1 or 2.
@@ -156,7 +161,15 @@ impl Story {
     }
     /// Someone who had no name keeps the books, the bowls or the steps.
     pub(super) fn lives_here(&self) -> bool {
-        self.part == 3 && self.since("halfway") && self.picked("whither", 2)
+        self.part >= 3 && self.since("halfway") && self.picked("whither", 2)
+    }
+    /// What he is called: he has a name from the spring on.
+    pub(super) fn lodger(&self) -> &'static str {
+        if self.part > 3 && !["melt"].contains(&self.step.as_str()) {
+            "ichi"
+        } else {
+            "cloak"
+        }
     }
     /// The scenes of the current step; some lines depend on earlier choices.
     pub(super) fn scenes3(&self) -> Vec<String> {

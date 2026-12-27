@@ -133,6 +133,10 @@ const ROBBERS: [Look; 2] = [
     look("models/catalog_b03/b03_06_mercenary.glb", 0.78, 3.0, MARCH),
     look("models/catalog_b03/b03_05_pirate.glb", 0.78, 3.0, MARCH),
 ];
+/// The hero's own shape, darkened where it is spawned.
+const SHADOW_ON_FOOT: Look = look(HERO, 0.75, 2.0, Some(Clip::Walk));
+/// What stirs on the stairs.
+const SHADE: Look = look("models/monsters/slime_black_crystal.glb", 1.0, 1.12, None);
 /// Opponents that only turn up in one fight of the story.
 pub fn story_enemy(fight: Fight, index: usize) -> Option<Look> {
     match fight {
@@ -142,6 +146,12 @@ pub fn story_enemy(fight: Fight, index: usize) -> Option<Look> {
         Fight::Mochi => Some(MOCHI),
         Fight::Eyes => Some(BLACK_WOLF),
         Fight::Tree => Some(OLD_TREE),
+        Fight::Shades => Some(SHADE),
+        Fight::Shadow => Some(Look {
+            size: 1.5,
+            walk: MARCH,
+            ..SHADOW_ON_FOOT
+        }),
         _ => None,
     }
 }
@@ -388,8 +398,16 @@ pub fn person(id: &str) -> Look {
         "kid" => look("models/catalog_a03/a03_04_child.glb", 0.5, 2.5, MARCH),
         "hunter" => human(RIVAL.model),
         "envoy" => GARGOYLE,
+        "captain" => human("models/catalog_b04/b04_01_captain.glb"),
+        "umbrella" => look(
+            "models/characters_art/char_13_nameless.glb",
+            0.75,
+            2.5,
+            MARCH,
+        ),
+        "shadow" => SHADOW_ON_FOOT,
         "turtle" => human("models/catalog_f04/f04_02_tort_merch.glb"),
-        "cloak" => human("models/catalog_f04/f04_09_crow_thief.glb"),
+        "cloak" | "ichi" => human("models/catalog_f04/f04_09_crow_thief.glb"),
         "mochi" => Look { size: 2.2, ..MOCHI },
         "bandit" => human(ROBBERS[id.ends_with('1') as usize].model),
         "youth" => human("models/catalog_b03/b03_10_gunner.glb"),
@@ -463,6 +481,10 @@ mod tests {
             "mira",
             "turtle",
             "cloak",
+            "captain",
+            "ichi",
+            "umbrella",
+            "shadow",
             "mochi",
             "bandit0",
             "bandit1",

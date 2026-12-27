@@ -5,6 +5,8 @@ use crate::{
     state::GameState,
 };
 
+const SHADOW_HASTE: f32 = 1.8;
+
 impl Story {
     /// Everyone who helps in the second chapter makes the fight shorter.
     fn ease(&self, fight: Fight, def: &mut EncounterDef, rest: &mut f32) {
@@ -40,6 +42,11 @@ impl Story {
                     *rest *= 0.8;
                 }
             }
+            // The lunch box was opened first.
+            Fight::Shadow if self.picked("shadow", 2) => *rest *= 0.8,
+            // Somebody hits harder than usual, or keeps very close.
+            Fight::Shadow if self.picked("shadow", 0) => *rest *= 0.85,
+            Fight::Shadow if self.picked("shadow", 1) => *rest *= 0.88,
             _ => {}
         }
     }
@@ -62,6 +69,8 @@ impl GameState {
             Fight::Mochi => EncounterDef::MOCHI,
             Fight::Eyes => EncounterDef::EYES,
             Fight::Tree => EncounterDef::TREE,
+            Fight::Shades => EncounterDef::SHADES,
+            Fight::Shadow => EncounterDef::SHADOW,
         };
         let mut rest = 0.8f32.powi(self.story.tries as i32);
         match fight {
@@ -89,6 +98,15 @@ impl GameState {
             }
         }
         self.start_encounter(def);
+        if let Some(b) = self.battle.as_mut() {
+            self.story.feed(b);
+            // The longer the chain, the brighter the lamp.
+            b.lantern = fight == Fight::Shadow;
+            if b.lantern {
+                // It is in a hurry to get home.
+                b.enemies.iter_mut().for_each(|e| e.speed *= SHADOW_HASTE);
+            }
+        }
         if let Some(b) = self.battle.as_mut().filter(|_| fight == Fight::Mochi) {
             Self::boar_charges(b);
         }

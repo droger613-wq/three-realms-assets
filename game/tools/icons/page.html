@@ -138,6 +138,9 @@ window.shot = async o => {
     const idle = f.animations.find(a => a.name === (o.pose || 'Idle'));
     if (idle) { const m = new T.AnimationMixer(g); m.clipAction(idle).play(); m.setTime(o.t ?? .4); }
   }
+  // A shadow: the same shape, all one dark colour.
+  if (o.shade) g.traverse(m => { if (!m.isMesh) return; m.material = m.material.clone();
+    m.material.color.multiply(new T.Color(o.shade)); m.material.emissive = new T.Color(0x2a1446); });
   // Armour models are plain grey, to be tinted for each metal (as in wear.rs).
   if (o.metal) g.traverse(m => { if (!m.isMesh) return; const part = m.material.name;
     m.material = new T.MeshStandardMaterial({ color: part === 'wa_leather' ? 0x5c402e : o.metal, roughness: .5, metalness: .25, flatShading: true });

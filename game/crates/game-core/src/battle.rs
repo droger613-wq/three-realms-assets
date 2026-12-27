@@ -178,6 +178,26 @@ impl EncounterDef {
         boss: false,
         colors: 5,
     };
+    /// Small shadows on the stairs.
+    pub const SHADES: Self = Self {
+        count: 6,
+        hp: 178.0,
+        leader_hp: None,
+        source_level: 11,
+        reward_exp: 150,
+        boss: false,
+        colors: 5,
+    };
+    /// The one from the past life, who only wants to go home.
+    pub const SHADOW: Self = Self {
+        count: 1,
+        hp: 5200.0,
+        leader_hp: None,
+        source_level: 13,
+        reward_exp: 340,
+        boss: false,
+        colors: 5,
+    };
     pub fn dungeon(floor: u32, level: u32, boss: bool) -> Self {
         let (count, hp) = if boss { (3, 110.0) } else { (4, 45.0) };
         Self {
@@ -248,6 +268,12 @@ pub struct Battle {
     /// Seconds for which nobody moves.
     #[serde(default)]
     pub still_left: f32,
+    /// Seconds to move an orb around.
+    #[serde(default = "default_drag")]
+    pub drag_seconds: f32,
+    /// Every chain lights a lamp, and the opponent slows down for it.
+    #[serde(default)]
+    pub lantern: bool,
     /// Seconds to the next run of an opponent that charges.
     #[serde(default)]
     pub charge: Option<f32>,
@@ -265,6 +291,9 @@ pub struct Battle {
 }
 fn one() -> f32 {
     1.0
+}
+fn default_drag() -> f32 {
+    DRAG_SECONDS
 }
 fn default_base_hp() -> f32 {
     100.0
@@ -316,6 +345,8 @@ impl Battle {
             snack: player.form.map_or(0.0, Form::snack),
             mending: player.mending,
             still_left: 0.0,
+            drag_seconds: DRAG_SECONDS,
+            lantern: false,
             charge: None,
             doze: None,
             fed: 0,
@@ -358,6 +389,9 @@ impl Battle {
             return true;
         }
         let combo_mult = 1.0 + 0.15 * self.last_combo.saturating_sub(1) as f32;
+        if self.lantern {
+            self.slow_left = self.slow_left.max(0.9 * self.last_combo as f32);
+        }
         for (i, n) in pass.counts.iter().enumerate() {
             self.skill_exp[i] += n;
             self.martial_exp += n;

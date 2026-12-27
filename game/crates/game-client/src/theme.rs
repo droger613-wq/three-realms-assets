@@ -159,6 +159,10 @@ const ICONS: &[&str] = &[
     "clay",
     "salt",
     "red_bean",
+    "face_captain",
+    "face_ichi",
+    "face_umbrella",
+    "face_shadow",
 ];
 /// Emblems for the flag of the settlement, in the order of the choice.
 pub fn emblems(g: &GameState) -> [&'static str; 3] {

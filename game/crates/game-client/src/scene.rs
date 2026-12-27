@@ -95,6 +95,9 @@ pub fn origin(g: &GameState) -> Vec3 {
         Ground::Fair => crate::fair::FAIR,
         Ground::Woods => crate::north::WOODS,
         Ground::Ruins => crate::north::RUINS,
+        Ground::Hall => crate::vault::HALL,
+        Ground::Room => crate::vault::ROOM,
+        Ground::Deep => crate::vault::DEEP,
     }
 }
 

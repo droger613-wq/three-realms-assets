@@ -4,7 +4,7 @@ use super::{near, Chapter, Fight, Goal::*, Step::*, DOOR, OLD_TREE};
 use crate::world::Npc;
 
 /// The chief collects what is needed for the winter.
-const SHED: (f32, f32) = (-0.7, -1.3);
+pub(super) const SHED: (f32, f32) = (-0.7, -1.3);
 /// Three houses where somebody does not wake up.
 const HOUSES: [(f32, f32); 3] = [(-7.0, 0.0), (10.0, 6.0), (0.0, 8.0)];
 

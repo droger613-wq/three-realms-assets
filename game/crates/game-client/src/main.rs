@@ -26,6 +26,7 @@ mod temple;
 mod theme;
 mod town_view;
 mod ui;
+mod vault;
 mod wear;
 mod winter;
 
@@ -108,6 +109,7 @@ fn main() {
                 shrine::setup,
                 fair::setup,
                 north::setup,
+                vault::setup,
                 winter::setup,
                 ui::setup_ui,
                 sound::setup,
@@ -174,6 +176,7 @@ fn main() {
                     .chain(),
                 (
                     story_view::sync_people,
+                    vault::darken,
                     story_view::point_the_way,
                     story_view::sync_flag,
                     story_view::sync_wall,
