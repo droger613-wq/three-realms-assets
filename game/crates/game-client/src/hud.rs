@@ -13,7 +13,7 @@ use game_core::{
     dungeon::RoomKind,
     orb::OrbColor,
     quest::{QuestKind, QuestState},
-    story::{Fight, Naming as Named, Side, ERRAND_NEED, LEVEL2, LEVEL3, LEVEL4},
+    story::{Fight, Naming as Named, Side, ERRAND_NEED, LEVEL2, LEVEL3, LEVEL4, LEVEL5},
 };
 
 pub fn meter(parent: &mut ChildSpawnerCommands, width: Val, height: f32, fills: &[(Meter, Color)]) {
@@ -152,7 +152,8 @@ pub fn village(root: &mut ChildSpawnerCommands, v: &View) {
             let (level, begin) = match next {
                 2 => (LEVEL2, "ch2.begin"),
                 3 => (LEVEL3, "ch3.begin"),
-                _ => (LEVEL4, "ch4.begin"),
+                4 => (LEVEL4, "ch4.begin"),
+                _ => (LEVEL5, "ch5.begin"),
             };
             bottom
                 .spawn(button_bundle(
@@ -602,6 +603,9 @@ pub fn battle(root: &mut ChildSpawnerCommands, v: &View) {
                     Some(Fight::Mochi) => "face_mochi",
                     Some(Fight::Tree) => "face_oldtree",
                     Some(Fight::Shadow) => "face_shadow",
+                    Some(Fight::Armor) => "face_armor",
+                    Some(Fight::Statues) => "face_statue",
+                    Some(Fight::Tourney) => "face_gladiator",
                     Some(Fight::Cloaks | Fight::Horns) => "face_bandit",
                     _ => "boss",
                 },

@@ -4,6 +4,7 @@ mod act;
 mod actors;
 mod board;
 mod burst;
+mod capital;
 mod cast;
 mod den;
 mod fair;
@@ -110,6 +111,7 @@ fn main() {
                 fair::setup,
                 north::setup,
                 vault::setup,
+                capital::setup,
                 winter::setup,
                 ui::setup_ui,
                 sound::setup,
@@ -177,6 +179,7 @@ fn main() {
                 (
                     story_view::sync_people,
                     vault::darken,
+                    capital::repaint,
                     story_view::point_the_way,
                     story_view::sync_flag,
                     story_view::sync_wall,

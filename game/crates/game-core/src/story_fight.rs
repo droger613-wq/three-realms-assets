@@ -1,5 +1,5 @@
 //! How a fight of the story begins, and what the choices before it change.
-use super::{Fight, Step, Story, MAIN_QUEST};
+use super::{Fight, Side, Step, Story, MAIN_QUEST};
 use crate::{
     battle::{EncounterDef, DOZE_AFTER},
     state::GameState,
@@ -47,6 +47,12 @@ impl Story {
             // Somebody hits harder than usual, or keeps very close.
             Fight::Shadow if self.picked("shadow", 0) => *rest *= 0.85,
             Fight::Shadow if self.picked("shadow", 1) => *rest *= 0.88,
+            // A soup, or a kind word that it has no answer for.
+            Fight::Armor if self.picked("armor5", 2) => *rest *= 0.8,
+            // She, or the little one, was there all along.
+            Fight::Armor if !matches!(self.side(), Side::God) && self.picked("armor5", 1) => {
+                *rest *= 0.88
+            }
             _ => {}
         }
     }
@@ -71,6 +77,9 @@ impl GameState {
             Fight::Tree => EncounterDef::TREE,
             Fight::Shades => EncounterDef::SHADES,
             Fight::Shadow => EncounterDef::SHADOW,
+            Fight::Tourney => EncounterDef::TOURNEY,
+            Fight::Statues => EncounterDef::STATUES,
+            Fight::Armor => EncounterDef::ARMOR,
         };
         let mut rest = 0.8f32.powi(self.story.tries as i32);
         match fight {
@@ -100,6 +109,8 @@ impl GameState {
         self.start_encounter(def);
         if let Some(b) = self.battle.as_mut() {
             self.story.feed(b);
+            self.story.pack(b);
+            self.story.ready_armor(fight, b);
             // The longer the chain, the brighter the lamp.
             b.lantern = fight == Fight::Shadow;
             if b.lantern {
@@ -109,6 +120,9 @@ impl GameState {
         }
         if let Some(b) = self.battle.as_mut().filter(|_| fight == Fight::Mochi) {
             Self::boar_charges(b);
+        }
+        if let Some(b) = self.battle.as_mut().filter(|_| fight == Fight::Armor) {
+            b.doze = Some(DOZE_AFTER);
         }
         if let Some(b) = self.battle.as_mut().filter(|_| fight == Fight::Tree) {
             b.doze = Some(DOZE_AFTER);

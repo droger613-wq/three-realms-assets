@@ -19,27 +19,6 @@ use crate::{
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Fight {
-    /// One animal that is not itself.
-    Wolf,
-    /// A hunter's test of strength, only if the player wanted it.
-    Duel,
-    Night,
-    /// Robbers dressed up as soldiers, and the same ones with horns.
-    Cloaks,
-    Horns,
-    /// The big boar of the caravan, not itself.
-    Mochi,
-    /// Cold wolves with black eyes.
-    Eyes,
-    /// The old tree, woken by pain.
-    Tree,
-    /// Small shadows that follow whoever comes down the stairs.
-    Shades,
-    /// The one from the past life.
-    Shadow,
-}
 /// Something the player does in the world before the story goes on.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Goal {
@@ -98,30 +77,6 @@ impl Side {
         }
     }
 }
-/// Where the hero of the story lives or wakes up.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Ground {
-    Temple,
-    /// The dark place behind the second door.
-    Pool,
-    Forest,
-    Village,
-    Den,
-    /// The hill between the village and the woods.
-    Shrine,
-    /// Where two roads cross: the caravan and its auction.
-    Fair,
-    /// Deep in the woods, where the old tree sleeps.
-    Woods,
-    /// In front of the door in the north.
-    Ruins,
-    /// Down the stairs, where two rows of chairs face each other.
-    Hall,
-    /// A small room somebody lived in.
-    Room,
-    /// At the very bottom, a round door.
-    Deep,
-}
 /// Who is being named.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Naming {
@@ -144,6 +99,9 @@ struct Chapter {
     /// Those who have small talk.
     people: &'static [&'static str],
 }
+#[path = "story_kinds.rs"]
+mod kinds;
+pub use kinds::{Fight, Ground, Sky};
 #[path = "story_beast.rs"]
 mod beast;
 use beast::BEAST;
@@ -187,11 +145,23 @@ use beast4::BEAST4;
 #[path = "story4_god.rs"]
 mod god4;
 use god4::GOD4;
+#[path = "story_five.rs"]
+mod five;
+pub use five::LEVEL5;
+#[path = "story5_human.rs"]
+mod human5;
+use human5::HUMAN5;
+#[path = "story5_beast.rs"]
+mod beast5;
+use beast5::BEAST5;
+#[path = "story5_god.rs"]
+mod god5;
+use god5::GOD5;
 #[path = "story_fight.rs"]
 mod fight;
-const CHAPTERS: [&Chapter; 12] = [
+const CHAPTERS: [&Chapter; 15] = [
     &HUMAN, &BEAST, &SHRINE, &HUMAN2, &BEAST2, &GOD2, &HUMAN3, &BEAST3, &GOD3, &HUMAN4, &BEAST4,
-    &GOD4,
+    &GOD4, &HUMAN5, &BEAST5, &GOD5,
 ];
 
 /// The chapter in order. Saves remember the name of the step: when one is
@@ -387,16 +357,6 @@ pub struct Question {
     /// Icon names for the options, if they have pictures.
     pub flags: bool,
 }
-/// Which light the world is in.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum Sky {
-    #[default]
-    Day,
-    Dusk,
-    Night,
-    /// Between two lives.
-    Temple,
-}
 
 impl Chapter {
     fn position(&self, step: &str) -> Option<usize> {
@@ -490,11 +450,11 @@ impl Story {
     }
     fn chapter(&self) -> &'static Chapter {
         let of_side = match self.side() {
-            Side::Human => [&HUMAN, &HUMAN2, &HUMAN3, &HUMAN4],
-            Side::Beast => [&BEAST, &BEAST2, &BEAST3, &BEAST4],
-            Side::God => [&SHRINE, &GOD2, &GOD3, &GOD4],
+            Side::Human => [&HUMAN, &HUMAN2, &HUMAN3, &HUMAN4, &HUMAN5],
+            Side::Beast => [&BEAST, &BEAST2, &BEAST3, &BEAST4, &BEAST5],
+            Side::God => [&SHRINE, &GOD2, &GOD3, &GOD4, &GOD5],
         };
-        of_side[self.part.saturating_sub(1).min(3) as usize]
+        of_side[self.part.saturating_sub(1).min(4) as usize]
     }
     fn human(&self) -> bool {
         self.side() == Side::Human
@@ -561,7 +521,11 @@ impl Story {
         !self.reached("wake")
     }
     pub fn ground(&self) -> Ground {
-        if let Some(away) = self.north().or_else(|| self.below()) {
+        if let Some(away) = self
+            .north()
+            .or_else(|| self.below())
+            .or_else(|| self.abroad())
+        {
             return away;
         }
         match self.side() {
@@ -594,6 +558,10 @@ impl Story {
             Ground::Hall => Village::hall(),
             Ground::Room => Village::room(),
             Ground::Deep => Village::deep(),
+            Ground::Bridge => Village::bridge(),
+            Ground::City => Village::city(),
+            Ground::Castle => Village::castle(),
+            Ground::Gate => Village::gate(),
             _ => Village::forest(),
         }
     }
@@ -613,7 +581,12 @@ impl Story {
             (Side::Beast | Side::God, "lika") => {
                 self.step == "night_fight" && self.picked("night", 0)
             }
-            _ => self.comes_along(who) || self.comes_along3(who) || self.comes_along4(who),
+            _ => {
+                self.comes_along(who)
+                    || self.comes_along3(who)
+                    || self.comes_along4(who)
+                    || self.comes_along5(who)
+            }
         }
     }
     pub fn dueling(&self) -> bool {
@@ -673,6 +646,9 @@ impl Story {
             away @ (Ground::Ruins | Ground::Hall | Ground::Room | Ground::Deep) => {
                 return self.people_below(away)
             }
+            away @ (Ground::Bridge | Ground::City | Ground::Castle | Ground::Gate) => {
+                return self.people_abroad(away)
+            }
             _ => {}
         }
         if self.in_forest() {
@@ -729,6 +705,9 @@ impl Story {
         }
         if self.part == 4 {
             return self.scenes4();
+        }
+        if self.part == 5 {
+            return self.scenes5();
         }
         if self.side() == Side::God {
             return self.hill_scenes();
@@ -914,6 +893,9 @@ impl GameState {
         if self.story.part == 4 {
             return self.choose4(question, option);
         }
+        if self.story.part == 5 {
+            return self.choose5(question, option);
+        }
         let s = &mut self.story;
         // Three questions weigh on the scale: to the humans, to the
         // monsters, or back towards the middle.
@@ -1008,6 +990,7 @@ impl GameState {
         self.enter_step2();
         self.enter_step3();
         self.enter_step4();
+        self.enter_step5();
         self.place_people();
         match self.story.now() {
             Some(Step::Say) => {
@@ -1054,6 +1037,9 @@ impl GameState {
         if !self.story.step.is_empty() {
             self.village.npcs = self.story.people();
             self.village.npcs.extend(self.story.people_of_spring());
+            self.village
+                .npcs
+                .extend(self.story.people_before_the_road());
         }
     }
     fn show(&mut self, scenes: &[String]) {
@@ -1092,6 +1078,7 @@ impl GameState {
             if (v.player_x - x).hypot(v.player_z - z) <= NEAR {
                 let hands_in = [
                     "well", "pot", "source", "cart", "lamp", "shed", "cellar", "sweep", "cook4",
+                    "gear5",
                 ];
                 if hands_in.contains(&self.story.step.as_str()) {
                     for item in self.story.errand() {
@@ -1169,3 +1156,6 @@ mod tests3;
 #[cfg(test)]
 #[path = "story4_tests.rs"]
 mod tests4;
+#[cfg(test)]
+#[path = "story5_tests.rs"]
+mod tests5;

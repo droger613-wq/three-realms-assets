@@ -394,6 +394,7 @@ impl GameState {
             let player = self.loadout();
             let mut b = Battle::new(&mut self.rng, def, &player);
             self.story.guard_with_plate(&mut b);
+            self.story.ring_and_glow(&mut b);
             self.rested = false;
             self.battle = Some(b);
             self.battle_from_dungeon = true;
@@ -456,6 +457,7 @@ impl GameState {
         let player = self.loadout();
         let mut b = Battle::new(&mut self.rng, def, &player);
         self.story.guard_with_plate(&mut b);
+        self.story.ring_and_glow(&mut b);
         self.rested = false;
         self.battle = Some(b);
     }

@@ -98,6 +98,10 @@ pub fn origin(g: &GameState) -> Vec3 {
         Ground::Hall => crate::vault::HALL,
         Ground::Room => crate::vault::ROOM,
         Ground::Deep => crate::vault::DEEP,
+        Ground::Bridge => crate::capital::BRIDGE,
+        Ground::City => crate::capital::CITY,
+        Ground::Castle => crate::capital::CASTLE,
+        Ground::Gate => crate::capital::GATE,
     }
 }
 

@@ -137,6 +137,23 @@ const ROBBERS: [Look; 2] = [
 const SHADOW_ON_FOOT: Look = look(HERO, 0.75, 2.0, Some(Clip::Walk));
 /// What stirs on the stairs.
 const SHADE: Look = look("models/monsters/slime_black_crystal.glb", 1.0, 1.12, None);
+/// Those who fight for a seat or a sentence, and who get up again to clap.
+const CONTESTANTS: [Look; 2] = [
+    look("models/catalog_b03/b03_07_gladiator.glb", 0.78, 3.0, MARCH),
+    look("models/catalog_b01/b01_08_brawler.glb", 0.78, 2.8, MARCH),
+];
+/// The same in the demon castle.
+const HORNED: [Look; 2] = [
+    look("models/catalog_d04/d04_01_orc_war.glb", 0.85, 2.5, MARCH),
+    look("models/catalog_c04/c04_07_minotaur.glb", 0.82, 2.8, MARCH),
+];
+const STATUE: Look = look("models/catalog_b01/b01_02_knight.glb", 0.95, 2.8, MARCH);
+const EMPTY_ARMOR: Look = look("models/catalog_c01/c01_08_paladin.glb", 1.5, 2.6, MARCH);
+/// Opponents of a contest, which looks different on either bank.
+pub fn contestant(castle: bool, index: usize) -> Look {
+    let both = if castle { HORNED } else { CONTESTANTS };
+    both[index % 2]
+}
 /// Opponents that only turn up in one fight of the story.
 pub fn story_enemy(fight: Fight, index: usize) -> Option<Look> {
     match fight {
@@ -146,6 +163,8 @@ pub fn story_enemy(fight: Fight, index: usize) -> Option<Look> {
         Fight::Mochi => Some(MOCHI),
         Fight::Eyes => Some(BLACK_WOLF),
         Fight::Tree => Some(OLD_TREE),
+        Fight::Statues => Some(STATUE),
+        Fight::Armor => Some(EMPTY_ARMOR),
         Fight::Shades => Some(SHADE),
         Fight::Shadow => Some(Look {
             size: 1.5,
@@ -399,6 +418,22 @@ pub fn person(id: &str) -> Look {
         "hunter" => human(RIVAL.model),
         "envoy" => GARGOYLE,
         "captain" => human("models/catalog_b04/b04_01_captain.glb"),
+        "noble" => human("models/catalog_c01/c01_02_noble_f.glb"),
+        "scholar" => human("models/catalog_c01/c01_03_scholar.glb"),
+        "gladiator" => human("models/catalog_b03/b03_07_gladiator.glb"),
+        "king" => human("models/catalog_a03/a03_03_grandpa.glb"),
+        "pope" => human("models/catalog_b02/b02_05_cleric.glb"),
+        "armor" => human("models/catalog_c01/c01_08_paladin.glb"),
+        "chef" => human("models/catalog_e04/e04_06_pig_chef.glb"),
+        "ox" => human("models/catalog_c04/c04_07_minotaur.glb"),
+        "serpent" => human("models/catalog_c04/c04_05_lamia.glb"),
+        "owl" => human("models/catalog_c04/c04_10_owlfolk.glb"),
+        "tiger" => human("models/catalog_c03/c03_01_tiger.glb"),
+        "sentry" => human("models/catalog_c01/c01_10_guard.glb"),
+        "dad" => human("models/catalog_a02/a02_02_carpenter.glb"),
+        "mom" => human("models/catalog_c01/c01_07_farm_wife.glb"),
+        "granny" => human("models/catalog_a03/a03_02_granny.glb"),
+        "knight" => human("models/catalog_b01/b01_02_knight.glb"),
         "umbrella" => look(
             "models/characters_art/char_13_nameless.glb",
             0.75,
@@ -502,6 +537,22 @@ mod tests {
             "oldman",
             "grum",
             "bat",
+            "noble",
+            "scholar",
+            "gladiator",
+            "king",
+            "pope",
+            "armor",
+            "chef",
+            "ox",
+            "serpent",
+            "owl",
+            "tiger",
+            "sentry",
+            "dad",
+            "mom",
+            "granny",
+            "knight",
         ];
         all.extend((0..3).map(|c| young_dragon(c).model));
         all.extend(Form::ALL.map(|f| grown(f).unwrap().model));
@@ -512,10 +563,15 @@ mod tests {
             Fight::Mochi,
             Fight::Eyes,
             Fight::Tree,
+            Fight::Statues,
+            Fight::Armor,
         ] {
             all.extend((0..2).map(|i| story_enemy(f, i).unwrap().model));
         }
         all.extend(people.map(|id| person(id).model));
+        for castle in [false, true] {
+            all.extend((0..2).map(|i| contestant(castle, i).model));
+        }
         all.extend(NEST_RESIDENTS);
         all.extend(HILL_RESIDENTS);
         all.extend(Form::ALL.map(|f| hero(Some(f)).model));
