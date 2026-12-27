@@ -12,6 +12,9 @@ const ORDERS: usize = 3;
 const NEXT_ORDER_AFTER: f32 = 20.0;
 /// Percent of the customers who come for the goods the settlement is known for.
 const KNOWN_FOR: u64 = 45;
+/// Pace of the fields under snow, and of work beside a good stove.
+const SNOWED_IN: f32 = 0.7;
+const STOVE: f32 = 1.2;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Serialize, Deserialize)]
 pub enum Kind {
@@ -210,6 +213,19 @@ pub struct Town {
     /// Building takes less material.
     #[serde(default)]
     pub thrift: bool,
+    /// Fields rest under the snow, unless something grows indoors.
+    #[serde(default)]
+    pub snow: bool,
+    #[serde(default)]
+    pub greenhouse: bool,
+    /// Every third stew costs nothing.
+    #[serde(default)]
+    pub pickles: bool,
+    #[serde(default)]
+    pickled: u32,
+    /// Kitchens and workshops are a little quicker.
+    #[serde(default)]
+    pub stove: bool,
 }
 impl Default for Town {
     fn default() -> Self {
@@ -238,6 +254,11 @@ impl Default for Town {
             busy: false,
             tips: false,
             thrift: false,
+            snow: false,
+            greenhouse: false,
+            pickles: false,
+            pickled: 0,
+            stove: false,
         }
     }
 }
@@ -263,6 +284,20 @@ impl Town {
     pub(crate) fn complete(&self) -> bool {
         let done = |p: &Option<Building>| p.as_ref().is_some_and(|b| b.level >= MAX_LEVEL);
         self.wall && self.plots[..self.open_plots()].iter().all(done)
+    }
+    /// How fast this kind of building works at the moment.
+    fn pace(&self, kind: Kind) -> f32 {
+        match kind {
+            Kind::House => 1.0,
+            Kind::Farm | Kind::HerbGarden if self.snow && !self.greenhouse => SNOWED_IN,
+            Kind::Farm | Kind::HerbGarden => 1.0,
+            _ if self.stove => STOVE,
+            _ => 1.0,
+        }
+    }
+    /// Seconds that one piece takes there.
+    pub fn seconds(&self, b: &Building) -> f32 {
+        b.seconds() / self.pace(b.kind)
     }
     fn pause(&self) -> f32 {
         if self.busy {
@@ -374,6 +409,15 @@ impl Town {
             }
         }
         b.jobs += n;
+        let kind = b.kind;
+        if kind == Kind::Restaurant && self.pickles {
+            self.pickled += n;
+            let free = self.pickled / 3;
+            self.pickled %= 3;
+            for (item, each) in kind.work().iter().flat_map(|w| w.inputs) {
+                inv.add(item, each * free);
+            }
+        }
         n
     }
     pub fn collect(&mut self, inv: &mut Inventory, plot: usize) -> Option<(&'static str, u32)> {
@@ -419,8 +463,12 @@ impl Town {
         }
     }
     pub fn tick(&mut self, dt: f32, rng: &mut Rng) {
-        for b in self.plots.iter_mut().flatten() {
-            b.tick(dt);
+        for i in 0..self.plots.len() {
+            let Some(kind) = self.plots[i].as_ref().map(|b| b.kind) else {
+                continue;
+            };
+            let dt = dt * self.pace(kind);
+            self.plots[i].iter_mut().for_each(|b| b.tick(dt));
         }
         for i in 0..ORDERS.min(self.orders.len()) {
             if self.orders[i].wait <= 0.0 {

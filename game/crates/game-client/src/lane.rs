@@ -325,6 +325,12 @@ pub fn sync_enemies(
             m.seen_hp = e.hp;
         }
         m.squash = (m.squash - dt * 4.0).max(0.0);
+        if b.dozing() && e.hp > 0.0 && (t * 1.1).fract() < dt * 1.1 {
+            let over = at.translation + Vec3::Y * m.height * 0.8;
+            if let Ok(p) = cam.world_to_viewport(cam_at, over) {
+                floating(&mut commands, "Zzz".into(), p, 28.0, PLASTER, 1.2);
+            }
+        }
         // Slimes wobble along; skeletons have a walk of their own.
         let wobble = if m.walks { 0.0 } else { 0.07 };
         let bounce = (t * 5.0 + m.index as f32 * 1.7).sin() * wobble + m.squash * 0.3;

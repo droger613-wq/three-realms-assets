@@ -118,6 +118,7 @@ impl super::Story {
             add("beast", -6.4, 6.6);
         }
         out.extend(self.den_friends());
+        out.extend(self.den_winter());
         out
     }
     pub(super) fn nest_guests(&self) -> Vec<Npc> {
@@ -143,6 +144,9 @@ impl super::Story {
             add("beast", 9.6, 0.4);
             if self.picked("chief", 2) {
                 add("lika", -9.4, 6.0);
+            }
+            if self.lives_here() {
+                add("cloak", 9.4, 6.2);
             }
         }
         out

@@ -11,6 +11,7 @@ use crate::{
     temple::{DOORS, TEMPLE},
     town_view::{TOWN, TOWN_DEPTH, TOWN_WIDTH},
     ui::UiState,
+    winter::{frosted, Blossom},
     Game, UiLocale,
 };
 use bevy::{light::CascadeShadowConfigBuilder, prelude::*};
@@ -92,6 +93,8 @@ pub fn origin(g: &GameState) -> Vec3 {
         Ground::Den => DEN,
         Ground::Shrine => HILL,
         Ground::Fair => crate::fair::FAIR,
+        Ground::Woods => crate::north::WOODS,
+        Ground::Ruins => crate::north::RUINS,
     }
 }
 
@@ -112,21 +115,31 @@ impl Kit<'_, '_, '_> {
         })
     }
     pub fn model(&mut self, path: &str, pos: Vec3, scale: f32, turn: f32) -> Entity {
-        self.commands
+        let e = self
+            .commands
             .spawn((
                 WorldAssetRoot(self.assets.load(format!("{path}#Scene0"))),
                 Transform::from_translation(pos)
                     .with_scale(Vec3::splat(scale))
                     .with_rotation(Quat::from_rotation_y(turn)),
             ))
-            .id()
+            .id();
+        if path == FLOWERS {
+            self.commands.entity(e).insert(Blossom);
+        }
+        e
     }
 }
 
+const GREENS: [Color; 3] = [
+    Color::srgb(0.42, 0.64, 0.33),
+    Color::srgb(0.50, 0.70, 0.35),
+    Color::srgb(0.36, 0.57, 0.34),
+];
 pub struct TreeParts {
     trunk: (Handle<Mesh>, Handle<StandardMaterial>),
     crown: Handle<Mesh>,
-    greens: [Handle<StandardMaterial>; 3],
+    greens: [[Handle<StandardMaterial>; 2]; 3],
 }
 impl TreeParts {
     pub fn new(kit: &mut Kit) -> Self {
@@ -140,11 +153,8 @@ impl TreeParts {
             crown: kit
                 .meshes
                 .add(faceted(Sphere::new(1.0).mesh().ico(1).unwrap())),
-            greens: [
-                kit.mat(Color::srgb(0.42, 0.64, 0.33)),
-                kit.mat(Color::srgb(0.50, 0.70, 0.35)),
-                kit.mat(Color::srgb(0.36, 0.57, 0.34)),
-            ],
+            // Snow lies on top, less of it further down.
+            greens: GREENS.map(|c| [kit.ground(c, 0.45), kit.ground(c, 0.88)]),
         }
     }
     pub fn spawn(&self, kit: &mut Kit, pos: Vec3, size: f32, tone: usize) -> Entity {
@@ -159,10 +169,10 @@ impl TreeParts {
                     MeshMaterial3d(self.trunk.1.clone()),
                     Transform::from_xyz(0.0, 0.6, 0.0),
                 ));
-                for (y, r, dx) in [(1.7, 1.0, 0.0), (2.5, 0.7, 0.2)] {
+                for (i, (y, r, dx)) in [(1.7, 1.0, 0.0), (2.5, 0.7, 0.2)].into_iter().enumerate() {
                     t.spawn((
                         Mesh3d(self.crown.clone()),
-                        MeshMaterial3d(self.greens[tone % 3].clone()),
+                        MeshMaterial3d(self.greens[tone % 3][i].clone()),
                         Transform::from_xyz(dx, y, 0.0)
                             .with_scale(Vec3::new(r, r * 0.9, r))
                             .with_rotation(Quat::from_rotation_y(tone as f32)),
@@ -229,11 +239,11 @@ pub const FLOWERS: &str = "models/props/prop_flower_patch.glb";
 
 fn setup_village(kit: &mut Kit, trees: &TreeParts, g: &GameState) {
     let ground = kit.meshes.add(Plane3d::default().mesh().size(220.0, 220.0));
-    let grass = kit.mat(GRASS);
+    let grass = kit.ground(GRASS, 0.95);
     kit.commands
         .spawn((Mesh3d(ground), MeshMaterial3d(grass), Transform::IDENTITY));
     // A small square with paths to every door.
-    let earth = kit.mat(EARTH);
+    let earth = kit.ground(EARTH, 0.6);
     let square = kit
         .meshes
         .add(Cylinder::new(3.6, 0.04).mesh().resolution(14));
@@ -388,7 +398,7 @@ fn setup_lane(kit: &mut Kit, trees: &TreeParts) {
         } else {
             EARTH
         };
-        let mat = kit.mat(color);
+        let mat = kit.ground(color, if cave { 0.0 } else { 0.5 });
         kit.commands.spawn((
             Mesh3d(road.clone()),
             MeshMaterial3d(mat),
@@ -687,6 +697,14 @@ pub fn camera_rig(
             distance,
             Vec2::new(0.0, lift),
         )
+    } else if stage == Stage::Village && game.0.talking() && game.0.story.ground() == Ground::Ruins
+    {
+        // The whole door and what is written over it, above the words.
+        let distance = (11.0 / (2.0 * half * aspect)).max(18.0);
+        let lift = if aspect < 1.0 { 0.24 } else { 0.42 };
+        let back = Vec3::new(1.0, 0.72, 1.0).normalize();
+        let at = origin(&game.0) + Vec3::new(-5.0, 2.4, -5.0);
+        look(at, back, distance, Vec2::new(0.0, lift))
     } else if stage == Stage::Village {
         follow(origin(&game.0) + Vec3::new(v.player_x, 0.0, v.player_z))
     } else if let (Stage::Harvest, Some(run)) = (stage, &game.0.harvest) {
@@ -745,18 +763,19 @@ pub fn camera_rig(
 
 pub fn dress_lane(
     game: Res<Game>,
-    mut sets: Query<(&LaneSet, &mut Visibility)>,
+    mut sets: Query<(&LaneSet, &mut Visibility, Has<Blossom>)>,
     ground: Single<&MeshMaterial3d<StandardMaterial>, With<LaneGround>>,
     mut mats: ResMut<Assets<StandardMaterial>>,
-    mut last: Local<Option<bool>>,
+    mut last: Local<Option<(bool, bool)>>,
 ) {
     let cave = game.0.dungeon.is_some();
-    if *last == Some(cave) {
+    let winter = game.0.story.winter();
+    if *last == Some((cave, winter)) {
         return;
     }
-    *last = Some(cave);
-    for (set, mut v) in &mut sets {
-        *v = if set.cave == cave {
+    *last = Some((cave, winter));
+    for (set, mut v, flower) in &mut sets {
+        *v = if set.cave == cave && !(flower && winter) {
             Visibility::Inherited
         } else {
             Visibility::Hidden
@@ -766,7 +785,7 @@ pub fn dress_lane(
         m.base_color = if cave {
             Color::srgb(0.50, 0.46, 0.45)
         } else {
-            GRASS
+            frosted(GRASS, 0.95, winter)
         };
     }
 }

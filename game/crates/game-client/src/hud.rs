@@ -13,7 +13,7 @@ use game_core::{
     dungeon::RoomKind,
     orb::OrbColor,
     quest::{QuestKind, QuestState},
-    story::{Fight, Naming as Named, Side, ERRAND_NEED, LEVEL2},
+    story::{Fight, Naming as Named, Side, ERRAND_NEED, LEVEL2, LEVEL3},
 };
 
 pub fn meter(parent: &mut ChildSpawnerCommands, width: Val, height: f32, fills: &[(Meter, Color)]) {
@@ -148,10 +148,12 @@ pub fn village(root: &mut ChildSpawnerCommands, v: &View) {
     })
     .with_children(|bottom| {
         let story = v.g.story.goal_key();
-        if v.g.story.next_chapter() {
+        if let Some(next) = v.g.story.next_chapter() {
+            let level = if next == 2 { LEVEL2 } else { LEVEL3 };
+            let begin = if next == 2 { "ch2.begin" } else { "ch3.begin" };
             bottom
                 .spawn(button_bundle(
-                    Act::BeginChapter2,
+                    Act::NextChapter,
                     ROOF_ORANGE,
                     Node {
                         align_items: AlignItems::Center,
@@ -159,8 +161,8 @@ pub fn village(root: &mut ChildSpawnerCommands, v: &View) {
                     },
                 ))
                 .with_children(|b| {
-                    text(b, v.t("ch2.begin"), 18.0, Color::WHITE);
-                    let level = format!("{} {LEVEL2}", v.t("ch2.level"));
+                    text(b, v.t(begin), 18.0, Color::WHITE);
+                    let level = format!("{} {level}", v.t("ch2.level"));
                     text(b, level, 13.0, PLASTER);
                 });
         }
@@ -198,7 +200,7 @@ pub fn village(root: &mut ChildSpawnerCommands, v: &View) {
                     }
                 });
         }
-        if v.g.story.in_forest() || v.g.story.at_the_fair() {
+        if v.g.story.in_forest() || v.g.story.away() {
             return; // nothing but the way ahead
         }
         bottom
@@ -595,6 +597,7 @@ pub fn battle(root: &mut ChildSpawnerCommands, v: &View) {
             let foe = match floor {
                 0 => match v.g.story.fight() {
                     Some(Fight::Mochi) => "face_mochi",
+                    Some(Fight::Tree) => "face_oldtree",
                     Some(Fight::Cloaks | Fight::Horns) => "face_bandit",
                     _ => "boss",
                 },

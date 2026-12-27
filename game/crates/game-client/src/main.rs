@@ -15,6 +15,7 @@ mod lane;
 mod modals;
 mod modes;
 mod naming;
+mod north;
 mod save;
 mod scene;
 mod shrine;
@@ -26,6 +27,7 @@ mod theme;
 mod town_view;
 mod ui;
 mod wear;
+mod winter;
 
 use bevy::{input::InputSystems, prelude::*};
 use game_core::{form::Form, state::GameState};
@@ -105,6 +107,8 @@ fn main() {
                 den::setup,
                 shrine::setup,
                 fair::setup,
+                north::setup,
+                winter::setup,
                 ui::setup_ui,
                 sound::setup,
                 ui::spawn_labels,
@@ -179,6 +183,8 @@ fn main() {
                         shrine::let_it_rain,
                         shrine::float_spirit,
                         fair::sync_scenery,
+                        winter::cover,
+                        winter::let_it_snow,
                         fair::sync_egg,
                         fair::follow_hero,
                     ),

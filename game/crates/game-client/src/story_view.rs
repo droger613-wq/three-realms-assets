@@ -189,7 +189,10 @@ pub fn sync_people(
         coming.1 = Vec::from_iter(g.story.cast().iter().map(load));
     }
     let here = origin(g);
-    let key = |town: bool, n: &Npc| format!("{town}{here}{}{}{}", n.id, n.x, n.z);
+    let key = |town: bool, n: &Npc| {
+        let lies = g.story.lies_down(&n.id);
+        format!("{town}{here}{}{}{}{lies}", n.id, n.x, n.z)
+    };
     let guests = g.story.town_guests();
     let village = g.village.npcs.iter().map(|n| (key(false, n), here, n));
     let town = guests.iter().map(|n| (key(true, n), TOWN, n));
@@ -206,9 +209,20 @@ pub fn sync_people(
         let look = cast::person(&n.id);
         let at = base + Vec3::new(n.x, 0.04, n.z);
         let turn = if base == TOWN { 0.0 } else { 0.7 };
-        let place = Transform::from_translation(at)
+        let mut place = Transform::from_translation(at)
             .with_scale(Vec3::splat(look.size))
             .with_rotation(Quat::from_rotation_y(turn));
+        let lies = g.story.lies_down(&n.id);
+        if lies {
+            // On the back, or on the side with four legs.
+            let down = std::f32::consts::FRAC_PI_2;
+            place.rotation *= if n.id == "wolf" {
+                Quat::from_rotation_z(down)
+            } else {
+                Quat::from_rotation_x(-down)
+            };
+            place.translation.y += 0.3;
+        }
         let mut who = commands.spawn((place, Visibility::default(), Person(key.clone())));
         if look.walk.is_some() {
             who.insert(Actor::new(&assets, look.model));
@@ -217,7 +231,8 @@ pub fn sync_people(
             who.insert((WorldAssetRoot(scene), Bob(look.size)));
         }
         if base != TOWN {
-            let over = at + Vec3::Y * (look.size * look.tall + 0.35);
+            let tall = if lies { 0.8 } else { look.size * look.tall };
+            let over = at + Vec3::Y * (tall + 0.35);
             label(&mut commands, &locale.with_name(&n.name_key, g), over, LEAF).insert(Person(key));
         }
     }
@@ -365,6 +380,7 @@ fn hour(g: &GameState) -> Sky {
 }
 pub fn sky_color(g: &GameState) -> Color {
     match hour(g) {
+        Sky::Day if g.story.winter() && g.dungeon.is_none() => Color::srgb(0.79, 0.85, 0.90),
         Sky::Day => SKY,
         Sky::Dusk => Color::srgb(0.93, 0.69, 0.52),
         Sky::Night => Color::srgb(0.13, 0.15, 0.29),

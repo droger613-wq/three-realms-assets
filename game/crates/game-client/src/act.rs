@@ -33,8 +33,10 @@ pub enum Act {
     Answer(u8),
     /// Try the story fight again.
     RetryFight,
-    /// Go on with the story after the first chapter.
-    BeginChapter2,
+    /// Go on with the story after a chapter.
+    NextChapter,
+    /// The player wants the snow to stay, or not.
+    KeepSnow(bool),
     /// A small miracle in battle.
     Work(Wonder),
     AcceptMain,
@@ -218,10 +220,11 @@ fn run(g: &mut GameState, ui: &mut UiState, loc: &UiLocale, act: &Act) -> Option
         Act::NextLine => g.next_line(),
         Act::Answer(i) => g.answer(*i),
         Act::RetryFight => g.start_story_fight(),
-        Act::BeginChapter2 => {
+        Act::NextChapter => {
             ui.open(Modal::None);
-            g.begin_chapter2();
+            g.begin_chapter();
         }
+        Act::KeepSnow(yes) => g.story.keep_snow = *yes,
         Act::Work(wonder) => {
             return done(g.work_wonder(*wonder), wonder_text(*wonder));
         }

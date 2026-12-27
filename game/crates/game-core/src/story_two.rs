@@ -1,6 +1,6 @@
 //! What the second chapter adds to the rules, for all three stories: when it
 //! begins, who comes along, the young dragon, faith, and what choices change.
-use super::{Chapter, Form, Ground, Side, Sky, Step, Story, DONE, LETTERS};
+use super::{Chapter, Form, Ground, Side, Sky, Step, Story, BEAST3, DONE, GOD3, HUMAN3, LETTERS};
 use crate::{
     battle::{Battle, Wonder},
     harvest::Harvest,
@@ -35,17 +35,24 @@ pub struct Egg {
 pub const HILL_STAGE: (f32, f32) = (1.2, 0.0);
 
 impl Story {
-    /// The first chapter is over and the second has not begun.
-    pub fn next_chapter(&self) -> bool {
-        self.step == DONE && self.part == 0
+    /// A chapter is over and the next one, which this returns, has not begun.
+    pub fn next_chapter(&self) -> Option<u8> {
+        match self.part {
+            0 => Some(2),
+            2 => Some(3),
+            _ => None,
+        }
+        .filter(|_| self.step == DONE)
     }
-    /// The second chapter has got to this step.
+    /// The second or third chapter has got to this step.
     pub fn since(&self, step: &str) -> bool {
-        self.part == 2 && self.reached(step)
+        let later = [&HUMAN3, &BEAST3, &GOD3];
+        let ahead = self.part == 2 && later.iter().any(|c| c.position(step).is_some());
+        self.part >= 2 && !ahead && self.reached(step)
     }
     /// It is between these two steps, the second not included.
     pub fn during(&self, from: &str, to: &str) -> bool {
-        self.part == 2 && self.at(from, to)
+        self.part >= 2 && self.at(from, to)
     }
     pub(super) fn weigh(&mut self, option: u8) {
         self.scale = match option {
@@ -66,7 +73,11 @@ impl Story {
     pub(super) fn told_in_town(&self) -> bool {
         match self.side() {
             Side::Human => {
-                self.during("coins", "wares") || self.since("north") && self.step != DONE
+                self.during("coins", "wares")
+                    || self.during("north", "chapter2")
+                    || self.step == "chapter2"
+                    || self.during("snow", "stock")
+                    || self.during("knock", "asleep")
             }
             Side::Beast => self.during("asked", "bat"),
             Side::God => false,
@@ -74,14 +85,18 @@ impl Story {
     }
     /// Everybody stands together in the settlement.
     pub(super) fn gathered_at_home(&self) -> bool {
-        self.active() && self.reached("plan") && self.ground() != Ground::Fair
+        self.active() && self.reached("plan") && !self.away()
+    }
+    /// On the road, in the woods or at the door.
+    pub fn away(&self) -> bool {
+        matches!(self.ground(), Ground::Fair | Ground::Woods | Ground::Ruins)
     }
     /// A new ground, and where on it the hero turns up.
     pub(super) fn arrive(&self) -> Village {
         let mut v = self.home();
         (v.player_x, v.player_z) = match (self.ground(), self.side()) {
             (Ground::Fair, Side::Beast) => (8.6, 7.4),
-            (Ground::Fair, _) => (v.player_x, v.player_z),
+            (Ground::Fair | Ground::Woods | Ground::Ruins, _) => (v.player_x, v.player_z),
             _ => (2.8, -0.4),
         };
         v
@@ -106,7 +121,7 @@ impl Story {
         }
     }
     /// The current chapter has this step at all.
-    fn has(&self, step: &str) -> bool {
+    pub(super) fn has(&self, step: &str) -> bool {
         self.chapter().position(step).is_some()
     }
     /// Helpers beside the hero in the fights of the second chapter.
@@ -126,12 +141,12 @@ impl Story {
     }
     /// Friendly monsters leave something beside the path.
     pub(super) fn shown_the_way(&self) -> bool {
-        self.part == 2
+        self.part >= 2
             && (self.picked("robbers", 1) || self.picked("shield", 1) || self.picked("listen", 1))
     }
     /// The hero has grown for the first time.
     pub fn grown(&self) -> bool {
-        self.part == 2 && self.picks.contains_key("evolve")
+        self.part >= 2 && self.picks.contains_key("evolve")
     }
     pub(crate) fn grow(&self, stats: &mut Stats) {
         if self.grown() && self.picked("evolve", 0) {
@@ -143,6 +158,9 @@ impl Story {
     }
     /// Share of the health that comes back every second.
     pub(crate) fn mending(&self) -> f32 {
+        if self.side() == Side::God && self.picked("shawl", 1) {
+            return 0.005;
+        }
         let here = self.since("horn_fight") && self.side() == Side::Beast;
         match self.step == "horn_fight" || self.picked("hiel", 1) {
             true if here => 0.006,
@@ -236,6 +254,7 @@ impl Story {
     /// Everyone who comes and goes during the current chapter.
     pub fn cast(&self) -> &'static [&'static str] {
         match self.side() {
+            _ if self.part == 3 => self.cast3(),
             side if self.part != 2 => side.cast(),
             Side::Human => &[
                 "fio", "baru", "chief", "turtle", "mochi", "bandit", "youth", "ryan", "envoy",
@@ -265,20 +284,20 @@ impl Story {
 }
 
 impl GameState {
-    /// The player asks for the second chapter; it never starts by itself.
-    pub fn begin_chapter2(&mut self) -> bool {
+    /// The player asks for the next chapter; it never starts by itself.
+    pub fn begin_chapter(&mut self) -> bool {
         let busy = self.battle.is_some() || self.dungeon.is_some() || self.harvest.is_some();
-        if busy || !self.story.next_chapter() {
+        let Some(next) = self.story.next_chapter().filter(|_| !busy) else {
             return false;
-        }
-        self.story.part = 2;
+        };
+        self.story.part = next;
         let first: &Chapter = self.story.chapter();
         self.story.step = first.steps[0].0.into();
         self.enter_step();
         true
     }
     pub(super) fn enter_step2(&mut self) {
-        if self.story.part != 2 {
+        if self.story.part < 2 {
             return;
         }
         if self.story.now() != Some(Step::Goal(super::Goal::Raise)) {
@@ -361,7 +380,7 @@ impl GameState {
     }
     /// What friends change about a harvest run before it starts.
     pub(crate) fn ready_run(&self, run: &mut Harvest) {
-        if self.story.part == 2 && self.story.picked("helpers", 2) {
+        if self.story.part >= 2 && self.story.picked("helpers", 2) {
             run.look_out(SCOUTED);
         }
     }
@@ -372,7 +391,10 @@ impl GameState {
             return;
         }
         let mut more = |item: &str, n| *run.report.items.entry(item.into()).or_default() += n;
-        if s.part == 2 && s.picked("helpers", 0) {
+        if s.part == 3 && (s.picked("grain", 2) || s.picked("haul", 2)) {
+            more("stew", 1);
+        }
+        if s.part >= 2 && s.picked("helpers", 0) {
             more("meat", 2);
             more("herb", 2);
         }

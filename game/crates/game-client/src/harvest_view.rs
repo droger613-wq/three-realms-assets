@@ -253,7 +253,8 @@ pub fn sync_field(
     let (ground, grass) = area_colors(run.area);
     for (handle, color) in [(&art.ground_mat, ground), (&art.grass_mat, grass)] {
         if let Some(mut m) = mats.get_mut(handle) {
-            m.base_color = color;
+            let much = if game.0.story.winter() { 0.85 } else { 0.0 };
+            m.base_color = crate::winter::frosted(color, much, true);
         }
     }
     let mut kit = Kit {

@@ -18,7 +18,7 @@ pub(super) fn play_to(g: &mut GameState, goal: &str, picks: &dyn Fn(&str) -> u8)
             let last = q.options.len() as u8 - 1;
             let unasked = q.options.iter().position(|o| !o.1).unwrap_or(0) as u8;
             let i = match g.story.step.as_str() {
-                "chat" | "stool" | "sniff" => unasked,
+                "chat" | "stool" | "sniff" | "latch" | "borrower" | "broom" => unasked,
                 "door" => match picks("door") {
                     DARK => 1,
                     SEAT => 2,
@@ -126,7 +126,7 @@ fn every_scene_is_told() {
             let answers = match *q {
                 "chat" | "sure" => 0,
                 // The last one leads on instead of being answered.
-                "stool" | "sniff" => n - 1,
+                "stool" | "sniff" | "latch" | "borrower" | "broom" => n - 1,
                 _ => *n,
             };
             for i in 0..answers as usize {
@@ -319,10 +319,12 @@ fn old_saves_play_on_to_the_end() {
             n += 1;
             assert_eq!(g.story.step, before.step);
             play_to(&mut g, DONE, &|_| 0);
-            // And from there into the second chapter.
-            assert!(g.begin_chapter2());
-            play_to(&mut g, DONE, &|_| 0);
-            assert!(!g.story.next_chapter());
+            // And from there through every chapter there is by now.
+            assert!(before.part > 2 || g.story.next_chapter().is_some());
+            while g.begin_chapter() {
+                play_to(&mut g, DONE, &|_| 0);
+            }
+            assert_eq!(g.story.part, 3);
         }
     }
     assert!(n >= 18);

@@ -106,7 +106,7 @@ impl super::Story {
         self.at("wake", "spring") && !self.fighting
     }
     /// Those who stay at the shrine without being the agent.
-    fn lodgers(&self) -> impl Iterator<Item = &'static str> {
+    pub(super) fn lodgers(&self) -> impl Iterator<Item = &'static str> {
         let agent = self.picks.get("agent").copied().unwrap_or(0) as usize;
         (0..3).filter(move |i| *i != agent).map(|i| CORNERS[i].0)
     }
@@ -142,6 +142,7 @@ impl super::Story {
             add("beast", -1.0, -3.6);
         }
         out.extend(self.festival_people());
+        out.extend(self.hill_winter());
         out
     }
     pub(super) fn yard_guests(&self) -> Vec<Npc> {

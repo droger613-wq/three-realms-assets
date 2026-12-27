@@ -99,8 +99,8 @@ fn hill(kit: &mut Kit) {
     let trees = TreeParts::new(kit);
     let at = |x: f32, z: f32| HILL + Vec3::new(x, 0.0, z);
     let ground = kit.meshes.add(Plane3d::default().mesh().size(220.0, 220.0));
-    let grass = kit.mat(Color::srgb(0.44, 0.62, 0.40));
-    let paving = kit.mat(Color::srgb(0.66, 0.65, 0.62));
+    let grass = kit.ground(Color::srgb(0.44, 0.62, 0.40), 0.95);
+    let paving = kit.ground(Color::srgb(0.66, 0.65, 0.62), 0.35);
     kit.commands.spawn((
         Mesh3d(ground),
         MeshMaterial3d(grass),

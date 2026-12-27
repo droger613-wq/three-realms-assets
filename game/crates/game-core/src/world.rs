@@ -306,6 +306,27 @@ impl Village {
             bounds: 11.0,
         }
     }
+    /// The old tree in the middle of the woods.
+    pub const TREE: (f32, f32) = (-5.6, -5.6);
+    /// Deep in the woods.
+    pub fn woods() -> Self {
+        Self {
+            round: (Self::TREE.0, Self::TREE.1, 2.4),
+            player_x: 7.4,
+            player_z: 7.4,
+            ..Self::forest()
+        }
+    }
+    /// The middle of the door in the north.
+    pub const DOOR: (f32, f32) = (-6.6, -6.6);
+    pub fn ruins() -> Self {
+        Self {
+            round: (Self::DOOR.0, Self::DOOR.1, 3.0),
+            player_x: 6.6,
+            player_z: 6.6,
+            ..Self::forest()
+        }
+    }
     /// Where two roads cross: room for the caravan, its stage and a crowd.
     pub fn fair() -> Self {
         Self {
