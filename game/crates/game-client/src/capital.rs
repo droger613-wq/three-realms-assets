@@ -67,7 +67,7 @@ fn sheet(kit: &mut Kit, at: Vec3, x: f32, z: f32, color: Color) {
     ));
 }
 /// Something that shines by itself.
-fn light(kit: &mut Kit, of: Entity, mesh: Mesh, at: Transform) {
+pub fn light(kit: &mut Kit, of: Entity, mesh: Mesh, at: Transform) {
     let mesh = kit.meshes.add(mesh);
     let mat = kit.mats.add(StandardMaterial {
         base_color: GLOW,
@@ -77,16 +77,23 @@ fn light(kit: &mut Kit, of: Entity, mesh: Mesh, at: Transform) {
     kit.commands
         .spawn((Mesh3d(mesh), MeshMaterial3d(mat), at, ChildOf(of)));
 }
-/// A tower with a few windows: somebody is still up.
+/// A tower on the other bank.
 fn tower(kit: &mut Kit, of: Entity, at: Vec3, tall: f32, stone: Color) {
     let body = Transform::from_translation(at + Vec3::Y * (tall / 2.0));
     block(kit, of, Vec3::new(2.6, tall, 2.6), stone, body);
     let cap = Transform::from_translation(at + Vec3::Y * (tall + 0.25));
     block(kit, of, Vec3::new(3.1, 0.5, 3.1), stone.darker(0.08), cap);
-    for i in 0..3 {
-        let y = tall * 0.35 + i as f32 * tall * 0.2;
-        let window = Transform::from_translation(at + Vec3::new(1.32, y, (i % 2) as f32 - 0.5));
-        light(kit, of, Cuboid::new(0.06, 0.55, 0.35).into(), window);
+}
+const TOWERS: [(f32, f32, f32); 3] = [(-26.0, -10.0, 7.0), (-25.0, -2.0, 9.5), (-27.0, 8.0, 6.0)];
+/// A few windows in each of them: somebody is still up.
+pub fn tower_lights(kit: &mut Kit, of: Entity) {
+    for (x, z, tall) in TOWERS {
+        for i in 0..3 {
+            let y = tall * 0.35 + i as f32 * tall * 0.2;
+            let at = flat(x, z) + Vec3::new(1.32, y, (i % 2) as f32 - 0.5);
+            let window = Transform::from_translation(at);
+            light(kit, of, Cuboid::new(0.06, 0.55, 0.35).into(), window);
+        }
     }
 }
 
@@ -125,13 +132,18 @@ fn bridge(kit: &mut Kit) {
         let tooth = Transform::from_xyz(x, 3.45, -10.6);
         block(kit, r, Vec3::new(1.3, 0.6, 0.9), WHITE_STONE, tooth);
     }
-    for (x, z, tall) in [(-26.0, -10.0, 7.0), (-25.0, -2.0, 9.5), (-27.0, 8.0, 6.0)] {
+    for (x, z, tall) in TOWERS {
         tower(kit, r, flat(x, z), tall, BLACK_STONE);
     }
-    // A street of lamps and two stalls: the night market.
+    // A street of lamps and two stalls: the night market. In the sixth chapter
+    // nobody dares to light a lamp.
+    let night = root(kit, BRIDGE, 0.0, 1.0, |s| {
+        s.ground() == Ground::Bridge && s.part != 6
+    });
+    tower_lights(kit, night);
     child(
         kit,
-        r,
+        night,
         STALL,
         flat(-5.8, -4.6),
         1.0,
@@ -139,7 +151,7 @@ fn bridge(kit: &mut Kit) {
     );
     child(
         kit,
-        r,
+        night,
         STALL,
         flat(4.6, -7.0),
         0.9,
@@ -150,7 +162,7 @@ fn bridge(kit: &mut Kit) {
         let post = Transform::from_xyz(x, 1.3, -7.8);
         block(kit, r, Vec3::new(0.12, 2.6, 0.12), BEAM, post);
         let lamp = Transform::from_xyz(x, 2.6, -7.8);
-        light(kit, r, Sphere::new(0.26).mesh().into(), lamp);
+        light(kit, night, Sphere::new(0.26).mesh().into(), lamp);
     }
     child(
         kit,
@@ -421,6 +433,8 @@ const CROWN_AT: f32 = 2.2;
 #[derive(Component, Clone, Copy)]
 pub struct Paint(pub Color);
 pub const EMPTY_STEEL: Paint = Paint(Color::srgb(0.93, 0.95, 1.0));
+/// Drafts from the gate.
+pub const COLD: Paint = Paint(Color::srgb(0.80, 0.92, 1.0));
 pub const OLD_STONE: Paint = Paint(Color::srgb(0.58, 0.57, 0.55));
 /// Paints whatever turns up under a [`Paint`], once its model has loaded.
 pub fn repaint(

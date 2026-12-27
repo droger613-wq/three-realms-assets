@@ -79,6 +79,12 @@ function rune(kind) {
     for (const y of [-.28, 0, .28]) { const r = add(new T.TorusGeometry(Math.sqrt(.25 - (y / .92) ** 2) + .003, .012, 8, 40), mat(0xd8a04a, .7), y); r.rotation.x = Math.PI / 2; }
     for (const s of [-1, 1]) add(new T.CylinderGeometry(.24, .24, .1, 20), mat(0x5c3d2b, .7), s * .47);
     add(new T.TorusGeometry(.1, .02, 8, 24), mat(0x5c3d2b, .7), .6); return g; }
+  if (kind === 'frost') { // the chair that stood up, built like `crossing.rs` builds it
+    const box = (x, y, z, w, h, d, c) => { const m = new T.Mesh(new T.BoxGeometry(w, h, d), mat(c, .6)); m.position.set(x, y, z); g.add(m); };
+    box(0, 2.1, -.5, 1.7, 2.2, .34, 0xc7dbed); box(0, 1.2, .05, 1.3, .14, 1, 0x75a8db); box(0, .95, 0, 1.7, .4, 1.3, 0xc7dbed); box(0, 1.85, -.31, 1.15, .12, .1, 0x1a2447); box(0, 3.28, -.5, 1.5, .2, .4, 0xd9ad4d);
+    for (const s of [-1, 1]) { box(s, 1.55, .2, .3, .3, 1.2, 0xc7dbed); box(s, 1.55, .95, .46, .4, .46, 0x75a8db); box(s * .38, 2.4, -.31, .24, .36, .1, 0x1a2447); }
+    for (let i = 0; i < 5; i++) { const c = new T.Mesh(new T.ConeGeometry(.16, .5, 5), mat(0xd9ad4d, .5)); c.position.set(i * .32 - .64, 3.6, -.5); g.add(c); }
+    return g; }
   if (kind.startsWith('flag_') || kind === 'great_scale') { // emblems and the scale of the story, facing the viewer
     const flat = (shape, m, z = 0) => { const o = new T.Mesh(new T.ExtrudeGeometry(shape, { depth: .06, bevelEnabled: true, bevelSize: .015, bevelThickness: .015, bevelSegments: 3, curveSegments: 40 }), m); o.position.z = z; g.add(o); return o; };
     const cream = mat(0xfdf3d8, .6);

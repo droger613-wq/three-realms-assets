@@ -102,6 +102,7 @@ pub fn origin(g: &GameState) -> Vec3 {
         Ground::City => crate::capital::CITY,
         Ground::Castle => crate::capital::CASTLE,
         Ground::Gate => crate::capital::GATE,
+        Ground::Candles => crate::crossing::CANDLES,
     }
 }
 
@@ -718,6 +719,19 @@ pub fn camera_rig(
         let lift = if aspect < 1.0 { 0.24 } else { 0.42 };
         let back = Vec3::new(1.0, 0.72, 1.0).normalize();
         let at = origin(&game.0) + Vec3::new(-5.0, 2.4, -5.0);
+        look(at, back, distance, Vec2::new(0.0, lift))
+    } else if stage == Stage::Village && game.0.talking() && game.0.story.sky_cracks() {
+        // Lying on the bridge: more sky than river.
+        let back = Vec3::new(1.0, 0.16, 1.0).normalize();
+        let lift = if aspect < 1.0 { 0.12 } else { 0.2 };
+        let at = origin(&game.0) + Vec3::new(-6.0, 4.6, -6.0);
+        look(at, back, 24.0, Vec2::new(0.0, lift))
+    } else if stage == Stage::Village && game.0.talking() && game.0.story.bridge_joined() {
+        // Those at the near end, and what lies over the river beyond them.
+        let distance = (15.0 / (2.0 * half * aspect)).max(20.0);
+        let lift = if aspect < 1.0 { 0.18 } else { 0.3 };
+        let back = Vec3::new(1.0, 1.0, 1.0).normalize();
+        let at = origin(&game.0) + Vec3::new(if aspect < 1.0 { -9.0 } else { -5.5 }, 0.8, -1.6);
         look(at, back, distance, Vec2::new(0.0, lift))
     } else if stage == Stage::Village {
         follow(origin(&game.0) + Vec3::new(v.player_x, 0.0, v.player_z))

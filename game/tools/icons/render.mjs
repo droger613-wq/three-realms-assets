@@ -102,6 +102,9 @@ const jobs = [
   head('dad', '../catalog_a02/a02_02_carpenter', { head: 1.0, y: 1.5, pose: 'Idle_Rig' }), head('mom', '../catalog_c01/c01_07_farm_wife', { head: 1.0, y: 1.5, pose: 'Idle_Rig' }),
   head('granny', '../catalog_a03/a03_02_granny', { head: 1.0, y: 1.45, pose: 'Idle_Rig' }), head('knight', '../catalog_b01/b01_02_knight', { head: 1.05, y: 1.6, pose: 'Idle_Rig' }),
   head('statue', '../catalog_b01/b01_02_knight', { head: 1.05, y: 1.6, pose: 'Idle_Rig', paint: 0x948f8a }),
+  // The sixth chapter.
+  head('soldier', '../catalog_b01/b01_03_lancer', { head: 1.0, y: 1.55, pose: 'Idle_Rig' }), head('guard', '../catalog_b01/b01_07_shield_guard', { head: 1.0, y: 1.55, pose: 'Idle_Rig' }),
+  { n: 'face_frost', rune: 'frost', w: 256, yaw: 24, pitch: 8 },
 ].filter(j => !process.argv[2] || process.argv.slice(2).includes(j.n)); // names as arguments: only those
 const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
 const page = await browser.newPage();

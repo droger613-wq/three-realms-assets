@@ -157,11 +157,23 @@ use beast5::BEAST5;
 #[path = "story5_god.rs"]
 mod god5;
 use god5::GOD5;
+#[path = "story_six.rs"]
+mod six;
+pub use six::LEVEL6;
+#[path = "story6_human.rs"]
+mod human6;
+use human6::HUMAN6;
+#[path = "story6_beast.rs"]
+mod beast6;
+use beast6::BEAST6;
+#[path = "story6_god.rs"]
+mod god6;
+use god6::GOD6;
 #[path = "story_fight.rs"]
 mod fight;
-const CHAPTERS: [&Chapter; 15] = [
+const CHAPTERS: [&Chapter; 18] = [
     &HUMAN, &BEAST, &SHRINE, &HUMAN2, &BEAST2, &GOD2, &HUMAN3, &BEAST3, &GOD3, &HUMAN4, &BEAST4,
-    &GOD4, &HUMAN5, &BEAST5, &GOD5,
+    &GOD4, &HUMAN5, &BEAST5, &GOD5, &HUMAN6, &BEAST6, &GOD6,
 ];
 
 /// The chapter in order. Saves remember the name of the step: when one is
@@ -450,11 +462,11 @@ impl Story {
     }
     fn chapter(&self) -> &'static Chapter {
         let of_side = match self.side() {
-            Side::Human => [&HUMAN, &HUMAN2, &HUMAN3, &HUMAN4, &HUMAN5],
-            Side::Beast => [&BEAST, &BEAST2, &BEAST3, &BEAST4, &BEAST5],
-            Side::God => [&SHRINE, &GOD2, &GOD3, &GOD4, &GOD5],
+            Side::Human => [&HUMAN, &HUMAN2, &HUMAN3, &HUMAN4, &HUMAN5, &HUMAN6],
+            Side::Beast => [&BEAST, &BEAST2, &BEAST3, &BEAST4, &BEAST5, &BEAST6],
+            Side::God => [&SHRINE, &GOD2, &GOD3, &GOD4, &GOD5, &GOD6],
         };
-        of_side[self.part.saturating_sub(1).min(4) as usize]
+        of_side[self.part.saturating_sub(1).min(5) as usize]
     }
     fn human(&self) -> bool {
         self.side() == Side::Human
@@ -525,6 +537,7 @@ impl Story {
             .north()
             .or_else(|| self.below())
             .or_else(|| self.abroad())
+            .or_else(|| self.between_cities())
         {
             return away;
         }
@@ -562,6 +575,7 @@ impl Story {
             Ground::City => Village::city(),
             Ground::Castle => Village::castle(),
             Ground::Gate => Village::gate(),
+            Ground::Candles => Village::candles(),
             _ => Village::forest(),
         }
     }
@@ -586,6 +600,7 @@ impl Story {
                     || self.comes_along3(who)
                     || self.comes_along4(who)
                     || self.comes_along5(who)
+                    || self.comes_along6(who)
             }
         }
     }
@@ -646,6 +661,7 @@ impl Story {
             away @ (Ground::Ruins | Ground::Hall | Ground::Room | Ground::Deep) => {
                 return self.people_below(away)
             }
+            away if self.part == 6 && self.away() => return self.people_between(away),
             away @ (Ground::Bridge | Ground::City | Ground::Castle | Ground::Gate) => {
                 return self.people_abroad(away)
             }
@@ -708,6 +724,9 @@ impl Story {
         }
         if self.part == 5 {
             return self.scenes5();
+        }
+        if self.part == 6 {
+            return self.scenes6();
         }
         if self.side() == Side::God {
             return self.hill_scenes();
@@ -896,6 +915,9 @@ impl GameState {
         if self.story.part == 5 {
             return self.choose5(question, option);
         }
+        if self.story.part == 6 {
+            return self.choose6(question, option);
+        }
         let s = &mut self.story;
         // Three questions weigh on the scale: to the humans, to the
         // monsters, or back towards the middle.
@@ -991,6 +1013,7 @@ impl GameState {
         self.enter_step3();
         self.enter_step4();
         self.enter_step5();
+        self.enter_step6();
         self.place_people();
         match self.story.now() {
             Some(Step::Say) => {
@@ -1040,6 +1063,7 @@ impl GameState {
             self.village
                 .npcs
                 .extend(self.story.people_before_the_road());
+            self.village.npcs.extend(self.story.people_with_a_pot());
         }
     }
     fn show(&mut self, scenes: &[String]) {
@@ -1078,7 +1102,7 @@ impl GameState {
             if (v.player_x - x).hypot(v.player_z - z) <= NEAR {
                 let hands_in = [
                     "well", "pot", "source", "cart", "lamp", "shed", "cellar", "sweep", "cook4",
-                    "gear5",
+                    "gear5", "gear6",
                 ];
                 if hands_in.contains(&self.story.step.as_str()) {
                     for item in self.story.errand() {
@@ -1159,6 +1183,9 @@ mod tests4;
 #[cfg(test)]
 #[path = "story5_tests.rs"]
 mod tests5;
+#[cfg(test)]
+#[path = "story6_tests.rs"]
+mod tests6;
 #[cfg(test)]
 #[path = "story_way_tests.rs"]
 mod way_tests;

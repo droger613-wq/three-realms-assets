@@ -25,6 +25,12 @@ pub enum Fight {
     Statues,
     /// The suit of armour with nobody in it.
     Armor,
+    /// The guard of the palace, who would rather have soup.
+    Guards,
+    /// Cold drafts from the gate.
+    Chills,
+    /// Sixty years of frost on a chair.
+    Frost,
 }
 
 /// Where the hero of the story lives or wakes up.
@@ -58,6 +64,8 @@ pub enum Ground {
     Castle,
     /// The great gate under both of them.
     Gate,
+    /// A small room without windows, and a hundred candles.
+    Candles,
 }
 
 /// Which light the world is in.

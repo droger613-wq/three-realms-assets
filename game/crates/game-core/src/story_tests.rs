@@ -18,9 +18,8 @@ pub(super) fn play_to(g: &mut GameState, goal: &str, picks: &dyn Fn(&str) -> u8)
             let last = q.options.len() as u8 - 1;
             let unasked = q.options.iter().position(|o| !o.1).unwrap_or(0) as u8;
             let i = match g.story.step.as_str() {
-                "chat" | "stool" | "sniff" | "latch" | "borrower" | "broom" | "talk4" | "chat5" => {
-                    unasked
-                }
+                "chat" | "stool" | "sniff" | "latch" | "borrower" | "broom" | "talk4" | "chat5"
+                | "chat6" => unasked,
                 "door" => match picks("door") {
                     DARK => 1,
                     SEAT => 2,
@@ -120,8 +119,10 @@ fn a_save_at_any_step_goes_on() {
 fn every_scene_is_told() {
     for c in CHAPTERS {
         let steps = c.steps.iter().filter(|s| s.1 == Step::Say).map(|s| s.0);
-        for id in steps.filter(|s| !["warning", "packed4", "badge5", "study5", "open5"].contains(s))
-        {
+        let varies = [
+            "warning", "packed4", "badge5", "study5", "open5", "badge6", "packed6",
+        ];
+        for id in steps.filter(|s| !varies.contains(s)) {
             assert!(!c.lines(id).is_empty(), "{id}");
         }
         for (q, n) in c.questions {
@@ -129,7 +130,8 @@ fn every_scene_is_told() {
             let answers = match *q {
                 "chat" | "sure" => 0,
                 // The last one leads on instead of being answered.
-                "stool" | "sniff" | "latch" | "borrower" | "broom" | "talk4" | "chat5" => n - 1,
+                "stool" | "sniff" | "latch" | "borrower" | "broom" | "talk4" | "chat5"
+                | "chat6" => n - 1,
                 _ => *n,
             };
             for i in 0..answers as usize {
@@ -323,11 +325,11 @@ fn old_saves_play_on_to_the_end() {
             assert_eq!(g.story.step, before.step);
             play_to(&mut g, DONE, &|_| 0);
             // And from there through every chapter there is by now.
-            assert!(before.part > 3 || g.story.next_chapter().is_some());
+            assert!(before.part > 4 || g.story.next_chapter().is_some());
             while g.begin_chapter() {
                 play_to(&mut g, DONE, &|_| 0);
             }
-            assert_eq!(g.story.part, 5);
+            assert_eq!(g.story.part, 6);
         }
     }
     assert!(n >= 18);

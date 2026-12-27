@@ -148,6 +148,16 @@ const HORNED: [Look; 2] = [
     look("models/catalog_c04/c04_07_minotaur.glb", 0.82, 2.8, MARCH),
 ];
 const STATUE: Look = look("models/catalog_b01/b01_02_knight.glb", 0.95, 2.8, MARCH);
+/// Guards of the palace, and a cold draft.
+const GUARD: Look = look(
+    "models/catalog_b01/b01_07_shield_guard.glb",
+    0.85,
+    2.6,
+    MARCH,
+);
+const DRAFT: Look = look("models/monsters/slime_black_crystal.glb", 0.95, 1.12, None);
+/// Put together where it is spawned; only its measures count here.
+pub const FROST_KING: Look = look("models/dungeon/pillar.glb", 1.0, 3.5, None);
 const EMPTY_ARMOR: Look = look("models/catalog_c01/c01_08_paladin.glb", 1.5, 2.6, MARCH);
 /// Opponents of a contest, which looks different on either bank.
 pub fn contestant(castle: bool, index: usize) -> Look {
@@ -166,6 +176,9 @@ pub fn story_enemy(fight: Fight, index: usize) -> Option<Look> {
         Fight::Statues => Some(STATUE),
         Fight::Armor => Some(EMPTY_ARMOR),
         Fight::Shades => Some(SHADE),
+        Fight::Guards => Some(GUARD),
+        Fight::Chills => Some(DRAFT),
+        Fight::Frost => Some(FROST_KING),
         Fight::Shadow => Some(Look {
             size: 1.5,
             walk: MARCH,
@@ -433,6 +446,8 @@ pub fn person(id: &str) -> Look {
         "dad" => human("models/catalog_a02/a02_02_carpenter.glb"),
         "mom" => human("models/catalog_c01/c01_07_farm_wife.glb"),
         "granny" => human("models/catalog_a03/a03_02_granny.glb"),
+        "soldier" => human(SOLDIERS[id.ends_with('1') as usize].model),
+        "guard" => human(GUARD.model),
         "knight" => human("models/catalog_b01/b01_02_knight.glb"),
         "umbrella" => look(
             "models/characters_art/char_13_nameless.glb",
@@ -553,6 +568,9 @@ mod tests {
             "mom",
             "granny",
             "knight",
+            "soldier0",
+            "soldier1",
+            "guard",
         ];
         all.extend((0..3).map(|c| young_dragon(c).model));
         all.extend(Form::ALL.map(|f| grown(f).unwrap().model));
@@ -565,6 +583,9 @@ mod tests {
             Fight::Tree,
             Fight::Statues,
             Fight::Armor,
+            Fight::Guards,
+            Fight::Chills,
+            Fight::Frost,
         ] {
             all.extend((0..2).map(|i| story_enemy(f, i).unwrap().model));
         }

@@ -13,7 +13,7 @@ use game_core::{
     dungeon::RoomKind,
     orb::OrbColor,
     quest::{QuestKind, QuestState},
-    story::{Fight, Naming as Named, Side, ERRAND_NEED, LEVEL2, LEVEL3, LEVEL4, LEVEL5},
+    story::{Fight, Naming as Named, Side, ERRAND_NEED, LEVEL2, LEVEL3, LEVEL4, LEVEL5, LEVEL6},
 };
 
 pub fn meter(parent: &mut ChildSpawnerCommands, width: Val, height: f32, fills: &[(Meter, Color)]) {
@@ -238,7 +238,8 @@ pub fn next_chapter(parent: &mut ChildSpawnerCommands, v: &View) {
         2 => LEVEL2,
         3 => LEVEL3,
         4 => LEVEL4,
-        _ => LEVEL5,
+        5 => LEVEL5,
+        _ => LEVEL6,
     };
     parent
         .spawn(button_bundle(
@@ -635,6 +636,8 @@ pub fn battle(root: &mut ChildSpawnerCommands, v: &View) {
                     Some(Fight::Tree) => "face_oldtree",
                     Some(Fight::Shadow) => "face_shadow",
                     Some(Fight::Armor) => "face_armor",
+                    Some(Fight::Guards) => "face_guard",
+                    Some(Fight::Frost) => "face_frost",
                     Some(Fight::Statues) => "face_statue",
                     Some(Fight::Tourney) => "face_gladiator",
                     Some(Fight::Cloaks | Fight::Horns) => "face_bandit",

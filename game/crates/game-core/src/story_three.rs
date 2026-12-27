@@ -118,7 +118,8 @@ impl Story {
         match who {
             "cloak" => self.during("northward", "whither"),
             "wolf" => self.side() == Side::Beast && self.during("silent", "count"),
-            _ => false,
+            "king" | "grum" => self.asleep(who) || self.dozes_off(who),
+            _ => self.dozes_off(who),
         }
     }
     /// Helpers beside the hero in the fights of the third chapter.
