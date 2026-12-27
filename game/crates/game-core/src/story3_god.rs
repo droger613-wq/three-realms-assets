@@ -4,7 +4,7 @@ use super::{near, Chapter, Fight, Goal::*, Step::*, BESIDE_ROAD, DOOR, OLD_TREE}
 use crate::world::Npc;
 
 /// Where the stone steps come up.
-const STEPS: (f32, f32) = (4.0, 5.8);
+pub(super) const STEPS: (f32, f32) = (4.0, 5.8);
 /// Where the lights burn low.
 pub(super) const DIM: [(f32, f32); 3] = [(5.4, -2.8), (0.8, 5.6), (-5.6, -4.4)];
 

@@ -89,6 +89,9 @@ const jobs = [
   head('oldtree', '../catalog_d02/d02_09_treant', { head: 1.3, y: 1.7, pose: 'Idle_Rig' }), head('bat', '../monsters/mob_bat_lp', { head: .7, y: .5, pose: 'Idle_Rig' }),
   ...['oldman', 'grum'].map(n => head(n, '../characters_art/char_12_demon_king_grum', { head: 1.35, y: 1.8 })),
   ...['straw', 'clay', 'salt', 'red_bean'].map(n => ({ n, rune: n, w: 128, pitch: 25, yaw: 20 })),
+  // The fourth chapter.
+  head('captain', '../catalog_b04/b04_01_captain', { head: 1.0, y: 1.5, pose: 'Idle_Rig' }), head('ichi', '../catalog_f04/f04_09_crow_thief', { head: .95, y: 1.45, pose: 'Idle_Rig' }),
+  head('umbrella', '../characters_art/char_13_nameless', { head: 1.1, y: 1.55 }), head('shadow', '../characters_art/char_25_blonde_coat_hero', { head: 1.0, y: 1.55, shade: 0x6a4a9a }),
 ].filter(j => !process.argv[2] || process.argv.slice(2).includes(j.n)); // names as arguments: only those
 const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
 const page = await browser.newPage();

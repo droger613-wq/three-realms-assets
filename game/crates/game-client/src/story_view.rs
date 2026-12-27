@@ -224,6 +224,12 @@ pub fn sync_people(
             place.translation.y += 0.3;
         }
         let mut who = commands.spawn((place, Visibility::default(), Person(key.clone())));
+        if n.id == "shadow" {
+            who.insert(crate::vault::Shade);
+        }
+        if n.id == "umbrella" {
+            crate::vault::hold_umbrella(&mut who, &assets);
+        }
         if look.walk.is_some() {
             who.insert(Actor::new(&assets, look.model));
         } else {

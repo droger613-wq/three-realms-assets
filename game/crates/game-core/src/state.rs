@@ -392,7 +392,8 @@ impl GameState {
             let d = self.dungeon.as_ref().unwrap();
             let def = EncounterDef::dungeon(d.floor, d.enemy_level(boss), boss);
             let player = self.loadout();
-            let b = Battle::new(&mut self.rng, def, &player);
+            let mut b = Battle::new(&mut self.rng, def, &player);
+            self.story.guard_with_plate(&mut b);
             self.rested = false;
             self.battle = Some(b);
             self.battle_from_dungeon = true;
@@ -453,7 +454,8 @@ impl GameState {
     }
     pub(crate) fn start_encounter(&mut self, def: EncounterDef) {
         let player = self.loadout();
-        let b = Battle::new(&mut self.rng, def, &player);
+        let mut b = Battle::new(&mut self.rng, def, &player);
+        self.story.guard_with_plate(&mut b);
         self.rested = false;
         self.battle = Some(b);
     }

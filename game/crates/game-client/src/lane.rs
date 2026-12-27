@@ -114,7 +114,9 @@ pub fn setup(
 }
 
 /// Friends of the second chapter, who are only there for one fight.
-const FRIENDS: [(&str, f32, f32); 4] = [
+const FRIENDS: [(&str, f32, f32); 6] = [
+    ("captain", -1.4, -1.6),
+    ("sephia", -2.2, -1.5),
     ("ryan", -1.3, -1.5),
     ("envoy", -1.6, -1.7),
     ("sisi", -1.5, -1.5),
@@ -205,7 +207,7 @@ pub fn stage_hero(
         if beat < time.delta_secs() && !friend.busy() {
             friend.play_once(match c.who {
                 "baru" => Clip::Cheer,
-                "buddy" | "ryan" => Clip::Slice,
+                "buddy" | "ryan" | "captain" => Clip::Slice,
                 _ => Clip::Shoot,
             });
         }
@@ -253,6 +255,9 @@ pub fn sync_enemies(
                     squash: 0.0,
                 },
             ));
+            if fight == Some(Fight::Shadow) {
+                foe.insert(crate::vault::Shade);
+            }
             if let Some(walk) = look.walk {
                 let mut actor = Actor::new(&assets, look.model);
                 actor.base = walk;

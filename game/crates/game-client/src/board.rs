@@ -88,12 +88,15 @@ pub struct BoardPlay {
     phase: Phase,
     /// Visual distance of each orb from its cell, in cells.
     offset: [Vec2; CELLS],
+    /// Seconds this battle gives for one move.
+    limit: f32,
 }
 impl Default for BoardPlay {
     fn default() -> Self {
         Self {
             phase: Phase::Ready,
             offset: [Vec2::ZERO; CELLS],
+            limit: DRAG_SECONDS,
         }
     }
 }
@@ -101,7 +104,7 @@ impl BoardPlay {
     /// Seconds left for the move under way.
     pub fn time_left(&self) -> Option<f32> {
         match self.phase {
-            Phase::Held { moving, .. } => moving.map(|t| (DRAG_SECONDS - t).max(0.0)),
+            Phase::Held { moving, .. } => moving.map(|t| (self.limit - t).max(0.0)),
             _ => None,
         }
     }
@@ -167,6 +170,7 @@ pub fn play_board(
         return;
     };
     let dt = time.delta_secs().min(0.1);
+    play.limit = b.drag_seconds;
     match play.phase.clone() {
         Phase::Ready => {
             if pointer.just_down && geo.contains(pointer.start) {
@@ -179,7 +183,7 @@ pub fn play_board(
             mut moving,
         } => {
             moving = moving.map(|t| t + time.delta_secs().min(0.25));
-            let up = moving.is_some_and(|t| t >= DRAG_SECONDS);
+            let up = moving.is_some_and(|t| t >= play.limit);
             let target = if up { cell } else { geo.cell_at(pointer.pos) };
             while cell != target {
                 let next = b.board.step_towards(cell, target);
@@ -271,7 +275,7 @@ pub fn draw_timer(
                 None => Visibility::Hidden,
             });
         } else if let Some(left) = left {
-            let share = left / DRAG_SECONDS;
+            let share = left / play.limit;
             node.width = percent(share * 100.0);
             color.0 = match share {
                 s if s > 0.5 => LEAF,
