@@ -358,6 +358,40 @@ impl Village {
             ..Self::forest()
         }
     }
+    /// The broken bridge: the river is beyond the far edge.
+    pub fn bridge() -> Self {
+        Self {
+            round: (-7.0, -1.6, 1.6),
+            player_x: 3.4,
+            player_z: 3.4,
+            bounds: 8.0,
+            ..Self::forest()
+        }
+    }
+    /// A square inside the walls of the capital, with the throne at its head.
+    pub fn city() -> Self {
+        Self {
+            round: (-4.6, -4.6, 1.4),
+            player_x: 5.4,
+            player_z: 5.4,
+            bounds: 9.0,
+            ..Self::forest()
+        }
+    }
+    /// The great hall of the demon castle, laid out like the square opposite.
+    pub fn castle() -> Self {
+        Self::city()
+    }
+    /// The gate under both cities.
+    pub fn gate() -> Self {
+        Self {
+            round: (-4.0, -4.0, 2.8),
+            player_x: 3.4,
+            player_z: 3.4,
+            bounds: 9.0,
+            ..Self::forest()
+        }
+    }
     /// Where two roads cross: room for the caravan, its stage and a crowd.
     pub fn fair() -> Self {
         Self {

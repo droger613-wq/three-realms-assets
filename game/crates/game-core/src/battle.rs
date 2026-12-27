@@ -38,6 +38,8 @@ const CHARGE_SPEED: f32 = 4.0;
 pub const DOZE_AFTER: f32 = 4.0;
 const DOZE_SECONDS: f32 = 2.6;
 const WIDE_AWAKE: f32 = 2.9;
+/// How much more a chain does to one that has stopped to think.
+const SEEKING_OPEN: f32 = 1.5;
 
 /// Small miracles of the god, each paid for with faith.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -198,6 +200,33 @@ impl EncounterDef {
         boss: false,
         colors: 5,
     };
+    /// Contestants in the city.
+    pub const TOURNEY: Self = Self {
+        count: 5,
+        hp: 230.0,
+        leader_hp: Some(360.0),
+        source_level: 13,
+        reward_exp: 200,
+        boss: false,
+        colors: 5,
+    };
+    /// Stone knights: fewer and harder.
+    pub const STATUES: Self = Self {
+        count: 4,
+        hp: 275.0,
+        leader_hp: Some(360.0),
+        ..Self::TOURNEY
+    };
+    /// The armour with nobody in it.
+    pub const ARMOR: Self = Self {
+        count: 1,
+        hp: 3800.0,
+        leader_hp: None,
+        source_level: 15,
+        reward_exp: 460,
+        boss: false,
+        colors: 5,
+    };
     pub fn dungeon(floor: u32, level: u32, boss: bool) -> Self {
         let (count, hp) = if boss { (3, 110.0) } else { (4, 45.0) };
         Self {
@@ -280,6 +309,12 @@ pub struct Battle {
     /// Seconds until an opponent nods off; below zero it is dozing.
     #[serde(default)]
     pub doze: Option<f32>,
+    /// The opponent stops to look for its orders, and is open while it does.
+    #[serde(default)]
+    pub seeking: bool,
+    /// Damage of the first chain of the fight.
+    #[serde(default = "one")]
+    pub opening: f32,
     /// Opponents that were already counted for it.
     #[serde(default)]
     fed: usize,
@@ -349,6 +384,8 @@ impl Battle {
             lantern: false,
             charge: None,
             doze: None,
+            seeking: false,
+            opening: 1.0,
             fed: 0,
             finished: false,
             won: false,
@@ -374,6 +411,10 @@ impl Battle {
     }
     /// Player let go of the orb: a new combo starts.
     pub fn begin_resolve(&mut self) {
+        // The bell from the city rings only for the first chain.
+        if self.cast_count > 0 {
+            self.opening = 1.0;
+        }
         self.last_combo = 0;
         self.last_casts.clear();
     }
@@ -425,7 +466,13 @@ impl Battle {
             Some((e, more)) if e as usize == element => combo_mult * more,
             _ => combo_mult,
         };
-        let mult = combo_mult * self.attack_mult * self.bonuses.skill_damage_mult;
+        let open = if self.seeking && self.dozing() {
+            SEEKING_OPEN
+        } else {
+            1.0
+        };
+        let mult =
+            combo_mult * self.attack_mult * self.bonuses.skill_damage_mult * self.opening * open;
         let mut hit = CAST_HIT * mult;
         let mut splash = 0.0;
         if let Some(skill) = self.skills[element].clone() {

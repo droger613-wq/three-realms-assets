@@ -7,7 +7,12 @@ use crate::{
     Game, UiLocale,
 };
 use bevy::prelude::*;
-use game_core::{orb::OrbColor, skill_catalog::skill_def, story::Fight, weapon::WeaponKind};
+use game_core::{
+    orb::OrbColor,
+    skill_catalog::skill_def,
+    story::{Fight, Side},
+    weapon::WeaponKind,
+};
 
 #[derive(Component)]
 pub struct EnemyMarker {
@@ -114,13 +119,14 @@ pub fn setup(
 }
 
 /// Friends of the second chapter, who are only there for one fight.
-const FRIENDS: [(&str, f32, f32); 6] = [
+const FRIENDS: [(&str, f32, f32); 7] = [
     ("captain", -1.4, -1.6),
     ("sephia", -2.2, -1.5),
     ("ryan", -1.3, -1.5),
     ("envoy", -1.6, -1.7),
     ("sisi", -1.5, -1.5),
     ("hiel", -2.4, -1.3),
+    ("alicia", -2.3, -1.6),
 ];
 pub fn bring_friends(
     mut commands: Commands,
@@ -240,8 +246,12 @@ pub fn sync_enemies(
         for (index, e) in b.enemies.iter().enumerate() {
             let floor = game.0.dungeon.as_ref().map_or(0, |d| d.floor);
             let fight = game.0.story.fight();
+            let castle = game.0.story.side() == Side::Beast;
             let look = fight
-                .and_then(|f| cast::story_enemy(f, index))
+                .and_then(|f| match f {
+                    Fight::Tourney => Some(cast::contestant(castle, index)),
+                    _ => cast::story_enemy(f, index),
+                })
                 .unwrap_or_else(|| cast::enemy(floor, b.boss, index, index + 1 == b.enemies.len()));
             let mut foe = commands.spawn((
                 Visibility::default(),
@@ -266,6 +276,15 @@ pub fn sync_enemies(
                 foe.insert(WorldAssetRoot(
                     assets.load(format!("{}#Scene0", look.model)),
                 ));
+            }
+            match fight {
+                Some(Fight::Armor) => {
+                    foe.insert(crate::capital::EMPTY_STEEL);
+                }
+                Some(Fight::Statues) => {
+                    foe.insert(crate::capital::OLD_STONE);
+                }
+                _ => {}
             }
             if fight == Some(Fight::Horns) {
                 // Two carrots, painted black.

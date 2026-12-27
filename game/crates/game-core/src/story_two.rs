@@ -41,6 +41,7 @@ impl Story {
             0 => Some(2),
             2 => Some(3),
             3 => Some(4),
+            4 => Some(5),
             _ => None,
         }
         .filter(|_| self.step == DONE)
@@ -103,6 +104,9 @@ impl Story {
             (Ground::Fair, Side::Beast) => (8.6, 7.4),
             (Ground::Fair | Ground::Woods | Ground::Ruins, _) => (v.player_x, v.player_z),
             (Ground::Hall | Ground::Room | Ground::Deep, _) => (v.player_x, v.player_z),
+            (Ground::Bridge | Ground::City | Ground::Castle | Ground::Gate, _) => {
+                (v.player_x, v.player_z)
+            }
             _ => (2.8, -0.4),
         };
         v
@@ -117,6 +121,8 @@ impl Story {
             self.sky3()
         } else if self.part == 4 {
             self.sky4()
+        } else if self.part == 5 {
+            self.sky5()
         } else if self.at("whisper", "finish") {
             Sky::Night
         } else if self.side() == Side::God {
@@ -298,6 +304,7 @@ impl Story {
         match self.side() {
             _ if self.part == 3 => self.cast3(),
             _ if self.part == 4 => self.cast4(),
+            _ if self.part == 5 => self.cast5(),
             side if self.part != 2 => side.cast(),
             Side::Human => &[
                 "fio", "baru", "chief", "turtle", "mochi", "bandit", "youth", "ryan", "envoy",
@@ -444,6 +451,14 @@ impl GameState {
         if s.young_dragon().is_some() {
             more(run.area.specialty(), 3);
             run.report.dragon = true;
+        }
+        // The big cloth bag from the city holds a little more.
+        if s.picked("gift5", 2) {
+            for (item, n) in &mut run.report.items {
+                if !super::for_errand(item) {
+                    *n += *n / 8;
+                }
+            }
         }
         if s.grown() && s.picked("evolve", 1) {
             for (item, n) in &mut run.report.items {

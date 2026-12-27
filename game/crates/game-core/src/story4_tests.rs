@@ -37,7 +37,7 @@ fn every_road_through_the_fourth_chapter_ends() {
             assert!(!g.talking() && g.story.goal_key().is_none(), "{n}");
             assert!((-12..=12).contains(&g.story.scale));
             assert_eq!(chapter.prefix, g.story.chapter().prefix);
-            assert!(g.story.next_chapter().is_none() && g.story.below().is_none());
+            assert!(g.story.next_chapter() == Some(5) && g.story.below().is_none());
             assert!(!g.story.winter() && !g.town.snow);
             assert_eq!(g.story.young_dragon(), Some(pick("warm")));
             assert_eq!(g.story.grown(), side == Side::Beast);

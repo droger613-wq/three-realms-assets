@@ -172,6 +172,8 @@ pub fn sync_people(
     mut coming: Local<(Option<(Side, u8)>, Vec<UntypedHandle>)>,
     there: Query<(Entity, &Person)>,
     mut bobs: Query<(&Bob, &mut Transform)>,
+    mut meshes: ResMut<Assets<Mesh>>,
+    mut mats: ResMut<Assets<StandardMaterial>>,
 ) {
     let g = &game.0;
     if g.story.active() && coming.0 != Some((g.story.side(), g.story.part)) {
@@ -226,6 +228,12 @@ pub fn sync_people(
         let mut who = commands.spawn((place, Visibility::default(), Person(key.clone())));
         if n.id == "shadow" {
             who.insert(crate::vault::Shade);
+        }
+        if n.id == "king" {
+            crate::capital::crown(&mut who, &mut meshes, &mut mats);
+        }
+        if n.id == "armor" {
+            who.insert(crate::capital::EMPTY_STEEL);
         }
         if n.id == "umbrella" {
             crate::vault::hold_umbrella(&mut who, &assets);

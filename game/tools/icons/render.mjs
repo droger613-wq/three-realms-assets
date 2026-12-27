@@ -92,6 +92,16 @@ const jobs = [
   // The fourth chapter.
   head('captain', '../catalog_b04/b04_01_captain', { head: 1.0, y: 1.5, pose: 'Idle_Rig' }), head('ichi', '../catalog_f04/f04_09_crow_thief', { head: .95, y: 1.45, pose: 'Idle_Rig' }),
   head('umbrella', '../characters_art/char_13_nameless', { head: 1.1, y: 1.55 }), head('shadow', '../characters_art/char_25_blonde_coat_hero', { head: 1.0, y: 1.55, shade: 0x6a4a9a }),
+  // The fifth chapter.
+  head('noble', '../catalog_c01/c01_02_noble_f', { head: 1.0, y: 1.5, pose: 'Idle_Rig' }), head('scholar', '../catalog_c01/c01_03_scholar', { head: 1.0, y: 1.5, pose: 'Idle_Rig' }),
+  head('gladiator', '../catalog_b03/b03_07_gladiator', { head: 1.0, y: 1.6, pose: 'Idle_Rig' }), head('king', '../catalog_a03/a03_03_grandpa', { head: 1.1, y: 1.65, pose: 'Idle_Rig', crown: 2.2 }),
+  head('pope', '../catalog_b02/b02_05_cleric', { head: 1.0, y: 1.5, pose: 'Idle_Rig' }), head('armor', '../catalog_c01/c01_08_paladin', { head: 1.25, y: 1.6, pose: 'Idle_Rig', paint: 0xeef2ff }),
+  head('chef', '../catalog_e04/e04_06_pig_chef', { head: 1.1, y: 1.55, pose: 'Idle_Rig' }), head('ox', '../catalog_c04/c04_07_minotaur', { head: 1.2, y: 1.7, pose: 'Idle_Rig' }),
+  head('serpent', '../catalog_c04/c04_05_lamia', { head: 1.0, y: 1.5, pose: 'Idle_Rig' }), head('owl', '../catalog_c04/c04_10_owlfolk', { head: 1.05, y: 1.5, pose: 'Idle_Rig' }),
+  head('tiger', '../catalog_c03/c03_01_tiger', { head: 1.1, y: 1.6, pose: 'Idle_Rig' }), head('sentry', '../catalog_c01/c01_10_guard', { head: 1.0, y: 1.55, pose: 'Idle_Rig' }),
+  head('dad', '../catalog_a02/a02_02_carpenter', { head: 1.0, y: 1.5, pose: 'Idle_Rig' }), head('mom', '../catalog_c01/c01_07_farm_wife', { head: 1.0, y: 1.5, pose: 'Idle_Rig' }),
+  head('granny', '../catalog_a03/a03_02_granny', { head: 1.0, y: 1.45, pose: 'Idle_Rig' }), head('knight', '../catalog_b01/b01_02_knight', { head: 1.05, y: 1.6, pose: 'Idle_Rig' }),
+  head('statue', '../catalog_b01/b01_02_knight', { head: 1.05, y: 1.6, pose: 'Idle_Rig', paint: 0x948f8a }),
 ].filter(j => !process.argv[2] || process.argv.slice(2).includes(j.n)); // names as arguments: only those
 const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
 const page = await browser.newPage();

@@ -139,6 +139,11 @@ window.shot = async o => {
     if (idle) { const m = new T.AnimationMixer(g); m.clipAction(idle).play(); m.setTime(o.t ?? .4); }
   }
   // A shadow: the same shape, all one dark colour.
+  if (o.crown) { const gold = mat(0xd9ad4d, .4, .3);
+    const band = new T.Mesh(new T.CylinderGeometry(.38, .38, .2, 12), gold); band.position.y = o.crown; g.add(band);
+    for (let i = 0; i < 5; i++) { const a = i * Math.PI * 2 / 5, s = new T.Mesh(new T.ConeGeometry(.1, .24, 6), gold); s.position.set(Math.cos(a) * .31, o.crown + .2, Math.sin(a) * .31); g.add(s); } }
+  if (o.paint) g.traverse(m => { if (!m.isMesh) return; m.material = m.material.clone();
+    m.material.color.set(o.paint); m.material.map = null; });
   if (o.shade) g.traverse(m => { if (!m.isMesh) return; m.material = m.material.clone();
     m.material.color.multiply(new T.Color(o.shade)); m.material.emissive = new T.Color(0x2a1446); });
   // Armour models are plain grey, to be tinted for each metal (as in wear.rs).
