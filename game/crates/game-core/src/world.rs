@@ -399,6 +399,16 @@ impl Village {
             ..Self::room()
         }
     }
+    /// Around the broken pillar on the mountain.
+    pub fn summit() -> Self {
+        Self {
+            round: (-5.0, -5.0, 1.7),
+            player_x: 5.4,
+            player_z: 5.4,
+            bounds: 9.0,
+            ..Self::forest()
+        }
+    }
     /// Where two roads cross: room for the caravan, its stage and a crowd.
     pub fn fair() -> Self {
         Self {

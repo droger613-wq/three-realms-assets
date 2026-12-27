@@ -119,7 +119,7 @@ pub fn setup(
 }
 
 /// Friends of the second chapter, who are only there for one fight.
-const FRIENDS: [(&str, f32, f32); 9] = [
+const FRIENDS: [(&str, f32, f32); 10] = [
     ("captain", -1.4, -1.6),
     ("sephia", -2.2, -1.5),
     ("ryan", -1.3, -1.5),
@@ -129,6 +129,7 @@ const FRIENDS: [(&str, f32, f32); 9] = [
     ("alicia", -2.3, -1.6),
     ("fio", -2.2, -1.5),
     ("tiger", -1.4, -1.6),
+    ("owl", -2.3, -1.6),
 ];
 pub fn bring_friends(
     mut commands: Commands,
@@ -235,6 +236,7 @@ pub fn sync_enemies(
     mut shown: Local<Option<(usize, bool, Option<Fight>)>>,
     locale: Res<UiLocale>,
     mut bare: Local<bool>,
+    mut blanks: Local<usize>,
 ) {
     let now = game
         .0
@@ -276,7 +278,7 @@ pub fn sync_enemies(
                 let mut actor = Actor::new(&assets, look.model);
                 actor.base = walk;
                 foe.insert(actor);
-            } else if fight != Some(Fight::Frost) {
+            } else if !matches!(fight, Some(Fight::Frost | Fight::Blank)) {
                 foe.insert(WorldAssetRoot(
                     assets.load(format!("{}#Scene0", look.model)),
                 ));
@@ -287,6 +289,9 @@ pub fn sync_enemies(
                 }
                 Some(Fight::Statues) => {
                     foe.insert(crate::capital::OLD_STONE);
+                }
+                Some(Fight::Forgotten) => {
+                    foe.insert(crate::summit::FORGOTTEN);
                 }
                 Some(Fight::Chills) => {
                     foe.insert(crate::capital::COLD);
@@ -375,6 +380,13 @@ pub fn sync_enemies(
                 );
             }
         }
+        if b.board.blanks() > *blanks {
+            let over = at.translation + Vec3::Y * m.height * 0.7;
+            if let Ok(p) = cam.world_to_viewport(cam_at, over) {
+                let words = locale.0.t("ui.forgotten").into();
+                floating(&mut commands, words, p, 24.0, PLASTER, 1.8);
+            }
+        }
         // Slimes wobble along; skeletons have a walk of their own.
         let wobble = if m.walks { 0.0 } else { 0.07 };
         let bounce = (t * 5.0 + m.index as f32 * 1.7).sin() * wobble + m.squash * 0.3;
@@ -394,6 +406,7 @@ pub fn sync_enemies(
             * Quat::from_rotation_x(lean);
     }
     *bare = b.bare();
+    *blanks = b.board.blanks();
 }
 
 pub fn sync_enemy_bars(

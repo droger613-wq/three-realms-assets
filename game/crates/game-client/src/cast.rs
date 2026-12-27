@@ -72,7 +72,15 @@ pub fn hero_face_now(story: &Story) -> &'static str {
     }
 }
 /// The one that hatched: red, blue or violet.
-pub fn young_dragon(color: u8) -> Look {
+pub fn young_dragon(color: u8, grown: bool) -> Look {
+    if grown {
+        let model = [
+            "models/monsters/dragon_grown_red.glb",
+            "models/monsters/dragon_grown_blue.glb",
+            "models/monsters/dragon_grown_violet.glb",
+        ][color as usize % 3];
+        return look(model, 1.15, 2.2, Some(Clip::Walk));
+    }
     let model = [
         "models/catalog_d03/d03_02_fire_drg.glb",
         "models/catalog_d03/d03_03_ice_drg.glb",
@@ -80,7 +88,10 @@ pub fn young_dragon(color: u8) -> Look {
     ][color as usize % 3];
     look(model, 0.55, 1.6, Some(Clip::Walk))
 }
-pub fn young_dragon_face(color: u8) -> &'static str {
+pub fn young_dragon_face(color: u8, grown: bool) -> &'static str {
+    if grown {
+        return ["face_grown_red", "face_grown_blue", "face_grown_violet"][color as usize % 3];
+    }
     ["face_young_red", "face_young_blue", "face_young_violet"][color as usize % 3]
 }
 /// Portrait of the hero.
@@ -156,6 +167,10 @@ const GUARD: Look = look(
     MARCH,
 );
 const DRAFT: Look = look("models/monsters/slime_black_crystal.glb", 0.95, 1.12, None);
+/// Painted dark: nobody can tell what they were.
+const NAMELESS: Look = look("models/monsters/slime_black_crystal.glb", 1.05, 1.12, None);
+/// Put together in `summit.rs`.
+const BLANK: Look = look("models/dungeon/pillar.glb", 0.95, 3.6, None);
 /// Put together where it is spawned; only its measures count here.
 pub const FROST_KING: Look = look("models/dungeon/pillar.glb", 1.0, 3.5, None);
 const EMPTY_ARMOR: Look = look("models/catalog_c01/c01_08_paladin.glb", 1.5, 2.6, MARCH);
@@ -179,6 +194,8 @@ pub fn story_enemy(fight: Fight, index: usize) -> Option<Look> {
         Fight::Guards => Some(GUARD),
         Fight::Chills => Some(DRAFT),
         Fight::Frost => Some(FROST_KING),
+        Fight::Forgotten => Some(NAMELESS),
+        Fight::Blank => Some(BLANK),
         Fight::Shadow => Some(Look {
             size: 1.5,
             walk: MARCH,
@@ -449,6 +466,7 @@ pub fn person(id: &str) -> Look {
         "soldier" => human(SOLDIERS[id.ends_with('1') as usize].model),
         "guard" => human(GUARD.model),
         "knight" => human("models/catalog_b01/b01_02_knight.glb"),
+        "fishman" => human("models/catalog_a01/a01_02_fisherman_m.glb"),
         "umbrella" => look(
             "models/characters_art/char_13_nameless.glb",
             0.75,
@@ -571,8 +589,9 @@ mod tests {
             "soldier0",
             "soldier1",
             "guard",
+            "fishman",
         ];
-        all.extend((0..3).map(|c| young_dragon(c).model));
+        all.extend((0..6).map(|c| young_dragon(c, c > 2).model));
         all.extend(Form::ALL.map(|f| grown(f).unwrap().model));
         for f in [
             Fight::Duel,
@@ -586,6 +605,8 @@ mod tests {
             Fight::Guards,
             Fight::Chills,
             Fight::Frost,
+            Fight::Forgotten,
+            Fight::Blank,
         ] {
             all.extend((0..2).map(|i| story_enemy(f, i).unwrap().model));
         }

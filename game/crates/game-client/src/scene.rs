@@ -103,6 +103,7 @@ pub fn origin(g: &GameState) -> Vec3 {
         Ground::Castle => crate::capital::CASTLE,
         Ground::Gate => crate::capital::GATE,
         Ground::Candles => crate::crossing::CANDLES,
+        Ground::Summit => crate::summit::SUMMIT,
     }
 }
 
@@ -719,6 +720,13 @@ pub fn camera_rig(
         let lift = if aspect < 1.0 { 0.24 } else { 0.42 };
         let back = Vec3::new(1.0, 0.72, 1.0).normalize();
         let at = origin(&game.0) + Vec3::new(-5.0, 2.4, -5.0);
+        look(at, back, distance, Vec2::new(0.0, lift))
+    } else if stage == Stage::Village && game.0.talking() && game.0.story.crack().is_some() {
+        // The pillar and the sky above it, over the heads of everybody.
+        let distance = (12.0 / (2.0 * half * aspect)).max(20.0);
+        let lift = if aspect < 1.0 { 0.2 } else { 0.4 };
+        let back = Vec3::new(1.0, 0.62, 1.0).normalize();
+        let at = origin(&game.0) + Vec3::new(-3.4, 2.8, -3.4);
         look(at, back, distance, Vec2::new(0.0, lift))
     } else if stage == Stage::Village && game.0.talking() && game.0.story.sky_cracks() {
         // Lying on the bridge: more sky than river.

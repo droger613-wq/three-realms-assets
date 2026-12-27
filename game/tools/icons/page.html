@@ -85,6 +85,16 @@ function rune(kind) {
     for (const s of [-1, 1]) { box(s, 1.55, .2, .3, .3, 1.2, 0xc7dbed); box(s, 1.55, .95, .46, .4, .46, 0x75a8db); box(s * .38, 2.4, -.31, .24, .36, .1, 0x1a2447); }
     for (let i = 0; i < 5; i++) { const c = new T.Mesh(new T.ConeGeometry(.16, .5, 5), mat(0xd9ad4d, .5)); c.position.set(i * .32 - .64, 3.6, -.5); g.add(c); }
     return g; }
+  if (kind === 'blank') { // lumps with nothing in front, built like `summit.rs` builds them
+    const ball = (x, y, z, s, c, flat = [1, 1, 1]) => { const m = new T.Mesh(new T.IcosahedronGeometry(1, 2), mat(c, .8)); m.material.flatShading = true; m.position.set(x, y, z); m.scale.set(s * flat[0], s * flat[1], s * flat[2]); g.add(m); };
+    for (const [x, y, z, s] of [[0, 1, -.2, 1.25], [.75, .7, 0, .8], [-.8, .75, 0, .85], [.25, 2.1, -.25, 1], [-.55, 1.9, -.2, .85], [.75, 1.75, -.2, .7], [-.1, 2.95, -.2, .72]]) ball(x, y, z, s, 0x6a6486);
+    ball(0, 1.85, .55, 1, 0xf6f6fb, [.92, 1.2, .42]);
+    for (const [x, y, z, c] of [[1.05, 1.15, .78, 0xcc5442], [-1.15, 1.2, .72, 0x6199d1], [.62, .55, 1.08, 0xd9ad4d]]) { const m = new T.Mesh(new T.CylinderGeometry(.17, .17, .1, 10), mat(c, .5)); m.position.set(x, y, z); m.rotation.x = Math.PI / 2; g.add(m); }
+    return g; }
+  if (kind === 'forgot') { // an orb without colour or sign
+    const ring = poly(48, .47); ring.holes.push(new T.Path(poly(48, .37).getPoints()));
+    const rim = mat(0xa9a6b4, .6), d = new T.Mesh(new T.SphereGeometry(.4, 40, 20, 0, 7, 0, 1.57), mat(0xf4f3f7, .7)); d.scale.y = .3; d.position.y = .1;
+    g.add(slab(poly(48, .45), .1, rim), slab(ring, .16, rim), d); return g; }
   if (kind.startsWith('flag_') || kind === 'great_scale') { // emblems and the scale of the story, facing the viewer
     const flat = (shape, m, z = 0) => { const o = new T.Mesh(new T.ExtrudeGeometry(shape, { depth: .06, bevelEnabled: true, bevelSize: .015, bevelThickness: .015, bevelSegments: 3, curveSegments: 40 }), m); o.position.z = z; g.add(o); return o; };
     const cream = mat(0xfdf3d8, .6);

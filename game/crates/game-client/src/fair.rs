@@ -29,7 +29,7 @@ pub struct When(fn(&Story) -> bool);
 pub struct EggModel;
 /// The young dragon, with its colour.
 #[derive(Component)]
-pub struct Young(u8);
+pub struct Young(u8, bool);
 
 pub fn setup(
     mut commands: Commands,
@@ -507,20 +507,21 @@ pub fn follow_hero(
     mut young: Query<(Entity, &Young, &mut Transform, &mut Actor)>,
 ) {
     let g = &game.0;
-    let color = g.story.young_dragon();
-    let there = young.iter().next().map(|y| y.1 .0);
+    let grown = g.story.dragon_grown();
+    let color = g.story.young_dragon().map(|c| (c, grown));
+    let there = young.iter().next().map(|y| (y.1 .0, y.1 .1));
     if color != there {
         for (e, ..) in &young {
             commands.entity(e).despawn();
         }
-        if let Some(c) = color {
-            let look = cast::young_dragon(c);
+        if let Some((c, grown)) = color {
+            let look = cast::young_dragon(c, grown);
             commands.spawn((
                 Actor::new(&assets, look.model),
                 Transform::from_translation(hero.translation + Vec3::new(1.0, 0.0, 1.0))
                     .with_scale(Vec3::splat(look.size)),
                 Visibility::default(),
-                Young(c),
+                Young(c, grown),
             ));
         }
         return;
@@ -530,7 +531,9 @@ pub fn follow_hero(
     };
     let fixed = match stage(g) {
         // Behind everybody on the lane, beside the flag at home.
+        Stage::Lane if grown => Some((Vec3::new(LANE_X - 1.6, 0.0, -3.0), FRAC_PI_2)),
         Stage::Lane => Some((Vec3::new(LANE_X - 1.9, 0.0, 0.5), FRAC_PI_2)),
+        Stage::Town if grown => Some((TOWN + Vec3::new(2.3, 0.04, 2.9), 0.5)),
         Stage::Town => Some((TOWN + Vec3::new(1.5, 0.04, 2.6), 0.2)),
         _ => None,
     };
@@ -548,13 +551,16 @@ pub fn follow_hero(
         t.rotation = Quat::from_rotation_y(PI * 0.25);
         return;
     }
-    let runs = far > if actor.base == Clip::Walk { 1.35 } else { 1.8 };
+    // Room for the wings.
+    let near = if grown { 2.4 } else { 1.3 };
+    let walks = actor.base == Clip::Walk;
+    let runs = far > near + if walks { 0.05 } else { 0.5 };
     let pace = if runs { Clip::Walk } else { Clip::Idle };
     if actor.base != pace {
         actor.base = pace;
     }
     if runs {
-        let step = (far - 1.3).min(time.delta_secs() * (3.0 + far * 1.6));
+        let step = (far - near).min(time.delta_secs() * (3.0 + far * 1.6));
         t.translation += way / far * step;
         let turn = Quat::from_rotation_y(way.x.atan2(way.z));
         t.rotation = t.rotation.slerp(turn, (time.delta_secs() * 10.0).min(1.0));

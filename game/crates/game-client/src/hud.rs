@@ -13,7 +13,9 @@ use game_core::{
     dungeon::RoomKind,
     orb::OrbColor,
     quest::{QuestKind, QuestState},
-    story::{Fight, Naming as Named, Side, ERRAND_NEED, LEVEL2, LEVEL3, LEVEL4, LEVEL5, LEVEL6},
+    story::{
+        Fight, Naming as Named, Side, ERRAND_NEED, LEVEL2, LEVEL3, LEVEL4, LEVEL5, LEVEL6, LEVEL7,
+    },
 };
 
 pub fn meter(parent: &mut ChildSpawnerCommands, width: Val, height: f32, fills: &[(Meter, Color)]) {
@@ -239,7 +241,8 @@ pub fn next_chapter(parent: &mut ChildSpawnerCommands, v: &View) {
         3 => LEVEL3,
         4 => LEVEL4,
         5 => LEVEL5,
-        _ => LEVEL6,
+        6 => LEVEL6,
+        _ => LEVEL7,
     };
     parent
         .spawn(button_bundle(
@@ -360,7 +363,13 @@ fn face(c: &mut ChildSpawnerCommands, v: &View, who: &str) {
         // The god speaks as a light, the agent with the hero's face.
         "hero" if v.g.story.side() == Side::God => "face_me_lamp".into(),
         "hero" | "agent" => v.hero_face().into(),
-        "dragon" => cast::young_dragon_face(v.g.story.young_dragon().unwrap_or(0)).into(),
+        "dragon" => {
+            let color = v.g.story.young_dragon().unwrap_or(0);
+            cast::young_dragon_face(color, v.g.story.dragon_grown()).into()
+        }
+        // One of the soldiers, and everybody at once.
+        "alu" => "face_soldier".into(),
+        "crowd" => "face_villager".into(),
         _ => format!("face_{who}"),
     };
     c.spawn((
@@ -638,6 +647,7 @@ pub fn battle(root: &mut ChildSpawnerCommands, v: &View) {
                     Some(Fight::Armor) => "face_armor",
                     Some(Fight::Guards) => "face_guard",
                     Some(Fight::Frost) => "face_frost",
+                    Some(Fight::Blank) => "face_blank",
                     Some(Fight::Statues) => "face_statue",
                     Some(Fight::Tourney) => "face_gladiator",
                     Some(Fight::Cloaks | Fight::Horns) => "face_bandit",

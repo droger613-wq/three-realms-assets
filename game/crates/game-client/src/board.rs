@@ -354,7 +354,11 @@ pub fn draw_orbs(
     let geo = Geometry::new(w.width(), w.height());
     for (cell, mut image, mut transform, mut z) in &mut cells {
         let i = cell.0;
-        let icon = art.icon(orb_icon(b.board.cells[i]));
+        let icon = art.icon(if b.board.is_blank(i) {
+            "orb_blank"
+        } else {
+            orb_icon(b.board.cells[i])
+        });
         if image.image != icon {
             image.image = icon;
         }

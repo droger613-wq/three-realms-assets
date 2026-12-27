@@ -56,6 +56,9 @@ impl Story {
             // Hot soup, a cushion, or a word it has waited for.
             Fight::Frost if self.picked("frost6", 2) => *rest *= 0.8,
             Fight::Frost if self.side() == Side::Beast && self.picked("frost6", 1) => *rest *= 0.88,
+            // A thousand names at once, or somebody who knows it by heart.
+            Fight::Blank if self.picked("face7", 2) => *rest *= 0.8,
+            Fight::Blank if self.side() != Side::God || self.picked("face7", 1) => *rest *= 0.88,
             _ => {}
         }
     }
@@ -86,6 +89,8 @@ impl GameState {
             Fight::Guards => EncounterDef::GUARDS,
             Fight::Chills => EncounterDef::CHILLS,
             Fight::Frost => EncounterDef::FROST,
+            Fight::Forgotten => EncounterDef::FORGOTTEN,
+            Fight::Blank => EncounterDef::BLANK,
         };
         let mut rest = 0.8f32.powi(self.story.tries as i32);
         match fight {
@@ -119,6 +124,8 @@ impl GameState {
             self.story.ready_armor(fight, b);
             self.story.ladle(b);
             self.story.ready_frost(fight, b);
+            self.story.unwrap_rice(b);
+            self.story.ready_blank(fight, b, &mut self.rng);
             // The longer the chain, the brighter the lamp.
             b.lantern = fight == Fight::Shadow;
             if b.lantern {

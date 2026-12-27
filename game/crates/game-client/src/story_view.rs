@@ -209,7 +209,11 @@ pub fn sync_people(
     }
     for (key, base, n) in wanted.into_iter().filter(|w| !known.contains(&w.0)) {
         let look = cast::person(&n.id);
-        let at = base + Vec3::new(n.x, 0.04, n.z);
+        let mut at = base + Vec3::new(n.x, 0.04, n.z);
+        if n.id == "umbrella" && g.story.crack() == Some(2) {
+            // Inside the door, above the broken pillar.
+            at.y += crate::summit::DOORSTEP;
+        }
         let turn = if base == TOWN { 0.0 } else { 0.7 };
         let mut place = Transform::from_translation(at)
             .with_scale(Vec3::splat(look.size))

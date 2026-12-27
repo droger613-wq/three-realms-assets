@@ -31,6 +31,10 @@ pub enum Fight {
     Chills,
     /// Sixty years of frost on a chair.
     Frost,
+    /// Things that nobody remembers, looking for somebody to ask.
+    Forgotten,
+    /// A large white nothing that would rather forget.
+    Blank,
 }
 
 /// Where the hero of the story lives or wakes up.
@@ -66,6 +70,8 @@ pub enum Ground {
     Gate,
     /// A small room without windows, and a hundred candles.
     Candles,
+    /// The mountain in the north, under the crack in the sky.
+    Summit,
 }
 
 /// Which light the world is in.

@@ -45,6 +45,7 @@ impl Story {
             3 => Some(4),
             4 => Some(5),
             5 => Some(6),
+            6 => Some(7),
             _ => None,
         }
         .filter(|_| self.step == DONE)
@@ -123,7 +124,12 @@ impl Story {
             (Ground::Fair | Ground::Woods | Ground::Ruins, _) => (v.player_x, v.player_z),
             (Ground::Hall | Ground::Room | Ground::Deep, _) => (v.player_x, v.player_z),
             (
-                Ground::Bridge | Ground::City | Ground::Castle | Ground::Gate | Ground::Candles,
+                Ground::Bridge
+                | Ground::City
+                | Ground::Castle
+                | Ground::Gate
+                | Ground::Candles
+                | Ground::Summit,
                 _,
             ) => (v.player_x, v.player_z),
             _ => (2.8, -0.4),
@@ -144,6 +150,8 @@ impl Story {
             self.sky5()
         } else if self.part == 6 {
             self.sky6()
+        } else if self.part == 7 {
+            self.sky7()
         } else if self.at("whisper", "finish") {
             Sky::Night
         } else if self.side() == Side::God {
@@ -327,6 +335,7 @@ impl Story {
             _ if self.part == 4 => self.cast4(),
             _ if self.part == 5 => self.cast5(),
             _ if self.part == 6 => self.cast6(),
+            _ if self.part == 7 => self.cast7(),
             side if self.part != 2 => side.cast(),
             Side::Human => &[
                 "fio", "baru", "chief", "turtle", "mochi", "bandit", "youth", "ryan", "envoy",
@@ -365,6 +374,9 @@ impl GameState {
         self.story.part = next;
         let first: &Chapter = self.story.chapter();
         self.story.step = first.steps[0].0.into();
+        if self.story.away() {
+            self.village = self.story.arrive();
+        }
         self.enter_step();
         true
     }
@@ -477,6 +489,10 @@ impl GameState {
         if s.young_dragon().is_some() {
             more(run.area.specialty(), 3);
             run.report.dragon = true;
+        }
+        // A small piece of a star shines on what grows only there.
+        if s.picked("gift7", 1) {
+            more(run.area.specialty(), 2);
         }
         // The big cloth bag from the city holds a little more.
         if s.picked("gift5", 2) {

@@ -183,6 +183,12 @@ const ICONS: &[&str] = &[
     "face_soldier",
     "face_guard",
     "face_frost",
+    "face_blank",
+    "face_fishman",
+    "face_grown_red",
+    "face_grown_blue",
+    "face_grown_violet",
+    "orb_blank",
 ];
 /// Emblems for the flag of the settlement, in the order of the choice.
 pub fn emblems(g: &GameState) -> [&'static str; 3] {
