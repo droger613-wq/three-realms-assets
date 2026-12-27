@@ -150,6 +150,7 @@ fn the_soup_goes_to_both_cities_and_everybody_has_a_place() {
         assert_eq!(at("tail6").story.sky(), Sky::Dusk);
         let g = at("sleep6");
         assert!(g.story.sky() == Sky::Night && g.story.sky_cracks());
+        assert!(g.village.npcs.iter().any(|n| g.story.lies_down(&n.id)));
         assert!(!at(DONE).story.sky_cracks());
     }
 }

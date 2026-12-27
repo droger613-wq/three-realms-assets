@@ -91,6 +91,10 @@ impl Story {
         };
         self.part == 6 && self.active() && !self.reached(up)
     }
+    /// After the feast everybody sleeps on the bridge, but for the goddess.
+    pub(super) fn dozes_off(&self, who: &str) -> bool {
+        self.sky_cracks() && who != "sephia"
+    }
     /// Who is there, wherever the way leads.
     pub(super) fn people_between(&self, ground: Ground) -> Vec<Npc> {
         let joined = self.bridge_joined();

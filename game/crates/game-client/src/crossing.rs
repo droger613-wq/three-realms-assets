@@ -21,6 +21,7 @@ const STEW: &str = "models/products/hot_stew_pot.glb";
 const WAX: Color = Color::srgb(0.96, 0.92, 0.82);
 const ICE: Color = Color::srgb(0.72, 0.88, 0.98);
 const STEEL: Color = Color::srgb(0.70, 0.74, 0.80);
+const RIM: Color = Color::srgb(0.80, 0.76, 1.0);
 const ROOF: Color = Color::srgb(0.82, 0.42, 0.28);
 const SHEET: Color = Color::srgb(0.90, 0.88, 0.84);
 
@@ -56,13 +57,7 @@ fn candles(kit: &mut Kit) {
     let r = root(kit, CANDLES, 0.0, 1.0, |s| s.ground() == Ground::Candles);
     let floor = Transform::from_xyz(0.0, -0.05, 0.0);
     let stone = Color::srgb(0.46, 0.42, 0.46);
-    block(
-        kit,
-        r,
-        Vec3::new(40.0, 0.1, 40.0),
-        stone.darker(0.22),
-        floor,
-    );
+    block(kit, r, Vec3::new(40.0, 0.1, 40.0), stone, floor);
     let rug = Transform::from_xyz(-1.6, 0.01, -1.6);
     block(
         kit,
@@ -77,6 +72,19 @@ fn candles(kit: &mut Kit) {
         kit.model(WALL, CANDLES + Vec3::new(-6.6, 0.0, along), 1.0, FRAC_PI_2);
     }
     kit.model(PILLAR, CANDLES + Vec3::new(-6.0, 0.0, -6.0), 1.0, 0.0);
+    // All of them together are as warm as a stove.
+    for (x, z) in [(-1.6, -1.6), (2.2, 2.2)] {
+        kit.commands.spawn((
+            PointLight {
+                color: Color::srgb(1.0, 0.66, 0.34),
+                intensity: 900_000.0,
+                range: 16.0,
+                ..default()
+            },
+            Transform::from_xyz(x, 3.2, z),
+            ChildOf(r),
+        ));
+    }
     let stick = kit
         .meshes
         .add(Cylinder::new(0.09, 1.0).mesh().resolution(8));
@@ -84,8 +92,8 @@ fn candles(kit: &mut Kit) {
     // One mesh and one colour for all the flames.
     let flame = kit.meshes.add(Sphere::new(0.09).mesh().uv(8, 6));
     let fire = kit.mats.add(StandardMaterial {
-        base_color: Color::srgb(1.0, 0.82, 0.45),
-        emissive: LinearRgba::rgb(2.4, 1.3, 0.4),
+        base_color: Color::srgb(1.0, 0.72, 0.25),
+        unlit: true,
         ..default()
     });
     for i in 0..100 {
@@ -180,13 +188,13 @@ fn middle(kit: &mut Kit) {
             light(kit, lit, Sphere::new(0.22).mesh().into(), lamp);
         }
     }
-    for (x, z) in [(6.6, -2.6), (-7.0, 3.2), (3.6, 4.8)] {
+    for (x, z) in [(6.6, -2.6), (-7.0, 3.2), (6.6, 5.0)] {
         child(kit, lit, LANTERN, Vec3::new(x, 0.0, z), 1.2, Quat::IDENTITY);
     }
     tower_lights(kit, lit);
 }
 
-/// Splinters of ice in front of the seat and up its back.
+/// Splinters of ice: tall ones behind the seat, small ones before it.
 fn frost(kit: &mut Kit, base: Vec3) {
     let r = root(kit, base, 0.0, 1.0, |s| {
         s.part == 6 && s.active() && s.during("throne6", "chair6")
@@ -198,9 +206,12 @@ fn frost(kit: &mut Kit, base: Vec3) {
         let k = i as f32;
         let a = k * 2.4;
         let far = 0.7 + (k / 22.0) * 1.5;
-        let tall = 2.9 - (k / 22.0) * 2.2 + (i % 3) as f32 * 0.35;
+        let (x, z) = (a.cos() * far, a.sin() * far * 0.8 - 0.7);
+        let behind = z < -1.0;
+        let tall = if behind { 3.0 } else { 0.7 } + (i % 3) as f32 * 0.3;
+        let deep = if behind { z - 0.9 } else { z + 0.3 };
         let at = seat.mul_transform(
-            Transform::from_xyz(a.cos() * far, tall / 2.0, a.sin() * far * 0.8 - 0.7)
+            Transform::from_xyz(x * 1.25, tall / 2.0, deep)
                 .with_rotation(Quat::from_rotation_z(a.cos() * -0.22))
                 .with_scale(Vec3::new(1.0, tall, 1.0)),
         );
@@ -242,11 +253,11 @@ fn stars(kit: &mut Kit) {
         unlit: true,
         ..default()
     });
-    for i in 0..130 {
+    for i in 0..220 {
         let k = i as f32;
         let x = (k * 0.618).fract() * 84.0 - 42.0;
-        let y = 9.0 + (k * 0.382 + k * k * 0.013).fract() * 46.0;
-        let size = 0.6 + (i % 4) as f32 * 0.35;
+        let y = 7.0 + (k * 0.382 + k * k * 0.013).fract() * 32.0;
+        let size = 0.8 + (i % 4) as f32 * 0.35;
         kit.commands.spawn((
             Mesh3d(star.clone()),
             MeshMaterial3d(shine.clone()),
@@ -255,13 +266,13 @@ fn stars(kit: &mut Kit) {
         ));
     }
     let bends = [
-        (-13.0, 41.0),
-        (-8.0, 36.5),
-        (-5.5, 38.0),
-        (-1.0, 32.0),
-        (1.5, 33.5),
-        (5.0, 27.5),
-        (10.0, 25.0),
+        (-13.0, 25.0),
+        (-9.0, 21.5),
+        (-6.5, 22.5),
+        (-2.5, 17.5),
+        (0.0, 18.5),
+        (3.0, 14.0),
+        (8.0, 11.5),
     ];
     for pair in bends.windows(2) {
         let (a, b) = (Vec2::from(pair[0]), Vec2::from(pair[1]));
@@ -270,12 +281,20 @@ fn stars(kit: &mut Kit) {
             Transform::from_xyz(mid.x, mid.y, 0.4)
                 .with_rotation(Quat::from_rotation_z(way.y.atan2(way.x))),
         );
-        light(
-            kit,
-            r,
-            Cuboid::new(way.length() + 0.3, 0.42, 0.1).into(),
-            at,
-        );
+        // Black, with a pale rim, or nobody would see it at night.
+        for (wide, near, color) in [(0.62, 0.0, RIM), (0.36, 0.1, Color::BLACK)] {
+            let mesh = kit
+                .meshes
+                .add(Cuboid::new(way.length() + wide * 0.6, wide, 0.1));
+            let mat = kit.mats.add(StandardMaterial {
+                base_color: color,
+                unlit: true,
+                ..default()
+            });
+            let at = at.mul_transform(Transform::from_xyz(0.0, 0.0, near));
+            kit.commands
+                .spawn((Mesh3d(mesh), MeshMaterial3d(mat), at, ChildOf(r)));
+        }
     }
 }
 
