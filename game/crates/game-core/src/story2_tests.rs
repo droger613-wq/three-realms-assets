@@ -306,3 +306,24 @@ fn fights_of_the_second_chapter_are_fair_for_beginners() {
     println!("{all:?}");
     assert!(all.iter().all(|a| (9..=14).contains(&a.3)), "{all:?} of 14");
 }
+
+/// The first chapter ends in the settlement; the way on is open from there.
+#[test]
+fn the_next_chapter_begins_from_the_settlement() {
+    for f in [
+        "pr14_human_done",
+        "pr7_done",
+        "pr11_beast_done",
+        "pr11_god_done",
+    ] {
+        let path = format!("{}/tests/saves/{f}.json", env!("CARGO_MANIFEST_DIR"));
+        let text = std::fs::read_to_string(path).unwrap();
+        let mut g = crate::save::SaveData::from_json(&text)
+            .unwrap()
+            .resume(0)
+            .unwrap();
+        g.in_town = true;
+        assert!(g.story.next_chapter().is_some() && g.begin_chapter(), "{f}");
+        assert!(g.talking(), "{f}");
+    }
+}

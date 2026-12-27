@@ -405,14 +405,23 @@ impl Village {
         let len = (dx * dx + dz * dz).sqrt();
         if len > 0.0 {
             let s = 5.0 * dt / len;
+            let (fx, fz) = (self.player_x, self.player_z);
             self.player_x = (self.player_x + dx * s).clamp(-self.bounds, self.bounds);
             self.player_z = (self.player_z + dz * s).clamp(-self.bounds, self.bounds);
             let solid = self.places.iter().map(|p| (p.x, p.z, BUILDING_RADIUS));
             for (x, z, radius) in solid.chain([self.round]) {
                 let d = dist(x, z, self.player_x, self.player_z);
                 if d < radius && d > 0.0 {
-                    self.player_x = x + (self.player_x - x) / d * radius;
-                    self.player_z = z + (self.player_z - z) / d * radius;
+                    let (nx, nz) = ((self.player_x - x) / d, (self.player_z - z) / d);
+                    self.player_x = x + nx * radius;
+                    self.player_z = z + nz * radius;
+                    // Straight into a wall: feel along it instead of
+                    // pushing against it for ever.
+                    let behind = dist(x, z, fx + dx, fz + dz) > radius;
+                    if behind && dist(fx, fz, self.player_x, self.player_z) < 1.0 * dt {
+                        self.player_x -= nz * 2.5 * dt;
+                        self.player_z += nx * 2.5 * dt;
+                    }
                 }
             }
         }

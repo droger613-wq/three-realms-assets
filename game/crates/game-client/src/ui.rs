@@ -56,6 +56,8 @@ pub struct UiState {
     pub music: usize,
     /// The name field is open for this.
     pub naming: Option<Naming>,
+    /// The hero is to walk here.
+    pub lead: Option<(f32, f32)>,
     toast: Option<(String, f32)>,
     toast_shown: Option<String>,
     scroll: f32,

@@ -1159,3 +1159,6 @@ mod tests4;
 #[cfg(test)]
 #[path = "story5_tests.rs"]
 mod tests5;
+#[cfg(test)]
+#[path = "story_way_tests.rs"]
+mod way_tests;

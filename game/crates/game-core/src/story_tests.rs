@@ -3,8 +3,8 @@ use crate::{harvest::Area, state::Visit, town::Refusal as TownRefusal};
 
 /// Answers to "door" that lead into the monster story and the god's; any other
 /// leads into the human one.
-const DARK: u8 = 99;
-const SEAT: u8 = 98;
+pub(super) const DARK: u8 = 99;
+pub(super) const SEAT: u8 = 98;
 /// Plays on until the step is reached, answering with `picks` (0-based) and
 /// winning every fight at once.
 pub(super) fn play_to(g: &mut GameState, goal: &str, picks: &dyn Fn(&str) -> u8) {

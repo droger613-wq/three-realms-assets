@@ -11,6 +11,7 @@ use bevy::prelude::*;
 use game_core::{
     harvest::Area,
     orb::OrbColor,
+    story::Goal,
     story::Side,
     town::{affords, Building, Cost, Kind, Refusal, Work, MAX_LEVEL, WALL},
 };
@@ -340,7 +341,16 @@ pub fn town(root: &mut ChildSpawnerCommands, v: &View) {
     }
     bottom_bar(root, |b| {
         let story = v.g.story.goal_key();
-        hint(b, v.t(story.as_deref().unwrap_or(town_goal(v))));
+        crate::hud::next_chapter(b, v);
+        let here = v.g.story.goal() == Some(Goal::Raise);
+        let key = story.as_deref().unwrap_or(town_goal(v));
+        let what = v.t(if here { "ui.raise_here" } else { key });
+        if v.g.story.goal_in_village() {
+            let lead = format!("{what}　{}", v.t("ui.lead"));
+            button(b, &lead, Act::FollowGoal, ROOF_BLUE);
+        } else {
+            hint(b, what);
+        }
         b.spawn(plank(Node {
             padding: UiRect::all(px(6)),
             ..row(8.0)

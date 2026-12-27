@@ -19,7 +19,7 @@ use game_core::{
     form::Form,
     gather::NodeKind,
     state::GameState,
-    story::Ground,
+    story::{Goal, Ground},
     world::{Place, INTERACT_RANGE, WELL},
 };
 
@@ -524,6 +524,13 @@ pub fn walk(
     if !in_village(g) || ui.covers_world(g) {
         *walk = Walk::default();
         return;
+    }
+    if let Some((x, z)) = ui.lead.take() {
+        let there = |p: &game_core::world::Place| (p.x, p.z) == (x, z);
+        let door = matches!(g.story.goal(), Some(Goal::Visit(_)));
+        let spot = g.village.places.iter().position(there);
+        walk.spot = spot.filter(|_| door).map(Spot::Place);
+        walk.target = Some(Vec3::new(x, 0.0, z));
     }
     if (pointer.down || pointer.just_up) && !press.on_ui {
         if let Ok(ray) = camera.0.viewport_to_world(camera.1, pointer.pos) {

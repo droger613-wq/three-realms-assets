@@ -131,6 +131,7 @@ pub fn open(root: &mut ChildSpawnerCommands, v: &View) {
         Modal::Title | Modal::NewGame => {}
         Modal::Menu => sheet(root, v, &v.t("ui.menu"), true, |p| {
             body(p, |b| {
+                crate::hud::progress(b, v);
                 button(b, &v.t("ui.save"), Act::Save, LEAF);
                 button(
                     b,
