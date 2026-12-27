@@ -68,6 +68,9 @@ pub struct Board {
     /// How many elements appear (early battles use fewer so runs are easy to line up).
     #[serde(default = "all_colors")]
     pub colors: usize,
+    /// Orbs that have forgotten their colour, by cell; empty if there are none.
+    #[serde(default)]
+    blank: Vec<bool>,
 }
 
 fn all_colors() -> usize {
@@ -101,6 +104,7 @@ impl Board {
             height,
             cells: vec![OrbColor::Fire; width * height],
             colors,
+            blank: vec![],
         };
         for _ in 0..200 {
             board.cells = (0..width * height)
@@ -116,13 +120,54 @@ impl Board {
     pub fn get(&self, x: usize, y: usize) -> OrbColor {
         self.cells[y * self.width + x]
     }
+    /// This orb has forgotten its colour and matches nothing.
+    pub fn is_blank(&self, cell: usize) -> bool {
+        self.blank.get(cell).copied().unwrap_or(false)
+    }
+    pub fn blanks(&self) -> usize {
+        self.blank.iter().filter(|b| **b).count()
+    }
+    /// Takes the colour of a few orbs, wherever they are.
+    pub fn forget(&mut self, count: usize, rng: &mut Rng) {
+        let mut known: Vec<_> = (0..self.cells.len())
+            .filter(|i| !self.is_blank(*i))
+            .collect();
+        self.blank.resize(self.cells.len(), false);
+        for _ in 0..count.min(known.len()) {
+            let i = known.swap_remove(rng.below(known.len() as u64) as usize);
+            self.blank[i] = true;
+        }
+    }
+    /// Orbs beside those that go remember what they were.
+    fn remind(&mut self, cleared: &[(usize, usize)]) {
+        if self.blanks() == 0 {
+            return;
+        }
+        for &(x, y) in cleared {
+            let near = [
+                (x + 1, y),
+                (x.wrapping_sub(1), y),
+                (x, y + 1),
+                (x, y.wrapping_sub(1)),
+            ];
+            for (x, y) in near {
+                if x < self.width && y < self.height {
+                    let i = self.idx(x, y);
+                    self.blank[i] = false;
+                }
+            }
+        }
+    }
+    fn alike(&self, a: usize, b: usize) -> bool {
+        self.cells[a] == self.cells[b] && !self.is_blank(a) && !self.is_blank(b)
+    }
     /// Find all horizontal/vertical runs of 3+ same color.
     pub fn find_matches(&self) -> Vec<(usize, usize)> {
         let mut hit = vec![false; self.cells.len()];
         for y in 0..self.height {
             let mut run = 1;
             for x in 1..=self.width {
-                if x < self.width && self.get(x, y) == self.get(x - 1, y) {
+                if x < self.width && self.alike(self.idx(x, y), self.idx(x - 1, y)) {
                     run += 1;
                 } else {
                     if run >= 3 {
@@ -137,7 +182,7 @@ impl Board {
         for x in 0..self.width {
             let mut run = 1;
             for y in 1..=self.height {
-                if y < self.height && self.get(x, y) == self.get(x, y - 1) {
+                if y < self.height && self.alike(self.idx(x, y), self.idx(x, y - 1)) {
                     run += 1;
                 } else {
                     if run >= 3 {
@@ -198,6 +243,9 @@ impl Board {
             return false;
         }
         self.cells.swap(from, to);
+        if !self.blank.is_empty() {
+            self.blank.swap(from, to);
+        }
         true
     }
     /// Drag the held orb towards `target` one neighbour at a time, so a fast
@@ -300,19 +348,23 @@ impl Board {
         if cleared.is_empty() {
             return ClearResult::default();
         }
+        self.remind(&cleared);
         let gone: std::collections::HashSet<_> = cleared.iter().copied().collect();
         for x in 0..self.width {
-            let mut stack: Vec<OrbColor> = (0..self.height)
+            let mut stack: Vec<(OrbColor, bool)> = (0..self.height)
                 .rev()
                 .filter(|y| !gone.contains(&(x, *y)))
-                .map(|y| self.get(x, y))
+                .map(|y| (self.get(x, y), self.is_blank(self.idx(x, y))))
                 .collect();
             while stack.len() < self.height {
-                stack.push(OrbColor::random(rng, self.colors));
+                stack.push((OrbColor::random(rng, self.colors), false));
             }
-            for (i, c) in stack.into_iter().enumerate() {
-                let y = self.height - 1 - i;
-                self.cells[y * self.width + x] = c;
+            for (i, (c, blank)) in stack.into_iter().enumerate() {
+                let cell = (self.height - 1 - i) * self.width + x;
+                self.cells[cell] = c;
+                if let Some(b) = self.blank.get_mut(cell) {
+                    *b = blank;
+                }
             }
         }
         ClearResult { cleared, counts }
@@ -353,6 +405,25 @@ mod tests {
         }
         let r = b.resolve(&mut Rng::new(11)); // counts array covers all seven
         assert_eq!(r.counts.len(), 7);
+    }
+    #[test]
+    fn a_blank_orb_matches_nothing_until_a_neighbour_goes() {
+        let mut b = Board::new(6, 5, &mut Rng::new(3));
+        b.cells = (0..30).map(|i| OrbColor::ALL[(i + i / 6) % 5]).collect();
+        b.blank = vec![false; 30];
+        for i in [0, 1, 2] {
+            b.cells[i] = OrbColor::Fire;
+        }
+        b.blank[1] = true;
+        assert!(!b.find_matches().contains(&(1, 0)));
+        // It moves like any other and falls with the rest.
+        assert!(b.drag_step(1, 7));
+        assert!(b.is_blank(7) && !b.is_blank(1));
+        for i in [12, 13, 14] {
+            b.cells[i] = OrbColor::Light;
+        }
+        b.resolve(&mut Rng::new(1));
+        assert_eq!(b.blanks(), 0);
     }
     #[test]
     fn new_board_playable() {

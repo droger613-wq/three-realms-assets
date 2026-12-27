@@ -77,7 +77,7 @@ impl Story {
     }
     /// The two halves are joined, with whatever people could spare.
     pub fn bridge_joined(&self) -> bool {
-        self.part == 6 && self.since("meet6")
+        self.part == 6 && self.since("meet6") || self.part == 7 && self.ground() == Ground::Bridge
     }
     /// The last night: something is wrong with the stars.
     pub fn sky_cracks(&self) -> bool {
@@ -356,6 +356,7 @@ impl Story {
             b.base_max_hp *= 1.12;
             b.base_hp *= 1.12;
         }
+        self.carry_names(b);
     }
     /// The jar of malt sugar: a little more is learned from every fight.
     pub(crate) fn sweeten(&self, exp: u32) -> u32 {

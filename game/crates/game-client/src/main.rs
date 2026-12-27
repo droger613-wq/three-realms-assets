@@ -24,6 +24,7 @@ mod shrine;
 mod smithy;
 mod sound;
 mod story_view;
+mod summit;
 mod temple;
 mod theme;
 mod town_view;
@@ -113,7 +114,7 @@ fn main() {
                 north::setup,
                 vault::setup,
                 capital::setup,
-                crossing::setup,
+                (crossing::setup, summit::setup),
                 winter::setup,
                 ui::setup_ui,
                 sound::setup,
@@ -183,6 +184,7 @@ fn main() {
                     vault::darken,
                     capital::repaint,
                     crossing::freeze,
+                    summit::stick_together,
                     story_view::point_the_way,
                     story_view::sync_flag,
                     story_view::sync_wall,
@@ -195,7 +197,7 @@ fn main() {
                         winter::cover,
                         winter::let_it_snow,
                         fair::sync_egg,
-                        fair::follow_hero,
+                        (fair::follow_hero, summit::take_off).chain(),
                     ),
                 )
                     .chain(),

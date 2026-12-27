@@ -49,6 +49,15 @@ const BARE_SECONDS: f32 = 6.0;
 const THROUGH_ICE: f32 = 0.6;
 const WITHOUT_ICE: f32 = 1.7;
 
+/// The white shape makes a few orbs forget their colour every so often.
+pub const FORGET_FIRST: f32 = 5.0;
+const FORGET_EVERY: f32 = 9.0;
+const FORGOTTEN_ORBS: usize = 3;
+/// More would leave too little to play with.
+const MOST_FORGOTTEN: usize = 8;
+/// What each further chain adds to the damage.
+const CHAIN: f32 = 0.15;
+
 /// Small miracles of the god, each paid for with faith.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Wonder {
@@ -262,6 +271,26 @@ impl EncounterDef {
         boss: false,
         colors: 5,
     };
+    /// Things that fell from the sky and do not know what they are.
+    pub const FORGOTTEN: Self = Self {
+        count: 6,
+        hp: 300.0,
+        leader_hp: None,
+        source_level: 17,
+        reward_exp: 320,
+        boss: false,
+        colors: 5,
+    };
+    /// The white shape that would rather forget.
+    pub const BLANK: Self = Self {
+        count: 1,
+        hp: 8000.0,
+        leader_hp: None,
+        source_level: 19,
+        reward_exp: 680,
+        boss: false,
+        colors: 5,
+    };
     pub fn dungeon(floor: u32, level: u32, boss: bool) -> Self {
         let (count, hp) = if boss { (3, 110.0) } else { (4, 45.0) };
         Self {
@@ -350,6 +379,12 @@ pub struct Battle {
     /// Ice around the opponent; below zero it has cracked and grows back.
     #[serde(default)]
     pub ice: Option<f32>,
+    /// Seconds until a few more orbs forget their colour, and which ones.
+    #[serde(default)]
+    pub forget: Option<(f32, Rng)>,
+    /// What each further chain adds to the damage.
+    #[serde(default = "default_chain")]
+    pub chain: f32,
     /// Damage of the first chain of the fight.
     #[serde(default = "one")]
     pub opening: f32,
@@ -364,6 +399,9 @@ pub struct Battle {
 }
 fn one() -> f32 {
     1.0
+}
+fn default_chain() -> f32 {
+    CHAIN
 }
 fn default_drag() -> f32 {
     DRAG_SECONDS
@@ -424,6 +462,8 @@ impl Battle {
             doze: None,
             seeking: false,
             ice: None,
+            forget: None,
+            chain: CHAIN,
             opening: 1.0,
             fed: 0,
             finished: false,
@@ -474,7 +514,7 @@ impl Battle {
                 *ice = -BARE_SECONDS;
             }
         }
-        let combo_mult = 1.0 + 0.15 * self.last_combo.saturating_sub(1) as f32;
+        let combo_mult = 1.0 + self.chain * self.last_combo.saturating_sub(1) as f32;
         if self.lantern {
             self.slow_left = self.slow_left.max(0.9 * self.last_combo as f32);
         }
@@ -607,6 +647,14 @@ impl Battle {
             *ice += dt;
             if *ice >= 0.0 {
                 *ice = ICE;
+            }
+        }
+        if let Some((left, rng)) = &mut self.forget {
+            *left -= dt;
+            if *left <= 0.0 {
+                *left = FORGET_EVERY;
+                let room = MOST_FORGOTTEN.saturating_sub(self.board.blanks());
+                self.board.forget(FORGOTTEN_ORBS.min(room), rng);
             }
         }
         let (dps, range, kb) = self.weapon.stats();

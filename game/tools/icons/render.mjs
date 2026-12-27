@@ -105,6 +105,10 @@ const jobs = [
   // The sixth chapter.
   head('soldier', '../catalog_b01/b01_03_lancer', { head: 1.0, y: 1.55, pose: 'Idle_Rig' }), head('guard', '../catalog_b01/b01_07_shield_guard', { head: 1.0, y: 1.55, pose: 'Idle_Rig' }),
   { n: 'face_frost', rune: 'frost', w: 256, yaw: 24, pitch: 8 },
+  // The seventh chapter.
+  { n: 'face_blank', rune: 'blank', w: 256, yaw: 14, pitch: 6 }, orb('blank', { rune: 'forgot' }),
+  head('fishman', '../catalog_a01/a01_02_fisherman_m', { head: 1.0, y: 1.55, pose: 'Idle_Rig' }),
+  ...['red', 'blue', 'violet'].map(c => head('grown_' + c, '../monsters/dragon_grown_' + c, { head: 1.05, y: 1.75, yaw: 8, pitch: 6, pose: 'Idle_Flap' })),
 ].filter(j => !process.argv[2] || process.argv.slice(2).includes(j.n)); // names as arguments: only those
 const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
 const page = await browser.newPage();

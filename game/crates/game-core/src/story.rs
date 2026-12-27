@@ -6,14 +6,12 @@
 //! No choice is wrong, fails or skips a part of the story. Losing a story
 //! fight only means trying again against tired opponents.
 use crate::{
-    armory::{Refusal, FOR_SALE},
     dialogue::{Dialogue, Line},
     form::Form,
     skill::Skill,
     skill_catalog::INITIAL_SKILLS,
     state::GameState,
     town::Kind,
-    weapon::WeaponKind,
     world::{Npc, Village, WELL},
 };
 use serde::{Deserialize, Serialize};
@@ -169,11 +167,25 @@ use beast6::BEAST6;
 #[path = "story6_god.rs"]
 mod god6;
 use god6::GOD6;
+#[path = "story_seven.rs"]
+mod seven;
+pub use seven::{FALLEN, LEVEL7};
+#[path = "story7_human.rs"]
+mod human7;
+use human7::HUMAN7;
+#[path = "story7_beast.rs"]
+mod beast7;
+use beast7::BEAST7;
+#[path = "story7_god.rs"]
+mod god7;
+use god7::GOD7;
 #[path = "story_fight.rs"]
 mod fight;
-const CHAPTERS: [&Chapter; 18] = [
+#[path = "story_home.rs"]
+mod home;
+const CHAPTERS: [&Chapter; 21] = [
     &HUMAN, &BEAST, &SHRINE, &HUMAN2, &BEAST2, &GOD2, &HUMAN3, &BEAST3, &GOD3, &HUMAN4, &BEAST4,
-    &GOD4, &HUMAN5, &BEAST5, &GOD5, &HUMAN6, &BEAST6, &GOD6,
+    &GOD4, &HUMAN5, &BEAST5, &GOD5, &HUMAN6, &BEAST6, &GOD6, &HUMAN7, &BEAST7, &GOD7,
 ];
 
 /// The chapter in order. Saves remember the name of the step: when one is
@@ -235,8 +247,6 @@ pub fn for_errand(item: &str) -> bool {
     CHAPTERS.iter().any(|c| c.errand.contains(&item))
 }
 pub const ERRAND_NEED: u32 = 3;
-/// Percent off the next weapon after the taxman stayed for soup.
-const FIO_DISCOUNT: u32 = 20;
 
 /// The three "useless" skills the hero wakes up with.
 pub const FIRST_SKILLS: [&str; 3] = ["water_storage", "pottery", "packing_knot"];
@@ -462,11 +472,11 @@ impl Story {
     }
     fn chapter(&self) -> &'static Chapter {
         let of_side = match self.side() {
-            Side::Human => [&HUMAN, &HUMAN2, &HUMAN3, &HUMAN4, &HUMAN5, &HUMAN6],
-            Side::Beast => [&BEAST, &BEAST2, &BEAST3, &BEAST4, &BEAST5, &BEAST6],
-            Side::God => [&SHRINE, &GOD2, &GOD3, &GOD4, &GOD5, &GOD6],
+            Side::Human => [&HUMAN, &HUMAN2, &HUMAN3, &HUMAN4, &HUMAN5, &HUMAN6, &HUMAN7],
+            Side::Beast => [&BEAST, &BEAST2, &BEAST3, &BEAST4, &BEAST5, &BEAST6, &BEAST7],
+            Side::God => [&SHRINE, &GOD2, &GOD3, &GOD4, &GOD5, &GOD6, &GOD7],
         };
-        of_side[self.part.saturating_sub(1).min(5) as usize]
+        of_side[self.part.saturating_sub(1).min(6) as usize]
     }
     fn human(&self) -> bool {
         self.side() == Side::Human
@@ -521,7 +531,7 @@ impl Story {
     fn at(&self, from: &str, to: &str) -> bool {
         self.active() && self.reached(from) && !self.reached(to)
     }
-    fn picked(&self, question: &str, option: u8) -> bool {
+    pub fn picked(&self, question: &str, option: u8) -> bool {
         self.picks.get(question) == Some(&option)
     }
     /// The end of the life before this one, told in the dark.
@@ -538,6 +548,7 @@ impl Story {
             .or_else(|| self.below())
             .or_else(|| self.abroad())
             .or_else(|| self.between_cities())
+            .or_else(|| self.on_top())
         {
             return away;
         }
@@ -576,6 +587,7 @@ impl Story {
             Ground::Castle => Village::castle(),
             Ground::Gate => Village::gate(),
             Ground::Candles => Village::candles(),
+            Ground::Summit => Village::summit(),
             _ => Village::forest(),
         }
     }
@@ -601,6 +613,7 @@ impl Story {
                     || self.comes_along4(who)
                     || self.comes_along5(who)
                     || self.comes_along6(who)
+                    || self.comes_along7(who)
             }
         }
     }
@@ -662,6 +675,7 @@ impl Story {
                 return self.people_below(away)
             }
             away if self.part == 6 && self.away() => return self.people_between(away),
+            away if self.part == 7 && self.away() => return self.people_on_top(away),
             away @ (Ground::Bridge | Ground::City | Ground::Castle | Ground::Gate) => {
                 return self.people_abroad(away)
             }
@@ -728,6 +742,9 @@ impl Story {
         if self.part == 6 {
             return self.scenes6();
         }
+        if self.part == 7 {
+            return self.scenes7();
+        }
         if self.side() == Side::God {
             return self.hill_scenes();
         }
@@ -745,48 +762,6 @@ impl Story {
             _ => vec![step.into()],
         };
         all
-    }
-    /// Those who stand in the settlement, in its own coordinates.
-    pub fn town_guests(&self) -> Vec<Npc> {
-        match self.side() {
-            Side::Human => {}
-            Side::Beast => return self.nest_guests(),
-            Side::God => return self.yard_guests(),
-        }
-        let mut out = vec![];
-        let mut add = |id, x, z| out.push(Npc::new(id, x, z));
-        if self.gathered_at_home() {
-            add("baru", -1.3, 0.1);
-            add("lika", -2.5, 0.2);
-            add("villager", 1.3, 0.1);
-            if !self.reached("build") || self.reached("pole") {
-                add("chief", 2.5, 0.2);
-                add("fio", 3.8, 0.1);
-            } else if self.step != "build" {
-                add("taxman", 2.6, 0.2);
-                add("ryan", 3.9, 0.1);
-            }
-        }
-        if self.town_open() && self.picks.contains_key("beast") {
-            let (x, z) = if self.picked("beast", 0) {
-                (-9.4, 6.0)
-            } else {
-                (9.6, 0.4)
-            };
-            // Set free, it only comes to watch the flag go up.
-            if !self.picked("beast", 1) || self.step == "home" {
-                add("beast", x, z);
-            }
-        }
-        if self.town_open() && self.picked("water", 1) {
-            add("slime0", -9.6, 0.2);
-            add("slime1", -9.0, 1.2);
-        }
-        if self.lives_here() {
-            add(self.lodger(), 9.4, 6.2);
-        }
-        out.extend(self.town_winter());
-        out
     }
 }
 
@@ -918,6 +893,9 @@ impl GameState {
         if self.story.part == 6 {
             return self.choose6(question, option);
         }
+        if self.story.part == 7 {
+            return self.choose7(question, option);
+        }
         let s = &mut self.story;
         // Three questions weigh on the scale: to the humans, to the
         // monsters, or back towards the middle.
@@ -1014,6 +992,7 @@ impl GameState {
         self.enter_step4();
         self.enter_step5();
         self.enter_step6();
+        self.enter_step7();
         self.place_people();
         match self.story.now() {
             Some(Step::Say) => {
@@ -1064,6 +1043,7 @@ impl GameState {
                 .npcs
                 .extend(self.story.people_before_the_road());
             self.village.npcs.extend(self.story.people_with_a_pot());
+            self.village.npcs.extend(self.story.people_with_rice());
         }
     }
     fn show(&mut self, scenes: &[String]) {
@@ -1102,7 +1082,7 @@ impl GameState {
             if (v.player_x - x).hypot(v.player_z - z) <= NEAR {
                 let hands_in = [
                     "well", "pot", "source", "cart", "lamp", "shed", "cellar", "sweep", "cook4",
-                    "gear5", "gear6",
+                    "gear5", "gear6", "gear7",
                 ];
                 if hands_in.contains(&self.story.step.as_str()) {
                     for item in self.story.errand() {
@@ -1149,21 +1129,6 @@ impl GameState {
             _ => None,
         }
     }
-    pub fn buy_weapon(&mut self, kind: WeaponKind) -> Result<(), Refusal> {
-        let list = FOR_SALE.iter().find(|o| o.0 == kind);
-        let price = self.weapon_price(list.map_or(0, |o| o.1));
-        self.armory.buy_at(&mut self.inventory, kind, price)?;
-        self.story.discount = false;
-        Ok(())
-    }
-    /// List price of a weapon with Fio's favour taken off.
-    pub fn weapon_price(&self, list: u32) -> u32 {
-        if self.story.discount {
-            list * (100 - FIO_DISCOUNT) / 100
-        } else {
-            list
-        }
-    }
 }
 /// The quest on the guild board that stands for the night battle.
 pub const MAIN_QUEST: &str = "main_ch1_unregistered";
@@ -1186,6 +1151,9 @@ mod tests5;
 #[cfg(test)]
 #[path = "story6_tests.rs"]
 mod tests6;
+#[cfg(test)]
+#[path = "story7_tests.rs"]
+mod tests7;
 #[cfg(test)]
 #[path = "story_way_tests.rs"]
 mod way_tests;
