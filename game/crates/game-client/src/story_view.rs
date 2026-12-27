@@ -214,7 +214,13 @@ pub fn sync_people(
             .with_rotation(Quat::from_rotation_y(turn));
         let lies = g.story.lies_down(&n.id);
         if lies {
-            place.rotation *= Quat::from_rotation_x(-std::f32::consts::FRAC_PI_2);
+            // On the back, or on the side with four legs.
+            let down = std::f32::consts::FRAC_PI_2;
+            place.rotation *= if n.id == "wolf" {
+                Quat::from_rotation_z(down)
+            } else {
+                Quat::from_rotation_x(-down)
+            };
             place.translation.y += 0.3;
         }
         let mut who = commands.spawn((place, Visibility::default(), Person(key.clone())));

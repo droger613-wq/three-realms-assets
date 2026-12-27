@@ -9,7 +9,7 @@ use bevy::prelude::*;
 const FLAKES: usize = 110;
 /// Size of the box in which it snows.
 const SNOWFALL: Vec3 = Vec3::new(24.0, 13.0, 24.0);
-pub const SNOW: Color = Color::srgb(0.90, 0.94, 0.98);
+pub const SNOW: Color = Color::srgb(0.95, 0.985, 1.03);
 
 /// A colour that turns white in winter, and how far.
 #[derive(Component)]

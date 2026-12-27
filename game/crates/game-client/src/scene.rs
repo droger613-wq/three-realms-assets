@@ -243,7 +243,7 @@ fn setup_village(kit: &mut Kit, trees: &TreeParts, g: &GameState) {
     kit.commands
         .spawn((Mesh3d(ground), MeshMaterial3d(grass), Transform::IDENTITY));
     // A small square with paths to every door.
-    let earth = kit.mat(EARTH);
+    let earth = kit.ground(EARTH, 0.6);
     let square = kit
         .meshes
         .add(Cylinder::new(3.6, 0.04).mesh().resolution(14));
@@ -697,6 +697,14 @@ pub fn camera_rig(
             distance,
             Vec2::new(0.0, lift),
         )
+    } else if stage == Stage::Village && game.0.talking() && game.0.story.ground() == Ground::Ruins
+    {
+        // The whole door and what is written over it, above the words.
+        let distance = (11.0 / (2.0 * half * aspect)).max(18.0);
+        let lift = if aspect < 1.0 { 0.24 } else { 0.42 };
+        let back = Vec3::new(1.0, 0.72, 1.0).normalize();
+        let at = origin(&game.0) + Vec3::new(-5.0, 2.4, -5.0);
+        look(at, back, distance, Vec2::new(0.0, lift))
     } else if stage == Stage::Village {
         follow(origin(&game.0) + Vec3::new(v.player_x, 0.0, v.player_z))
     } else if let (Stage::Harvest, Some(run)) = (stage, &game.0.harvest) {
