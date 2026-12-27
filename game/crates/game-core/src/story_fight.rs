@@ -1,6 +1,9 @@
 //! How a fight of the story begins, and what the choices before it change.
 use super::{Fight, Step, Story, MAIN_QUEST};
-use crate::{battle::EncounterDef, state::GameState};
+use crate::{
+    battle::{EncounterDef, DOZE_AFTER},
+    state::GameState,
+};
 
 impl Story {
     /// Everyone who helps in the second chapter makes the fight shorter.
@@ -26,6 +29,17 @@ impl Story {
                     *rest *= 0.92;
                 }
             }
+            Fight::Eyes if self.comes_along3("ryan") => *rest *= 0.9,
+            Fight::Tree => {
+                // The hands are free, or the splinters are loose already.
+                let steady = self.comes_along3("ryan") || self.comes_along3("envoy");
+                if steady || self.human() && self.picked("approach", 1) {
+                    *rest *= 0.85;
+                }
+                if self.picked("approach", 2) {
+                    *rest *= 0.8;
+                }
+            }
             _ => {}
         }
     }
@@ -46,6 +60,8 @@ impl GameState {
             Fight::Cloaks => EncounterDef::CLOAKS,
             Fight::Horns => EncounterDef::HORNS,
             Fight::Mochi => EncounterDef::MOCHI,
+            Fight::Eyes => EncounterDef::EYES,
+            Fight::Tree => EncounterDef::TREE,
         };
         let mut rest = 0.8f32.powi(self.story.tries as i32);
         match fight {
@@ -76,13 +92,21 @@ impl GameState {
         if let Some(b) = self.battle.as_mut().filter(|_| fight == Fight::Mochi) {
             Self::boar_charges(b);
         }
+        if let Some(b) = self.battle.as_mut().filter(|_| fight == Fight::Tree) {
+            b.doze = Some(DOZE_AFTER);
+        }
         if self.story.picked("stray", 0) && fight == Fight::Wolf {
             // Little room to run between the rocks.
             for e in self.battle.iter_mut().flat_map(|b| &mut b.enemies) {
                 e.speed *= 0.7;
             }
         }
-        if self.story.picked("rescue", 1) && fight == Fight::Mochi {
+        let thread = match fight {
+            Fight::Mochi => self.story.picked("rescue", 1),
+            Fight::Tree => self.story.comes_along3("sisi"),
+            _ => false,
+        };
+        if thread {
             // A soft thread around its feet.
             for e in self.battle.iter_mut().flat_map(|b| &mut b.enemies) {
                 e.speed *= 0.65;

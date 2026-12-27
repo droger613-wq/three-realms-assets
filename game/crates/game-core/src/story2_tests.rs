@@ -7,9 +7,9 @@ use crate::{
     town::{self, Kind},
 };
 
-type Picks<'a> = &'a dyn Fn(&str) -> u8;
+pub(super) type Picks<'a> = &'a dyn Fn(&str) -> u8;
 /// Finishes the first chapter and plays on in the second.
-fn second(side: Side, seed: u64, goal: &str, picks: Picks) -> GameState {
+pub(super) fn second(side: Side, seed: u64, goal: &str, picks: Picks) -> GameState {
     let mut g = match side {
         Side::Human => {
             let mut g = GameState::new_story(seed);
@@ -19,8 +19,8 @@ fn second(side: Side, seed: u64, goal: &str, picks: Picks) -> GameState {
         Side::Beast => beast(seed, DONE, picks),
         Side::God => god(seed, DONE, picks),
     };
-    assert!(g.story.next_chapter());
-    assert!(g.begin_chapter2() && !g.begin_chapter2());
+    assert_eq!(g.story.next_chapter(), Some(2));
+    assert!(g.begin_chapter() && !g.begin_chapter());
     play_to(&mut g, goal, picks);
     g
 }
@@ -31,7 +31,7 @@ fn stories() -> [(Side, &'static Chapter); 3] {
         (Side::God, &GOD2),
     ]
 }
-fn there(g: &GameState, id: &str) -> bool {
+pub(super) fn there(g: &GameState, id: &str) -> bool {
     let guests = g.story.town_guests();
     g.village.npcs.iter().chain(&guests).any(|n| n.id == id)
 }
@@ -39,16 +39,14 @@ fn there(g: &GameState, id: &str) -> bool {
 #[test]
 fn step_names_are_not_used_twice() {
     // Rules ask how far the story is by the name of a step.
-    for c in &CHAPTERS[3..] {
+    for (i, c) in CHAPTERS.iter().enumerate().skip(3) {
+        let before = &CHAPTERS[..i / 3 * 3];
         for (step, _) in c.steps {
-            assert!(
-                CHAPTERS[..3].iter().all(|o| o.position(step).is_none()),
-                "{step}"
-            );
+            assert!(before.iter().all(|o| o.position(step).is_none()), "{step}");
             assert_eq!(c.steps.iter().filter(|s| s.0 == *step).count(), 1, "{step}");
         }
         for (q, _) in c.questions {
-            let old = CHAPTERS[..3].iter().flat_map(|o| o.questions);
+            let old = before.iter().flat_map(|o| o.questions);
             assert!(old.into_iter().all(|o| o.0 != *q), "{q}");
         }
     }
@@ -70,7 +68,7 @@ fn every_road_through_the_second_chapter_ends() {
             assert!((-6..=6).contains(&g.story.scale));
             assert_eq!(g.story.young_dragon(), Some(pick("warm")));
             assert_eq!((&*g.story.dragon, &*g.story.base), ("微光", "微光"));
-            assert!(g.story.ground() != Ground::Fair && !g.story.next_chapter());
+            assert!(g.story.ground() != Ground::Fair && g.story.next_chapter() == Some(3));
             assert_eq!(g.story.egg(), None);
             assert_eq!(chapter.prefix, g.story.chapter().prefix);
         }
@@ -111,15 +109,15 @@ fn the_second_chapter_goes_on_from_any_step() {
 fn it_only_begins_when_asked() {
     let mut g = GameState::new_story(7);
     play_to(&mut g, "sleep", &|_| 0);
-    assert!(!g.begin_chapter2());
+    assert!(!g.begin_chapter());
     play_to(&mut g, DONE, &|_| 0);
     // Nothing of the second chapter shows before it.
     assert!(g.story.egg().is_none() && g.story.young_dragon().is_none());
     assert!(!g.story.grown() && !g.story.has_faith() && !g.story.festive());
     g.enter_dungeon(1);
-    assert!(!g.begin_chapter2());
+    assert!(!g.begin_chapter());
     // Those who never played the first chapter have no second one.
-    assert!(!GameState::new_game(1).begin_chapter2());
+    assert!(!GameState::new_game(1).begin_chapter());
 }
 #[test]
 fn the_ground_changes_with_the_road() {

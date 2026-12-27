@@ -84,6 +84,11 @@ const jobs = [
   head('big_skeleton', '../catalog_d02/d02_02_skel_knt', { head: 1.1, y: 1.65, pose: 'Idle_Rig' }), { ...icon('face_big_dragon', 'monsters/monster_adult_dragon.glb', { yaw: 25, pitch: 10 }), w: 256 },
   ...[['red', '02_fire'], ['blue', '03_ice'], ['violet', '04_storm']].map(([n, f]) => head('young_' + n, `../catalog_d03/d03_${f}_drg`, { head: .85, y: .95, pose: 'Idle_Rig' })),
   ...['big_leaf', 'beeswax', 'twine', 'honey', 'rush'].map(n => ({ n, rune: n, w: 128, pitch: 20, yaw: 20 })), { n: 'faith', rune: 'spirit', w: 128, pitch: 6, yaw: 0 },
+  // The third chapter.
+  head('stonefolk', '../catalog_a03/a03_08_father', { head: 1.0, y: 1.5, pose: 'Idle_Rig' }), head('sick', '../catalog_a03/a03_07_mother', { head: 1.0, y: 1.5, pose: 'Idle_Rig' }),
+  head('oldtree', '../catalog_d02/d02_09_treant', { head: 1.3, y: 1.7, pose: 'Idle_Rig' }), head('bat', '../monsters/mob_bat_lp', { head: .7, y: .5, pose: 'Idle_Rig' }),
+  ...['oldman', 'grum'].map(n => head(n, '../characters_art/char_12_demon_king_grum', { head: 1.35, y: 1.8 })),
+  ...['straw', 'clay', 'salt', 'red_bean'].map(n => ({ n, rune: n, w: 128, pitch: 25, yaw: 20 })),
 ].filter(j => !process.argv[2] || process.argv.slice(2).includes(j.n)); // names as arguments: only those
 const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
 const page = await browser.newPage();

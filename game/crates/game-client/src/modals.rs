@@ -148,17 +148,16 @@ pub fn open(root: &mut ChildSpawnerCommands, v: &View) {
                         text(r, v.t(title), 17.0, INK);
                         for (i, key) in ["off", "low", "mid", "high"].iter().enumerate() {
                             let active = i == now;
-                            let node = Node {
-                                flex_grow: 1.0,
-                                padding: UiRect::all(px(4)),
-                                ..default()
-                            };
-                            let color = if active { ROOF_ORANGE } else { PLASTER_DARK };
-                            r.spawn(button_bundle(act(i), color, node))
-                                .with_children(|b| {
-                                    let ink = if active { Color::WHITE } else { INK };
-                                    text(b, v.t(&format!("ui.sound.{key}")), 16.0, ink)
-                                });
+                            choice(r, act(i), &v.t(&format!("ui.sound.{key}")), active);
+                        }
+                    });
+                }
+                if v.g.story.owns_weather() {
+                    b.spawn(row(6.0)).with_children(|r| {
+                        text(r, v.t("ui.snow"), 17.0, INK);
+                        for (yes, key) in [(true, "ui.snow.on"), (false, "ui.snow.off")] {
+                            let active = v.g.story.keep_snow == yes;
+                            choice(r, Act::KeepSnow(yes), &v.t(key), active);
                         }
                     });
                 }
@@ -167,6 +166,20 @@ pub fn open(root: &mut ChildSpawnerCommands, v: &View) {
             })
         }),
     }
+}
+
+/// One of several settings side by side.
+fn choice(r: &mut ChildSpawnerCommands, act: Act, name: &str, active: bool) {
+    let node = Node {
+        flex_grow: 1.0,
+        padding: UiRect::all(px(4)),
+        ..default()
+    };
+    let color = if active { ROOF_ORANGE } else { PLASTER_DARK };
+    r.spawn(button_bundle(act, color, node)).with_children(|b| {
+        let ink = if active { Color::WHITE } else { INK };
+        text(b, name, 16.0, ink)
+    });
 }
 
 fn guild(root: &mut ChildSpawnerCommands, v: &View) {

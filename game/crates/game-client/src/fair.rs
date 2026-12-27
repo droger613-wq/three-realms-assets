@@ -64,7 +64,7 @@ pub fn setup(
         .insert((EggModel, Visibility::Hidden));
 }
 
-fn root(kit: &mut Kit, at: Vec3, turn: f32, size: f32, when: fn(&Story) -> bool) -> Entity {
+pub fn root(kit: &mut Kit, at: Vec3, turn: f32, size: f32, when: fn(&Story) -> bool) -> Entity {
     let place = Transform::from_translation(at)
         .with_rotation(Quat::from_rotation_y(turn))
         .with_scale(Vec3::splat(size));
@@ -72,7 +72,7 @@ fn root(kit: &mut Kit, at: Vec3, turn: f32, size: f32, when: fn(&Story) -> bool)
         .spawn((place, Visibility::Hidden, When(when)))
         .id()
 }
-fn child(kit: &mut Kit, of: Entity, model: &str, at: Vec3, size: f32, turn: Quat) {
+pub fn child(kit: &mut Kit, of: Entity, model: &str, at: Vec3, size: f32, turn: Quat) {
     let scene = kit.assets.load(format!("{model}#Scene0"));
     let place = Transform::from_translation(at)
         .with_rotation(turn)
@@ -80,14 +80,14 @@ fn child(kit: &mut Kit, of: Entity, model: &str, at: Vec3, size: f32, turn: Quat
     kit.commands
         .spawn((WorldAssetRoot(scene), place, ChildOf(of)));
 }
-fn block(kit: &mut Kit, of: Entity, size: Vec3, color: Color, at: Transform) {
+pub fn block(kit: &mut Kit, of: Entity, size: Vec3, color: Color, at: Transform) {
     let mesh = kit.meshes.add(Cuboid::from_size(size));
     let mat = kit.mat(color);
     kit.commands
         .spawn((Mesh3d(mesh), MeshMaterial3d(mat), at, ChildOf(of)));
 }
-const PLANK: Color = Color::srgb(0.72, 0.52, 0.33);
-const BEAM: Color = Color::srgb(0.48, 0.32, 0.22);
+pub const PLANK: Color = Color::srgb(0.72, 0.52, 0.33);
+pub const BEAM: Color = Color::srgb(0.48, 0.32, 0.22);
 const CANVAS: Color = Color::srgb(0.95, 0.90, 0.78);
 const RED: Color = Color::srgb(0.80, 0.33, 0.26);
 
@@ -211,8 +211,8 @@ fn crossroads(kit: &mut Kit) {
     let trees = TreeParts::new(kit);
     let at = |x: f32, z: f32| FAIR + Vec3::new(x, 0.0, z);
     let ground = kit.meshes.add(Plane3d::default().mesh().size(220.0, 220.0));
-    let grass = kit.mat(Color::srgb(0.55, 0.71, 0.40));
-    let earth = kit.mat(Color::srgb(0.80, 0.69, 0.50));
+    let grass = kit.ground(Color::srgb(0.55, 0.71, 0.40), 0.95);
+    let earth = kit.ground(Color::srgb(0.80, 0.69, 0.50), 0.6);
     kit.commands.spawn((
         Mesh3d(ground),
         MeshMaterial3d(grass),

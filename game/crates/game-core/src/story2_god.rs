@@ -79,7 +79,7 @@ impl super::Story {
             add("hunter", -2.8, 0.2);
             add("gob1", -1.9, 0.6);
         }
-        if self.since("saint") {
+        if self.part == 2 && self.since("saint") {
             let (x, z) = if self.picked("reply", 1) {
                 (-6.4, -4.4)
             } else {

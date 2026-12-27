@@ -496,7 +496,7 @@ fn building(root: &mut ChildSpawnerCommands, v: &View, plot: usize, b: &Building
                         return;
                     };
                     text(c, recipe(v, &w), 15.0, INK);
-                    let pace = format!("{:.0} {}", b.seconds(), v.t("town.each"));
+                    let pace = format!("{:.0} {}", v.g.town.seconds(b), v.t("town.each"));
                     let cap = format!("{} {}", v.t("town.cap"), b.cap());
                     text(c, format!("{pace}　{cap}"), 14.0, INK_SOFT);
                     if b.jobs > 0 {
@@ -530,7 +530,7 @@ fn building(root: &mut ChildSpawnerCommands, v: &View, plot: usize, b: &Building
                 None => format!("{} +2", v.t("town.residents")),
                 Some(_) => format!(
                     "{:.0} {}　{} {}",
-                    next.seconds(),
+                    v.g.town.seconds(&next),
                     v.t("town.each"),
                     v.t("town.cap"),
                     next.cap()

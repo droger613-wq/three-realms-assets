@@ -36,8 +36,8 @@ fn camp(kit: &mut Kit) {
     let trees = TreeParts::new(kit);
     let at = |x: f32, z: f32| DEN + Vec3::new(x, 0.0, z);
     let ground = kit.meshes.add(Plane3d::default().mesh().size(220.0, 220.0));
-    let moss = kit.mat(Color::srgb(0.40, 0.56, 0.36));
-    let earth = kit.mat(Color::srgb(0.60, 0.50, 0.37));
+    let moss = kit.ground(Color::srgb(0.40, 0.56, 0.36), 0.95);
+    let earth = kit.ground(Color::srgb(0.60, 0.50, 0.37), 0.55);
     kit.commands.spawn((
         Mesh3d(ground),
         MeshMaterial3d(moss),

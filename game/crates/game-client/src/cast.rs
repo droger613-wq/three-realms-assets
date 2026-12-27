@@ -116,6 +116,9 @@ const KING_SLIME: Look = look(
 );
 /// The big boar of the caravan.
 const MOCHI: Look = look("models/monsters/mob_boar_lp.glb", 2.7, 0.87, MARCH);
+/// Wolves with a black look, and the oldest tree of the woods.
+const BLACK_WOLF: Look = look("models/catalog_d02/d02_06_dire_wolf.glb", 0.62, 2.5, MARCH);
+const OLD_TREE: Look = look("models/catalog_d02/d02_09_treant.glb", 1.5, 2.7, MARCH);
 /// Robbers in the cloaks of the kingdom, and without them.
 const SOLDIERS: [Look; 2] = [
     look("models/catalog_b01/b01_03_lancer.glb", 0.78, 2.6, MARCH),
@@ -137,6 +140,8 @@ pub fn story_enemy(fight: Fight, index: usize) -> Option<Look> {
         Fight::Cloaks => Some(SOLDIERS[index % 2]),
         Fight::Horns => Some(ROBBERS[index % 2]),
         Fight::Mochi => Some(MOCHI),
+        Fight::Eyes => Some(BLACK_WOLF),
+        Fight::Tree => Some(OLD_TREE),
         _ => None,
     }
 }
@@ -397,6 +402,17 @@ pub fn person(id: &str) -> Look {
             Some(b'1') => "models/catalog_b01/b01_04_archer.glb",
             _ => "models/catalog_b01/b01_05_axe_warrior.glb",
         }),
+        "stonefolk" => human(if id.ends_with('1') {
+            "models/catalog_a03/a03_07_mother.glb"
+        } else {
+            "models/catalog_a03/a03_08_father.glb"
+        }),
+        "oldtree" => Look {
+            size: 2.0,
+            ..OLD_TREE
+        },
+        "oldman" | "grum" => human("models/characters_art/char_12_demon_king_grum.glb"),
+        "bat" => SMALL_BAT,
         "wolf" => STORY_WOLF,
         "beast" => Look { size: 0.7, ..BEAST },
         "slime" => Look {
@@ -458,10 +474,23 @@ mod tests {
             "adventurer0",
             "adventurer1",
             "adventurer2",
+            "stonefolk0",
+            "stonefolk1",
+            "oldtree",
+            "oldman",
+            "grum",
+            "bat",
         ];
         all.extend((0..3).map(|c| young_dragon(c).model));
         all.extend(Form::ALL.map(|f| grown(f).unwrap().model));
-        for f in [Fight::Duel, Fight::Cloaks, Fight::Horns, Fight::Mochi] {
+        for f in [
+            Fight::Duel,
+            Fight::Cloaks,
+            Fight::Horns,
+            Fight::Mochi,
+            Fight::Eyes,
+            Fight::Tree,
+        ] {
             all.extend((0..2).map(|i| story_enemy(f, i).unwrap().model));
         }
         all.extend(people.map(|id| person(id).model));

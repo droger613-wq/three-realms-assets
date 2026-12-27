@@ -149,6 +149,16 @@ const ICONS: &[&str] = &[
     "honey",
     "rush",
     "faith",
+    "face_stonefolk",
+    "face_sick",
+    "face_oldtree",
+    "face_oldman",
+    "face_grum",
+    "face_bat",
+    "straw",
+    "clay",
+    "salt",
+    "red_bean",
 ];
 /// Emblems for the flag of the settlement, in the order of the choice.
 pub fn emblems(g: &GameState) -> [&'static str; 3] {

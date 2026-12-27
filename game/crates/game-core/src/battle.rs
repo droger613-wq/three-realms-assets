@@ -34,6 +34,10 @@ pub const RESTED_SHIELD: f32 = 30.0;
 const CHARGE_EVERY: f32 = 8.0;
 const CHARGE_SECONDS: f32 = 1.3;
 const CHARGE_SPEED: f32 = 4.0;
+/// One that should be asleep takes big steps and nods off in between.
+pub const DOZE_AFTER: f32 = 4.0;
+const DOZE_SECONDS: f32 = 2.6;
+const WIDE_AWAKE: f32 = 2.9;
 
 /// Small miracles of the god, each paid for with faith.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -154,6 +158,26 @@ impl EncounterDef {
         boss: false,
         colors: 5,
     };
+    /// Wolves that came too close to the black coal.
+    pub const EYES: Self = Self {
+        count: 6,
+        hp: 140.0,
+        leader_hp: None,
+        source_level: 8,
+        reward_exp: 110,
+        boss: false,
+        colors: 5,
+    };
+    /// The old tree, half asleep.
+    pub const TREE: Self = Self {
+        count: 1,
+        hp: 1700.0,
+        leader_hp: None,
+        source_level: 10,
+        reward_exp: 260,
+        boss: false,
+        colors: 5,
+    };
     pub fn dungeon(floor: u32, level: u32, boss: bool) -> Self {
         let (count, hp) = if boss { (3, 110.0) } else { (4, 45.0) };
         Self {
@@ -227,6 +251,9 @@ pub struct Battle {
     /// Seconds to the next run of an opponent that charges.
     #[serde(default)]
     pub charge: Option<f32>,
+    /// Seconds until an opponent nods off; below zero it is dozing.
+    #[serde(default)]
+    pub doze: Option<f32>,
     /// Opponents that were already counted for it.
     #[serde(default)]
     fed: usize,
@@ -290,6 +317,7 @@ impl Battle {
             mending: player.mending,
             still_left: 0.0,
             charge: None,
+            doze: None,
             fed: 0,
             finished: false,
             won: false,
@@ -436,6 +464,10 @@ impl Battle {
             .filter(|i| self.enemies[*i].hp > 0.0)
             .min_by(|a, b| self.enemies[*a].x.total_cmp(&self.enemies[*b].x))
     }
+    /// It has nodded off for a moment.
+    pub fn dozing(&self) -> bool {
+        self.doze.is_some_and(|d| d < 0.0)
+    }
     pub fn tick(&mut self, dt: f32) {
         if self.finished {
             return;
@@ -472,6 +504,13 @@ impl Battle {
             } else if *c < CHARGE_SECONDS {
                 slow *= CHARGE_SPEED;
             }
+        }
+        if let Some(d) = &mut self.doze {
+            *d -= dt;
+            if *d <= -DOZE_SECONDS {
+                *d = DOZE_AFTER;
+            }
+            slow *= if *d < 0.0 { 0.0 } else { WIDE_AWAKE };
         }
         let still = slow == 0.0;
         let mut damage = 0.0;

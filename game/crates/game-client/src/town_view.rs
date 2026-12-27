@@ -72,7 +72,7 @@ pub fn setup(
         assets: &assets,
     };
     let trees = TreeParts::new(&mut kit);
-    let grass = kit.mat(Color::srgb(0.545, 0.722, 0.408));
+    let grass = kit.ground(Color::srgb(0.545, 0.722, 0.408), 0.95);
     let earth = kit.mat(Color::srgb(0.820, 0.706, 0.522));
     let open = kit.mat(Color::srgb(0.70, 0.56, 0.38));
     let closed = kit.mat(Color::srgb(0.49, 0.66, 0.37));
