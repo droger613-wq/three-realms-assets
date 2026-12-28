@@ -1,0 +1,80 @@
+{
+ "fire": {
+  "frames": 15,
+  "cols": 5,
+  "rows": 3,
+  "size": [
+   170,
+   230
+  ],
+  "pivot": [
+   85,
+   209
+  ]
+ },
+ "water": {
+  "frames": 15,
+  "cols": 4,
+  "rows": 4,
+  "size": [
+   145,
+   141
+  ],
+  "pivot": [
+   72,
+   121
+  ]
+ },
+ "light": {
+  "frames": 14,
+  "cols": 4,
+  "rows": 4,
+  "size": [
+   182,
+   177
+  ],
+  "pivot": [
+   91,
+   148
+  ]
+ },
+ "dark": {
+  "frames": 18,
+  "cols": 5,
+  "rows": 4,
+  "size": [
+   249,
+   237
+  ],
+  "pivot": [
+   125,
+   199
+  ]
+ },
+ "crit": {
+  "frames": 10,
+  "cols": 3,
+  "rows": 4,
+  "size": [
+   157,
+   118
+  ],
+  "pivot": [
+   64,
+   90
+  ]
+ },
+ "slash": {
+  "frames": 11,
+  "cols": 3,
+  "rows": 4,
+  "size": [
+   121,
+   66
+  ],
+  "pivot": [
+   57,
+   19
+  ]
+ }
+}

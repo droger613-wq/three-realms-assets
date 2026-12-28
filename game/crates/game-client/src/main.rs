@@ -10,6 +10,7 @@ mod cast;
 mod crossing;
 mod den;
 mod fair;
+mod film;
 mod harvest_view;
 mod hud;
 mod i18n;
@@ -100,6 +101,8 @@ fn main() {
         .init_resource::<board::BoardPlay>()
         .init_resource::<scene::Walk>()
         .init_resource::<harvest_view::Blows>()
+        .init_resource::<film::LaneBlows>()
+        .init_resource::<film::Punch>()
         .init_resource::<ui::UiState>()
         .add_message::<act::DoAct>()
         .add_systems(
@@ -110,7 +113,7 @@ fn main() {
                 lane::setup,
                 wear::setup,
                 harvest_view::setup,
-                burst::setup,
+                (burst::setup, film::setup),
                 town_view::setup,
                 story_view::setup,
                 temple::setup,
@@ -159,7 +162,7 @@ fn main() {
                 )
                     .chain(),
                 (
-                    scene::camera_rig,
+                    (film::calm_camera, scene::camera_rig, film::shake_camera).chain(),
                     scene::dress_lane,
                     scene::sync_player,
                     scene::become_form,
@@ -171,6 +174,7 @@ fn main() {
                     lane::sync_enemy_bars,
                     lane::show_casts,
                     lane::fade_effects,
+                    film::show_lane_blows,
                 )
                     .chain(),
                 (

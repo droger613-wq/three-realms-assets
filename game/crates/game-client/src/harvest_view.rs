@@ -4,6 +4,7 @@ use crate::{
     actors::{Actor, Clip},
     burst::{BurstArt, Piece, Thrower},
     cast,
+    film::{Films, Punch},
     input::Pointer,
     lane::BoltArt,
     scene::{Kit, PlayerMarker, TreeParts, FLOWERS},
@@ -156,6 +157,7 @@ pub fn play(
     time: Res<Time>,
     ui: Res<UiState>,
     mut game: ResMut<Game>,
+    mut punch: ResMut<Punch>,
     mut sticks: Query<(&Stick, &mut Node, &mut Visibility)>,
 ) {
     let g = &mut game.0;
@@ -174,7 +176,7 @@ pub fn play(
             (node.left, node.top) = (px(at.x), px(at.y));
         }
     }
-    if !playing {
+    if !playing || punch.holding(time.delta_secs()) {
         return;
     }
     let steer = if held && pull.length() > 0.12 {
@@ -447,8 +449,8 @@ pub fn sync_drops(
 pub fn show_strikes(
     mut commands: Commands,
     mut game: ResMut<Game>,
-    art: Res<BurstArt>,
-    bolts: Res<BoltArt>,
+    (art, films, bolts): (Res<BurstArt>, Res<Films>, Res<BoltArt>),
+    mut punch: ResMut<Punch>,
     time: Res<Time>,
     hero: Single<(&mut Transform, &mut Actor), With<PlayerMarker>>,
     camera: Single<&GlobalTransform, With<Camera3d>>,
@@ -474,12 +476,16 @@ pub fn show_strikes(
     let mut thrower = Thrower {
         commands: &mut commands,
         art: &art,
+        films: &films,
         facing: camera.rotation(),
         alive: pieces.iter().len(),
         seed: time.elapsed().as_millis() as u32,
     };
+    let mut skill = false;
     for s in std::mem::take(&mut run.strikes) {
         if let Some(element) = s.element {
+            skill = true;
+            punch.shake(0.04 + s.radius * 0.025);
             thrower.element(element, FIELD + Vec3::new(s.x, 0.0, s.z), s.radius, &bolts);
         } else {
             let turn = Quat::from_rotation_y((-run.face.0).atan2(-run.face.1));
@@ -491,6 +497,9 @@ pub fn show_strikes(
     for (at, tall, calmed) in blows.0.drain(..) {
         thrower.hit(at, tall);
         if calmed {
+            if skill {
+                punch.hold();
+            }
             thrower.puff(at, tall);
         }
     }

@@ -35,7 +35,7 @@
 - `crates/game-client`：Bevy 0.20.1 畫面。
   - `input` 觸控與滑鼠合成同一個指標；`act` 所有可點的動作；`ui`／`hud`／`modals` 介面；`theme` 配色、字型與元件
   - `board` 轉珠盤；`lane` 戰場；`scene` 村莊與鏡頭；`actors` 角色動作與手持武器；`save` 存檔
-  - `modes` 採集與據點的面板；`smithy` 武器店與鍛造的面板；`cast` 決定誰在哪裡登場（完整名單見 `CHARACTERS.md`）；`harvest_view`、`town_view` 對應的 3D 場景；`den` 魔物線的營地與水池；`shrine` 神明線的神社、石燈籠、雨和飄著的燈；`fair` 第二章的岔路口、拍賣台、祭典、蛋和跟著走的幼龍；`north` 第三章的森林深處、石門、雪橇與過冬節擺設；`vault` 第四章的大廳、小房間、圓門、影子的染色和那把傘；`capital` 第五章的斷橋、王都、魔王城、大門和石像盔甲的染色；`crossing` 第六章的蠟燭房間、接起來的橋、結霜的王座、霜王和裂開的星空；`summit` 第七章的山頂、兩邊的帳篷、掉下來的東西、裂縫變成的門和空白；`rain` 最終章的平交道、停在半空中的雨、修傘店和貓；`balance` 神殿的大天秤與三個結局的樣子、印章、天秤首領、小門、最後的晚餐和這兩場戰鬥的背景；`winter` 下雪，以及冬天會變白的地面與樹（用 `Kit::ground` 建材質）；`story_view` 劇情人物、目標指標、旗幟、圍牆和天色；`burst` 採集時各元素的打擊特效；`sound` 比對前後狀態決定播放哪個音效；`naming` 主角命名（用網頁的輸入欄，才能打中文）
+  - `modes` 採集與據點的面板；`smithy` 武器店與鍛造的面板；`cast` 決定誰在哪裡登場（完整名單見 `CHARACTERS.md`）；`harvest_view`、`town_view` 對應的 3D 場景；`den` 魔物線的營地與水池；`shrine` 神明線的神社、石燈籠、雨和飄著的燈；`fair` 第二章的岔路口、拍賣台、祭典、蛋和跟著走的幼龍；`north` 第三章的森林深處、石門、雪橇與過冬節擺設；`vault` 第四章的大廳、小房間、圓門、影子的染色和那把傘；`capital` 第五章的斷橋、王都、魔王城、大門和石像盔甲的染色；`crossing` 第六章的蠟燭房間、接起來的橋、結霜的王座、霜王和裂開的星空；`summit` 第七章的山頂、兩邊的帳篷、掉下來的東西、裂縫變成的門和空白；`rain` 最終章的平交道、停在半空中的雨、修傘店和貓；`balance` 神殿的大天秤與三個結局的樣子、印章、天秤首領、小門、最後的晚餐和這兩場戰鬥的背景；`winter` 下雪，以及冬天會變白的地面與樹（用 `Kit::ground` 建材質）；`story_view` 劇情人物、目標指標、旗幟、圍牆和天色；`burst` 各元素的打擊特效（採集與轉珠戰鬥共用；地、木、風用 3D 碎片）；`film` 播放手繪特效（火柱、水柱、聖光、暗爆、暴擊、刀光）、鏡頭震動和擊中的瞬間停頓；`sound` 比對前後狀態決定播放哪個音效；`naming` 主角命名（用網頁的輸入欄，才能打中文）
 
 ## 規範
 - 單檔不超過 1200 行；提交前跑 `cargo fmt`。
@@ -58,6 +58,8 @@ python3 -m http.server --directory web/dist 8000
 併入 `main` 且測試通過後，會自動部署到 GitHub Pages。
 
 ## 授權
+
+手繪特效來自 pixelfx（Patch、Hugo Duprez，MIT），授權原文在 `crates/game-client/assets/effects/LICENSE.txt`，由 `tools/build_effects.mjs` 挑出要用的畫面。
 介面字型 Huninn（粉圓）採 SIL Open Font License 1.1，見 `crates/game-client/assets/fonts/README.md`。
 迷宮場景與骷髏來自 KayKit（Kay Lousberg，CC0），授權原文在 `models/licenses/`。
 蘑菇怪與蘑菇王來自 Quaternius Ultimate Monsters（CC0），授權原文同樣在 `models/licenses/`。
