@@ -32,6 +32,8 @@ pub enum Act {
     NextLine,
     /// Option of the question the story asks.
     Answer(u8),
+    /// One of the endings, once more.
+    WatchEnding(u8),
     /// Try the story fight again.
     RetryFight,
     /// Go on with the story after a chapter.
@@ -197,7 +199,7 @@ pub fn carry_out(
         let choice = matches!(
             act,
             Act::Answer(_)
-                | Act::AskName(Naming::Base | Naming::Buddy | Naming::Dragon)
+                | Act::AskName(Naming::Base | Naming::Buddy | Naming::Dragon | Naming::Cat)
                 | Act::SuggestName
         );
         if choice && early {
@@ -384,12 +386,14 @@ fn run(g: &mut GameState, ui: &mut UiState, loc: &UiLocale, act: &Act) -> Option
                 Naming::Base => &g.story.base,
                 Naming::Buddy => &g.story.buddy,
                 Naming::Dragon => &g.story.dragon,
+                Naming::Cat => &g.story.cat,
             };
             naming::ask(loc, *purpose, current, "");
         }
         Act::SuggestName => {
             let (names, purpose) = match (g.naming(), g.story.side()) {
                 (Some(Named::Dragon), _) => ("ch2.dragons", Naming::Dragon),
+                (Some(Named::Cat), _) => ("ch8.cats", Naming::Cat),
                 (Some(Named::Buddy), _) => ("m1.buddies", Naming::Buddy),
                 (_, Side::Beast) => ("m1.names", Naming::Base),
                 (_, Side::God) => ("g1.names", Naming::Base),
@@ -413,6 +417,10 @@ fn run(g: &mut GameState, ui: &mut UiState, loc: &UiLocale, act: &Act) -> Option
         Act::Rename(name) => {
             g.player_name = name.clone();
             return Some(loc.with_name("hero.name.set", g));
+        }
+        Act::WatchEnding(i) => {
+            g.watch_ending(*i);
+            ui.open(Modal::None);
         }
         Act::StartHarvest(area) => {
             g.start_harvest(*area);
@@ -506,6 +514,7 @@ pub fn visit(g: &mut GameState, ui: &mut UiState, loc: &UiLocale, interact: &str
         Visit::Smithy => Modal::Smithy,
         Visit::Dungeon => Modal::Dungeon,
         Visit::Harvest => Modal::Harvest,
+        Visit::Endings => Modal::Endings,
         Visit::Town => {
             g.enter_town();
             return;

@@ -313,7 +313,7 @@ pub fn float_spirit(
 ) {
     let (mut t, mut visible) = spirit.into_inner();
     let story = &game.0.story;
-    let here = story.side() == Side::God && !story.in_temple();
+    let here = story.side() == Side::God && !story.in_temple() && !story.own_body();
     let news = *visible == Visibility::Hidden;
     visible.set_if_neq(show(here));
     if !here {

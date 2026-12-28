@@ -118,22 +118,7 @@ pub fn setup(
     put(block(0.26, 0.4, 0.8), &worn, at(1.25, 0.45, z + 0.5), 0.5);
     put(block(0.5, 0.12, 0.1), &gold, at(-0.1, 2.3, z - 0.24), 0.05);
 
-    // The great scale behind it all, leaning a little.
-    let (z, high, lean) = (-7.0, 6.2, 0.07);
-    put(round(1.3, 0.4), &marble, at(0.0, 0.2, z), 0.0);
-    put(round(0.22, high), &gold, at(0.0, high / 2.0, z), 0.0);
-    put(block(7.4, 0.26, 0.26), &gold, at(0.0, high, z), lean);
-    put(
-        Sphere::new(0.42).mesh().ico(1).expect("few faces"),
-        &gold,
-        at(0.0, high + 0.1, z),
-        0.0,
-    );
-    for side in [-1.0f32, 1.0] {
-        let end = at(side * 3.6 * lean.cos(), high + side * 3.6 * lean.sin(), z);
-        put(round(0.04, 1.5), &gold, end - Vec3::Y * 0.75, 0.0);
-        put(round(1.1, 0.16), &gold, end - Vec3::Y * 1.5, 0.0);
-    }
+    // The great scale behind it all is in `balance.rs`.
     for (x, z) in [(-7.4, -4.4), (7.4, -4.4), (-7.8, 0.4), (7.8, 0.4)] {
         put(round(0.55, 5.2), &marble, at(x, 2.6, z), 0.0);
         put(block(1.5, 0.35, 1.5), &marble, at(x, 0.17, z), 0.0);

@@ -171,6 +171,14 @@ const DRAFT: Look = look("models/monsters/slime_black_crystal.glb", 0.95, 1.12, 
 const NAMELESS: Look = look("models/monsters/slime_black_crystal.glb", 1.05, 1.12, None);
 /// Put together in `summit.rs`.
 const BLANK: Look = look("models/dungeon/pillar.glb", 0.95, 3.6, None);
+/// Both put together in `balance.rs`.
+const STAMP: Look = look("models/dungeon/pillar.glb", 0.8, 2.1, None);
+const SCALE: Look = look("models/dungeon/pillar.glb", 1.05, 3.7, None);
+/// These have no model of their own.
+pub fn handmade(fight: Option<Fight>) -> bool {
+    use Fight::{Blank, Frost, Scale, Stamps};
+    matches!(fight, Some(Blank | Frost | Scale | Stamps))
+}
 /// Put together where it is spawned; only its measures count here.
 pub const FROST_KING: Look = look("models/dungeon/pillar.glb", 1.0, 3.5, None);
 const EMPTY_ARMOR: Look = look("models/catalog_c01/c01_08_paladin.glb", 1.5, 2.6, MARCH);
@@ -196,6 +204,8 @@ pub fn story_enemy(fight: Fight, index: usize) -> Option<Look> {
         Fight::Frost => Some(FROST_KING),
         Fight::Forgotten => Some(NAMELESS),
         Fight::Blank => Some(BLANK),
+        Fight::Stamps => Some(STAMP),
+        Fight::Scale => Some(SCALE),
         Fight::Shadow => Some(Look {
             size: 1.5,
             walk: MARCH,
@@ -467,7 +477,7 @@ pub fn person(id: &str) -> Look {
         "guard" => human(GUARD.model),
         "knight" => human("models/catalog_b01/b01_02_knight.glb"),
         "fishman" => human("models/catalog_a01/a01_02_fisherman_m.glb"),
-        "umbrella" => look(
+        "umbrella" | "haru" => look(
             "models/characters_art/char_13_nameless.glb",
             0.75,
             2.5,
@@ -552,6 +562,7 @@ mod tests {
             "captain",
             "ichi",
             "umbrella",
+            "haru",
             "shadow",
             "mochi",
             "bandit0",
@@ -607,6 +618,8 @@ mod tests {
             Fight::Frost,
             Fight::Forgotten,
             Fight::Blank,
+            Fight::Stamps,
+            Fight::Scale,
         ] {
             all.extend((0..2).map(|i| story_enemy(f, i).unwrap().model));
         }

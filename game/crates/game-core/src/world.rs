@@ -1,4 +1,5 @@
 //! Miru Village exploration: locked-isometric plane movement, buildings, NPCs.
+use crate::story::Ground;
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -407,6 +408,35 @@ impl Village {
             player_z: 5.4,
             bounds: 7.0,
             ..Self::forest()
+        }
+    }
+    /// The way home that ends at a level crossing.
+    pub fn crossing() -> Self {
+        Self {
+            round: (-5.8, -5.8, 2.0),
+            player_x: 5.4,
+            player_z: 5.4,
+            bounds: 8.0,
+            ..Self::forest()
+        }
+    }
+    /// The hall of the great scale, which has an edge.
+    pub fn great_hall() -> Self {
+        Self {
+            round: (-2.6, -2.6, 1.6),
+            player_x: 0.6,
+            player_z: 2.3,
+            bounds: 3.7,
+            ..Self::forest()
+        }
+    }
+    /// Where the little door stands at home, in each of the three stories.
+    pub fn little_door(ground: Ground) -> Option<(f32, f32)> {
+        match ground {
+            Ground::Village => Some((5.8, 6.4)),
+            Ground::Den => Some((3.6, 5.6)),
+            Ground::Shrine => Some((3.8, 5.8)),
+            _ => None,
         }
     }
     /// Where two roads cross: room for the caravan, its stage and a crowd.

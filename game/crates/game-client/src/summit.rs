@@ -190,7 +190,9 @@ fn camps(kit: &mut Kit) {
         child(kit, l, LANTERN, Vec3::new(x, 0.0, z), 1.5, Quat::IDENTITY);
     }
     // The table from the middle of the bridge.
-    let t = root(kit, SUMMIT, 0.0, 1.0, |s| here(s) && s.picked("road6", 2));
+    let t = root(kit, SUMMIT, 0.0, 1.0, |s| {
+        here(s) && s.part == 7 && s.picked("road6", 2)
+    });
     let top = Transform::from_xyz(-3.0, 0.8, -1.6).with_rotation(Quat::from_rotation_y(FRAC_PI_4));
     block(kit, t, Vec3::new(2.6, 0.14, 1.0), PLANK, top);
     for x in [-1.0, 1.0] {

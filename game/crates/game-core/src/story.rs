@@ -50,6 +50,8 @@ pub enum Step {
     NameBuddy,
     /// The player names the young dragon.
     NameDragon,
+    /// And, at the very end, a cat.
+    NameCat,
 }
 /// Whose story it is.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -81,6 +83,7 @@ pub enum Naming {
     Base,
     Buddy,
     Dragon,
+    Cat,
 }
 
 struct Chapter {
@@ -179,13 +182,29 @@ use beast7::BEAST7;
 #[path = "story7_god.rs"]
 mod god7;
 use god7::GOD7;
+#[path = "story_eight.rs"]
+mod eight;
+pub use eight::{Scales, LEVEL8, LOOKS};
+#[path = "story8_human.rs"]
+mod human8;
+use human8::HUMAN8;
+#[path = "story8_beast.rs"]
+mod beast8;
+use beast8::BEAST8;
+#[path = "story8_god.rs"]
+mod god8;
+use god8::GOD8;
+#[path = "story_texts.rs"]
+mod texts;
+pub use texts::text_keys;
 #[path = "story_fight.rs"]
 mod fight;
 #[path = "story_home.rs"]
 mod home;
-const CHAPTERS: [&Chapter; 21] = [
+const CHAPTERS: [&Chapter; 24] = [
     &HUMAN, &BEAST, &SHRINE, &HUMAN2, &BEAST2, &GOD2, &HUMAN3, &BEAST3, &GOD3, &HUMAN4, &BEAST4,
-    &GOD4, &HUMAN5, &BEAST5, &GOD5, &HUMAN6, &BEAST6, &GOD6, &HUMAN7, &BEAST7, &GOD7,
+    &GOD4, &HUMAN5, &BEAST5, &GOD5, &HUMAN6, &BEAST6, &GOD6, &HUMAN7, &BEAST7, &GOD7, &HUMAN8,
+    &BEAST8, &GOD8,
 ];
 
 /// The chapter in order. Saves remember the name of the step: when one is
@@ -356,6 +375,9 @@ pub struct Story {
     /// Name of the young dragon.
     #[serde(default)]
     pub dragon: String,
+    /// Name of the cat on the umbrella stand.
+    #[serde(default)]
+    pub cat: String,
     /// What the god has to spend on small miracles.
     #[serde(default)]
     pub faith: u8,
@@ -380,81 +402,6 @@ pub struct Question {
     pub flags: bool,
 }
 
-impl Chapter {
-    fn position(&self, step: &str) -> Option<usize> {
-        self.steps.iter().position(|s| s.0 == step)
-    }
-    fn lines(&self, scene: &str) -> Vec<Line> {
-        // The opening is the same for everyone.
-        let find = |c: &Self| Some((c.prefix, c.scenes.iter().find(|s| s.0 == scene)?.1));
-        let Some((prefix, speakers)) = find(self).or_else(|| find(&HUMAN)) else {
-            return vec![];
-        };
-        let line = |(i, who): (usize, &&str)| {
-            let text = format!("{prefix}.{scene}.{}", i + 1);
-            match *who {
-                "note" | "scale" | "flag" => Line::tell(who, text),
-                _ => Line {
-                    speaker_key: format!("npc.{who}"),
-                    portrait: who.to_string(),
-                    text_key: text,
-                },
-            }
-        };
-        speakers.iter().enumerate().map(line).collect()
-    }
-    /// Text key and number of options.
-    fn question(&self, id: &str) -> Option<(String, u8)> {
-        let find = |c: &Self| {
-            let q = c.questions.iter().find(|q| q.0 == id)?;
-            Some((format!("{}.{id}", c.prefix), q.1))
-        };
-        find(self).or_else(|| find(&HUMAN))
-    }
-    fn text_keys(&self) -> Vec<String> {
-        let mut keys = vec![];
-        let p = self.prefix;
-        for (scene, _) in self.scenes {
-            for l in self.lines(scene) {
-                keys.push(l.text_key);
-                keys.push(l.speaker_key);
-            }
-        }
-        for (q, n) in self.questions {
-            keys.push(format!("{p}.{q}"));
-            keys.extend((0..*n as usize).map(|i| format!("{p}.{q}.{}", LETTERS[i])));
-        }
-        for (id, step) in self.steps {
-            if matches!(step, Step::Goal(_) | Step::Fight(_)) {
-                keys.push(format!("{p}.goal.{id}"));
-            }
-        }
-        keys.extend(self.lessons.iter().map(|l| format!("{p}.learn.{}", l.1)));
-        keys.extend(self.errand.iter().map(|i| format!("item.{i}")));
-        let first = CHAPTERS[..3].iter().any(|c| c.prefix == p);
-        for who in self.people {
-            keys.push(format!("npc.{who}"));
-            let when: &[_] = if first {
-                &["before", "after"]
-            } else {
-                &["after"]
-            };
-            keys.extend(when.iter().map(|w| format!("dialogue.chat.{who}.{w}")));
-        }
-        keys.retain(|k| !k.is_empty());
-        keys
-    }
-}
-/// Every text the story can show, for the check that none is missing.
-pub fn text_keys() -> Vec<String> {
-    let mut keys: Vec<_> = CHAPTERS.iter().flat_map(|c| c.text_keys()).collect();
-    let more = ["learn.own", "buddy", "buddy.ask", "buddies", "names"];
-    keys.extend(more.map(|k| format!("m1.{k}")));
-    keys.extend(["learn.own", "names"].map(|k| format!("g1.{k}")));
-    keys.extend(["npc.agent", "npc.dragon"].map(String::from));
-    keys
-}
-
 impl Story {
     fn begin() -> Self {
         Self {
@@ -472,11 +419,15 @@ impl Story {
     }
     fn chapter(&self) -> &'static Chapter {
         let of_side = match self.side() {
-            Side::Human => [&HUMAN, &HUMAN2, &HUMAN3, &HUMAN4, &HUMAN5, &HUMAN6, &HUMAN7],
-            Side::Beast => [&BEAST, &BEAST2, &BEAST3, &BEAST4, &BEAST5, &BEAST6, &BEAST7],
-            Side::God => [&SHRINE, &GOD2, &GOD3, &GOD4, &GOD5, &GOD6, &GOD7],
+            Side::Human => [
+                &HUMAN, &HUMAN2, &HUMAN3, &HUMAN4, &HUMAN5, &HUMAN6, &HUMAN7, &HUMAN8,
+            ],
+            Side::Beast => [
+                &BEAST, &BEAST2, &BEAST3, &BEAST4, &BEAST5, &BEAST6, &BEAST7, &BEAST8,
+            ],
+            Side::God => [&SHRINE, &GOD2, &GOD3, &GOD4, &GOD5, &GOD6, &GOD7, &GOD8],
         };
-        of_side[self.part.saturating_sub(1).min(6) as usize]
+        of_side[self.part.saturating_sub(1).min(7) as usize]
     }
     fn human(&self) -> bool {
         self.side() == Side::Human
@@ -488,7 +439,7 @@ impl Story {
             Side::Beast => Form::ALL.get(*self.picks.get("pool")? as usize).copied(),
             Side::God if self.in_temple() => None,
             // Nobody is borrowed before they have agreed.
-            Side::God if self.picks.contains_key("sure") => self.agent(),
+            Side::God if self.picks.contains_key("sure") => self.lent_body(),
             Side::God => Some(Form::Lamp),
         }
     }
@@ -549,6 +500,7 @@ impl Story {
             .or_else(|| self.abroad())
             .or_else(|| self.between_cities())
             .or_else(|| self.on_top())
+            .or_else(|| self.behind_the_door())
         {
             return away;
         }
@@ -572,7 +524,7 @@ impl Story {
     }
     /// The places and paths of the current ground.
     pub fn home(&self) -> Village {
-        match self.ground() {
+        let mut home = match self.ground() {
             Ground::Village => Village::miru(),
             Ground::Den => Village::den(),
             Ground::Shrine => Village::hill(),
@@ -588,8 +540,12 @@ impl Story {
             Ground::Gate => Village::gate(),
             Ground::Candles => Village::candles(),
             Ground::Summit => Village::summit(),
+            Ground::Crossing => Village::crossing(),
+            Ground::Temple if self.part == 8 => Village::great_hall(),
             _ => Village::forest(),
-        }
+        };
+        home.places.extend(self.door_at_home());
+        home
     }
     pub fn smithy_open(&self) -> bool {
         self.reached("base")
@@ -600,6 +556,7 @@ impl Story {
     /// Fights beside the hero.
     pub fn beside(&self, who: &str) -> bool {
         match (self.side(), who) {
+            _ if self.part == 8 && self.away() => self.comes_along8(who),
             (Side::Human, "lika") => true,
             (Side::Human, "baru") => self.baru_here(),
             // He was told to look after the bowls.
@@ -662,7 +619,7 @@ impl Story {
     /// People and creatures in the village (or forest) at this point.
     fn people(&self) -> Vec<Npc> {
         match self.ground() {
-            Ground::Temple => return vec![Npc::new("sephia", -3.0, -0.6)],
+            Ground::Temple if self.part < 8 => return vec![Npc::new("sephia", -3.0, -0.6)],
             Ground::Pool => return vec![],
             Ground::Den => return self.den_people(),
             Ground::Shrine => return self.hill_people(),
@@ -675,6 +632,8 @@ impl Story {
                 return self.people_below(away)
             }
             away if self.part == 6 && self.away() => return self.people_between(away),
+            Ground::Summit if self.part == 8 => return self.people_at_dinner(),
+            door @ (Ground::Temple | Ground::Crossing) => return self.people_behind_the_door(door),
             away if self.part == 7 && self.away() => return self.people_on_top(away),
             away @ (Ground::Bridge | Ground::City | Ground::Castle | Ground::Gate) => {
                 return self.people_abroad(away)
@@ -745,6 +704,9 @@ impl Story {
         if self.part == 7 {
             return self.scenes7();
         }
+        if self.part == 8 {
+            return self.scenes8();
+        }
         if self.side() == Side::God {
             return self.hill_scenes();
         }
@@ -812,6 +774,7 @@ impl GameState {
             Some(Step::Name) => Some(Naming::Base),
             Some(Step::NameBuddy) => Some(Naming::Buddy),
             Some(Step::NameDragon) => Some(Naming::Dragon),
+            Some(Step::NameCat) => Some(Naming::Cat),
             _ => None,
         }
     }
@@ -896,6 +859,9 @@ impl GameState {
         if self.story.part == 7 {
             return self.choose7(question, option);
         }
+        if self.story.part == 8 {
+            return self.choose8(question, option);
+        }
         let s = &mut self.story;
         // Three questions weigh on the scale: to the humans, to the
         // monsters, or back towards the middle.
@@ -950,6 +916,7 @@ impl GameState {
             Some(Naming::Base) => self.story.base = name.into(),
             Some(Naming::Buddy) => self.story.buddy = name.into(),
             Some(Naming::Dragon) => self.story.dragon = name.into(),
+            Some(Naming::Cat) => self.story.cat = name.into(),
             None => return,
         }
         self.next_step();
@@ -993,6 +960,7 @@ impl GameState {
         self.enter_step5();
         self.enter_step6();
         self.enter_step7();
+        self.enter_step8();
         self.place_people();
         match self.story.now() {
             Some(Step::Say) => {
@@ -1154,6 +1122,9 @@ mod tests6;
 #[cfg(test)]
 #[path = "story7_tests.rs"]
 mod tests7;
+#[cfg(test)]
+#[path = "story8_tests.rs"]
+mod tests8;
 #[cfg(test)]
 #[path = "story_way_tests.rs"]
 mod way_tests;
