@@ -299,6 +299,22 @@ impl GameState {
             _ => {}
         }
     }
+    /// The ending on screen: just chosen, or being looked at again.
+    pub fn ending_heard(&self) -> Option<u8> {
+        let said = self.dialogue.as_ref().and_then(|d| {
+            d.lines.iter().find_map(|l| {
+                (0..3u8).find(|&i| {
+                    let which = LETTERS[i as usize];
+                    ["end8", "ending8"]
+                        .iter()
+                        .any(|s| l.text_key.contains(&format!(".{s}.{which}.")))
+                })
+            })
+        });
+        // Nothing is said on the walk out of the hall.
+        let leaving = self.story.part == 8 && self.story.step == "door8";
+        said.or_else(|| self.story.picks.get("end8").copied().filter(|_| leaving))
+    }
     /// Another look at one of the three endings, at the little door.
     pub fn watch_ending(&mut self, option: u8) {
         if !self.story.endings_open() || self.dialogue.is_some() || option > 2 {

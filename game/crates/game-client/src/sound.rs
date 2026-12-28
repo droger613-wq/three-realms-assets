@@ -125,8 +125,12 @@ const MUSIC_GAIN: f32 = 0.6;
 /// that has a file. Every new fight takes the next battle tune.
 fn scene(g: &GameState, ui: &UiState) -> &'static str {
     let night = g.story.sky() != Sky::Day;
+    let opening = matches!(ui.modal, Modal::Title | Modal::NewGame);
+    if let Some(tune) = last_chapter(g).filter(|_| !opening) {
+        return tune;
+    }
     match (&g.battle, &g.dungeon, &g.harvest) {
-        _ if matches!(ui.modal, Modal::Title | Modal::NewGame) => "title,village",
+        _ if opening => "title,village",
         (Some(b), _, _) if b.boss => "boss,battle",
         (Some(_), _, _) => "battle",
         (None, Some(_), _) => "dungeon,gather",
@@ -135,6 +139,28 @@ fn scene(g: &GameState, ui: &UiState) -> &'static str {
         _ if g.in_town => "base",
         _ if night => "night,village",
         _ => "village",
+    }
+}
+/// Tunes of the last chapter: one for each ending, then the farewell on the
+/// mountain, the days after it and the last morning.
+fn last_chapter(g: &GameState) -> Option<&'static str> {
+    let away = g.in_town || g.battle.is_some() || g.harvest.is_some() || g.dungeon.is_some();
+    if g.story.part != 8 || away {
+        return None;
+    }
+    if let Some(ending) = g.ending_heard() {
+        let tunes = [
+            "ending_a,night,village",
+            "ending_b,night,village",
+            "ending_c,night,village",
+        ];
+        return tunes.get(ending as usize).copied();
+    }
+    match g.story.step.as_str() {
+        "bye8" | "gone8" => Some("goodbye,night,village"),
+        "days8" | "letter8" => Some("letter,village"),
+        "cat8" | "named8" => Some("morning,village"),
+        _ => None,
     }
 }
 pub fn play_music(
@@ -441,10 +467,25 @@ mod tests {
         g.harvest = None;
         g.in_town = true;
         assert_eq!(scene(&g, &ui), "base");
+        g.in_town = false;
+        g.story.part = 8;
+        for (step, tune) in [
+            ("dinner8", ""),
+            ("bye8", "goodbye"),
+            ("letter8", "letter"),
+            ("named8", "morning"),
+        ] {
+            g.story.step = step.into();
+            assert_eq!(last_chapter(&g).is_some(), !tune.is_empty(), "{step}");
+            assert!(scene(&g, &ui).starts_with(tune), "{step}");
+        }
         ui.open(Modal::Title);
         assert_eq!(scene(&g, &ui), "title,village");
         let list = include_str!("../assets/music/list.json");
-        for name in ["village", "night", "base", "gather", "battle", "boss"] {
+        for name in [
+            "village", "night", "base", "gather", "battle", "boss", "ending_a", "ending_b",
+            "ending_c", "goodbye", "letter", "morning",
+        ] {
             assert!(list.contains(&format!("\"{name}\"")));
         }
     }

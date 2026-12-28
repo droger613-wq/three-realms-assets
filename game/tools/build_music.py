@@ -22,6 +22,8 @@ TRACKS = {
     "base": "bgm_base.wav", "gather": "bgm_gather.wav",
     "battle": "bgm_battle.wav", "battle_2": "bgm_battle_2.ogg", "battle_3": "bgm_battle_3.ogg",
     "battle_4": "bgm_battle_4.ogg", "battle_5": "bgm_battle_5.ogg", "boss": "bgm_boss.ogg",
+    "ending_a": "bgm_ending_a.mp3", "ending_b": "bgm_ending_b.mp3", "ending_c": "bgm_ending_c.mp3",
+    "goodbye": "bgm_goodbye.mp3", "letter": "bgm_letter.mp3", "morning": "bgm_morning.mp3",
 }
 RATE, LOUD = 44100, 0.12
 SPARE = 0.3  # MP3 shifts everything by a few hundredths of a second
