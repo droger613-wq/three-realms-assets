@@ -73,7 +73,7 @@ fn news(was: Offline, now: Offline) -> Option<&'static str> {
     match (was, now) {
         (Getting(_), Part(_)) | (Updating(_), New(_)) => Some("ui.offline.failed"),
         (Getting(_), Full) => Some("ui.offline.done"),
-        (New(_) | Updating(_) | Ready, New(_)) => None,
+        (New(_) | Ready, New(_)) => None,
         (_, New(_)) => Some("ui.update.news"),
         (Ready, Ready) => None,
         (_, Ready) => Some("ui.update.here"),

@@ -2,6 +2,7 @@
 use crate::{
     actors::{Actor, Clip},
     cast,
+    film::{Blow, LaneBlows},
     scene::{stage, PlayerMarker, Stage, LANE_X},
     theme::{text_bundle, BERRY, HONEY, PLASTER, TIMBER_DARK},
     Game, UiLocale,
@@ -41,6 +42,7 @@ pub struct Floating {
 }
 #[derive(Component)]
 pub struct Bolt {
+    element: OrbColor,
     from: Vec3,
     to: Vec3,
     age: f32,
@@ -170,6 +172,7 @@ pub fn stage_hero(
     mut companions: Query<(&Companion, &mut Actor, &mut Visibility), Without<PlayerMarker>>,
     mut casts: Local<usize>,
     mut leap: Local<f32>,
+    mut blows: ResMut<LaneBlows>,
 ) {
     let (mut t, mut actor) = hero.into_inner();
     let weapon = Some(cast::weapon(game.0.armory.in_hand));
@@ -208,6 +211,9 @@ pub fn stage_hero(
             WeaponKind::Bow => Clip::Shoot,
             _ => Clip::Slice,
         });
+        if b.weapon != WeaponKind::Bow {
+            blows.0.push(Blow::Swing(Vec3::new(LANE_X + 0.4, 0.8, 0.0)));
+        }
     }
     for (c, mut friend, mut visible) in &mut companions {
         visible.set_if_neq(if game.0.story.beside(c.who) {
@@ -243,6 +249,7 @@ pub fn sync_enemies(
     mut bare: Local<bool>,
     mut blanks: Local<usize>,
     mut leans: Local<u8>,
+    mut blows: ResMut<LaneBlows>,
 ) {
     let now = game
         .0
@@ -364,6 +371,7 @@ pub fn sync_enemies(
         // Skill hits pop a number; the steady basic attack would only flicker.
         if lost >= 3.0 || (e.hp <= 0.0 && m.seen_hp > 0.0) {
             m.squash = 1.0;
+            blows.0.push(Blow::Hit(at.translation, m.height));
             let over = at.translation + Vec3::Y * (m.height + 0.1);
             if let Ok(p) = cam.world_to_viewport(cam_at, over) {
                 if lost >= 3.0 {
@@ -498,6 +506,7 @@ pub fn show_casts(
                 .with_scale(Vec3::ZERO),
             Visibility::default(),
             Bolt {
+                element: c,
                 from: Vec3::new(LANE_X + 0.4, 1.2, 0.0),
                 to: Vec3::new(LANE_X + front + 0.6, 0.7, 0.0),
                 age: -0.12 * (n - skip) as f32,
@@ -543,6 +552,7 @@ pub fn fade_effects(
     time: Res<Time>,
     mut texts: Query<(Entity, &mut Floating, &mut Node, &mut TextColor)>,
     mut bolts: Query<(Entity, &mut Bolt, &mut Transform)>,
+    mut blows: ResMut<LaneBlows>,
 ) {
     let dt = time.delta_secs();
     for (e, mut f, mut node, mut color) in &mut texts {
@@ -560,6 +570,7 @@ pub fn fade_effects(
         let k = b.age / 0.36;
         if k >= 1.0 {
             commands.entity(e).despawn();
+            blows.0.push(Blow::Skill(b.element, b.to.with_y(0.0)));
             continue;
         }
         let k = k.max(0.0);

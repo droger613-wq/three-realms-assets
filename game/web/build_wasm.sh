@@ -38,7 +38,7 @@ done
 printf '{"commit":"%s"}\n' "$BUILD_COMMIT" > "$DIST/version.json"
 # Exactly the models named in the client and village data, checked to exist.
 # Characters lose the ~70 animation clips the game never plays.
-cp -r crates/game-client/assets/ui crates/game-client/assets/sounds crates/game-client/assets/music "$DIST/assets/"
+cp -r crates/game-client/assets/ui crates/game-client/assets/sounds crates/game-client/assets/music crates/game-client/assets/effects "$DIST/assets/"
 python3 web/copy_models.py ../models "$DIST/assets/models"
 # What each file holds, so players only fetch what a new version changed.
 python3 web/list_files.py "$DIST" "$BUILD_COMMIT"
