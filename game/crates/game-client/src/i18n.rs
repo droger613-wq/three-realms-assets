@@ -1,6 +1,30 @@
 //! Minimal i18n: all player-visible text goes through keys.
-//! zh-TW ships first; en/ja files can be added without code changes.
+//! A language is one JSON file with the same keys, listed in `LANGUAGES`.
 use std::collections::HashMap;
+
+/// Code, and what its speakers call it.
+pub const LANGUAGES: [(&str, &str); 2] = [("zh-TW", "中文"), ("en", "English")];
+
+/// The page keeps the choice, apart from the saved game (`web/index.html`).
+#[cfg(target_arch = "wasm32")]
+mod page {
+    use wasm_bindgen::prelude::*;
+    #[wasm_bindgen]
+    extern "C" {
+        #[wasm_bindgen(js_name = gameLanguage)]
+        pub fn chosen() -> String;
+        #[wasm_bindgen(js_name = keepLanguage)]
+        pub fn keep(code: &str);
+    }
+}
+#[cfg(not(target_arch = "wasm32"))]
+mod page {
+    pub fn chosen() -> String {
+        std::env::var("GAME_LANGUAGE").unwrap_or_default()
+    }
+    pub fn keep(_: &str) {}
+}
+pub use page::{chosen, keep};
 
 pub struct Locale {
     pub code: String,
@@ -9,6 +33,15 @@ pub struct Locale {
 impl Locale {
     pub fn zh_tw() -> Self {
         Self::from_json("zh-TW", include_str!("../assets/i18n/zh-TW.json"))
+    }
+    pub fn en() -> Self {
+        Self::from_json("en", include_str!("../assets/i18n/en.json"))
+    }
+    pub fn of(code: &str) -> Self {
+        match code {
+            "en" => Self::en(),
+            _ => Self::zh_tw(),
+        }
     }
     pub fn from_json(code: &str, json: &str) -> Self {
         let table = serde_json::from_str(json).unwrap_or_default();
@@ -130,15 +163,59 @@ mod tests {
         assert!(missing.is_empty(), "missing in zh-TW.json: {missing:?}");
     }
 
+    /// `{name}` and the like, sorted. The longest name differs by language.
+    fn blanks(text: &str) -> Vec<&str> {
+        let all = text.split('{').skip(1).filter_map(|s| s.split('}').next());
+        let mut all: Vec<_> = all.collect();
+        all.sort();
+        all
+    }
+    #[test]
+    fn every_language_says_everything() {
+        let first = Locale::zh_tw();
+        for (code, _) in LANGUAGES {
+            let loc = Locale::of(code);
+            assert_eq!(loc.code, code);
+            assert_eq!(loc.table.len(), first.table.len(), "{code}");
+            for (key, text) in &first.table {
+                assert!(loc.has(key), "{code} lacks {key}");
+                assert_eq!(blanks(loc.t(key)), blanks(text), "{code} {key}");
+                assert_eq!(loc.t(key).is_empty(), text.is_empty(), "{code} {key}");
+            }
+        }
+    }
+    #[test]
+    fn suggested_names_are_not_cut_short() {
+        use crate::{naming::check, UiLocale};
+        for (code, _) in LANGUAGES {
+            let loc = UiLocale(Locale::of(code));
+            for key in [
+                "ch1.names",
+                "m1.names",
+                "g1.names",
+                "m1.buddies",
+                "ch2.dragons",
+                "ch8.cats",
+            ] {
+                for name in loc.0.t(key).split(',') {
+                    assert_eq!(check(&loc, name).as_deref(), Ok(name), "{code} {key}");
+                }
+            }
+        }
+    }
+
     /// Reads the font's own character map, so a missing glyph (shown to the
     /// player as an empty box) fails here instead.
     #[test]
     fn font_has_every_character() {
         let font = include_bytes!("../assets/fonts/ui.ttf");
         let covered = crate::theme::glyphs(font);
-        let mut missing: Vec<char> = Locale::zh_tw()
-            .table
-            .values()
+        let all = LANGUAGES.map(|(code, name)| {
+            let texts = Locale::of(code).table.into_values().collect::<String>();
+            texts + name
+        });
+        let mut missing: Vec<char> = all
+            .iter()
             .flat_map(|s| s.chars())
             .chain("0123456789 +×/:（）　＋Lv".chars())
             .filter(|c| *c != '\n' && !covered.contains(&(*c as u32)))

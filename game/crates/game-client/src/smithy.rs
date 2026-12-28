@@ -239,7 +239,9 @@ pub fn forge(b: &mut ChildSpawnerCommands, v: &View) {
 }
 
 pub fn armor_name(t: impl Fn(&str) -> String, slot: Slot, metal: Metal) -> String {
-    format!("{}{}", t(metal.name_key()), t(slot.name_key()))
+    t("armor.name")
+        .replace("{m}", &t(metal.name_key()))
+        .replace("{s}", &t(slot.name_key()))
 }
 /// The four pieces of armour in the chosen metal, next to what is worn.
 pub fn armor(b: &mut ChildSpawnerCommands, v: &View) {

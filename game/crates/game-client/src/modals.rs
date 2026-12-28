@@ -156,6 +156,10 @@ pub fn open(root: &mut ChildSpawnerCommands, v: &View) {
                         }
                     });
                 }
+                b.spawn(row(6.0)).with_children(|r| {
+                    text(r, v.t("ui.language"), 17.0, INK);
+                    languages(r, v);
+                });
                 if v.g.story.owns_weather() {
                     b.spawn(row(6.0)).with_children(|r| {
                         text(r, v.t("ui.snow"), 17.0, INK);
@@ -194,6 +198,12 @@ fn endings(root: &mut ChildSpawnerCommands, v: &View) {
             }
         })
     });
+}
+
+fn languages(r: &mut ChildSpawnerCommands, v: &View) {
+    for (code, name) in crate::i18n::LANGUAGES {
+        choice(r, Act::Language(code), name, v.loc.0.code == code);
+    }
 }
 
 /// One of several settings side by side.
@@ -339,6 +349,10 @@ const TABS: [&str; 4] = ["tab.element", "tab.martial", "tab.merge", "tab.tree"];
 
 /// Row of tabs under a sheet's title: label, what it does, whether it is open.
 fn tabs(p: &mut ChildSpawnerCommands, v: &View, list: &[(&str, Act, bool)]) {
+    // Words that do not fit next to each other get smaller.
+    let wide: usize = list.iter().map(|(key, ..)| letters(&v.t(key))).sum();
+    let room = v.w.min(560.0) - 40.0 - list.len() as f32 * 36.0;
+    let size = 16.0 * (room / (wide as f32 * 9.5)).min(1.0);
     p.spawn(Node {
         padding: UiRect::axes(px(10), px(8)),
         flex_shrink: 0.0,
@@ -357,7 +371,7 @@ fn tabs(p: &mut ChildSpawnerCommands, v: &View, list: &[(&str, Act, bool)]) {
                 (PLASTER_DARK, INK)
             };
             r.spawn(button_bundle(act.clone(), color, node))
-                .with_children(|b| text(b, v.t(key), 16.0, ink));
+                .with_children(|b| text(b, v.t(key), size, ink));
         }
     });
 }
@@ -401,12 +415,12 @@ fn elements(b: &mut ChildSpawnerCommands, v: &View) {
         let offer = offers.iter().find(|o| o.0 as usize == i);
         let mut note = effect(v, &best.id);
         if let Some((_, from, to, need, _)) = offer {
+            let from = format!("{} Lv{}/{need}", v.skill(from), v.g.skill_level_of(from));
             note += &format!(
-                "\n{} {}（{} Lv{}/{need}）",
+                "\n{} {}{}",
                 v.t("ui.next"),
                 v.skill(to),
-                v.skill(from),
-                v.g.skill_level_of(from)
+                v.t("ui.brackets").replace("{}", &from)
             );
         }
         entry(b, v, element_icon(i), title, note, |r| {
@@ -566,6 +580,12 @@ fn tree(b: &mut ChildSpawnerCommands, v: &View) {
 
 /// First screen: the village behind, the choice in front.
 pub fn title(root: &mut ChildSpawnerCommands, v: &View) {
+    // Low screens have no room for the languages below the buttons.
+    let low = v.h <= 480.0;
+    let mut name = v.t("game.title");
+    if v.w < v.h {
+        name = name.replace(": ", ":\n");
+    }
     root.spawn((
         Node {
             position_type: PositionType::Absolute,
@@ -584,54 +604,62 @@ pub fn title(root: &mut ChildSpawnerCommands, v: &View) {
             padding: UiRect::axes(px(20), px(12)),
             ..default()
         }))
-        .with_children(|p| {
-            text(
-                p,
-                v.t("game.title"),
-                (v.w * 0.062).clamp(20.0, 40.0),
-                PLASTER,
-            )
-        });
+        .with_children(|p| text(p, name, (v.w * 0.062).clamp(20.0, 40.0), PLASTER));
         s.spawn(panel(Node {
             width: percent(100),
             max_width: px(380),
             padding: UiRect::all(px(16)),
             ..column(12.0)
         }))
-        .with_children(|p| match (&v.ui.saved, v.ui.modal) {
-            (Some(_), Modal::NewGame) => {
-                text(p, v.t("title.new.warn"), 17.0, INK);
-                let ask = Act::AskName(Naming::NewGame);
-                button(p, &v.t("title.new.confirm"), ask, BERRY);
-                button(p, &v.t("ui.cancel"), Act::Open(Modal::Title), ROOF_BLUE);
-            }
-            (Some((name, level)), _) => {
-                let name = if name.is_empty() {
-                    v.t("hero.default")
-                } else {
-                    name.clone()
-                };
-                p.spawn(row(10.0)).with_children(|r| {
-                    icon(r, v.art, v.hero_face(), 64.0);
-                    text(r, format!("{name}　Lv {level}"), 19.0, INK);
-                });
-                button(p, &v.t("title.continue"), Act::Continue, ROOF_ORANGE);
-                button(p, &v.t("title.new"), Act::Open(Modal::NewGame), ROOF_BLUE);
-                text(p, v.t("title.hint"), 14.0, INK_SOFT);
-            }
-            _ => {
-                if let Some(why) = v.ui.save_problem {
-                    let key = match why {
-                        Problem::Newer => "title.save.newer",
-                        Problem::Unreadable => "title.save.unreadable",
-                    };
-                    text(p, v.t(key), 17.0, INK);
+        .with_children(|p| {
+            match (&v.ui.saved, v.ui.modal) {
+                (Some(_), Modal::NewGame) => {
+                    text(p, v.t("title.new.warn"), 17.0, INK);
+                    let ask = Act::AskName(Naming::NewGame);
+                    button(p, &v.t("title.new.confirm"), ask, BERRY);
+                    button(p, &v.t("ui.cancel"), Act::Open(Modal::Title), ROOF_BLUE);
                 }
-                let ask = Act::AskName(Naming::NewGame);
-                button(p, &v.t("title.new"), ask, ROOF_ORANGE);
-                text(p, v.t("title.hint"), 14.0, INK_SOFT);
+                (Some((name, level)), _) => {
+                    let name = if name.is_empty() {
+                        v.t("hero.default")
+                    } else {
+                        name.clone()
+                    };
+                    p.spawn(row(10.0)).with_children(|r| {
+                        icon(r, v.art, v.hero_face(), 64.0);
+                        text(r, format!("{name}　Lv {level}"), 19.0, INK);
+                    });
+                    button(p, &v.t("title.continue"), Act::Continue, ROOF_ORANGE);
+                    button(p, &v.t("title.new"), Act::Open(Modal::NewGame), ROOF_BLUE);
+                    text(p, v.t("title.hint"), 14.0, INK_SOFT);
+                }
+                _ => {
+                    if let Some(why) = v.ui.save_problem {
+                        let key = match why {
+                            Problem::Newer => "title.save.newer",
+                            Problem::Unreadable => "title.save.unreadable",
+                        };
+                        text(p, v.t(key), 17.0, INK);
+                    }
+                    let ask = Act::AskName(Naming::NewGame);
+                    button(p, &v.t("title.new"), ask, ROOF_ORANGE);
+                    text(p, v.t("title.hint"), 14.0, INK_SOFT);
+                }
+            }
+            if !low {
+                p.spawn(row(8.0)).with_children(|r| languages(r, v));
             }
         });
+        if low {
+            s.spawn(Node {
+                position_type: PositionType::Absolute,
+                left: px(12),
+                bottom: px(12),
+                width: px(190),
+                ..row(8.0)
+            })
+            .with_children(|r| languages(r, v));
+        }
         // In a corner of its own, so that no button moves when it appears.
         let news = matches!(
             v.ui.offline,

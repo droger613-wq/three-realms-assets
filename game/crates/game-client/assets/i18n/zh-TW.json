@@ -30,6 +30,7 @@
  "armor.defense": "防禦",
  "armor.total": "身上防具合計",
  "armor.now": "目前穿",
+ "armor.name": "{m}{s}",
  "armor.wearing": "已穿上",
  "armor.have_better": "已有更好的",
  "armor.note": "防具沒有屬性，金屬越好越耐打。打好就會直接換上，四個部位可以同時穿。",
@@ -7403,5 +7404,8 @@
  "ui.ending.mine": "你選的",
  "ui.watch": "看一看",
  "ui.leaning": "歪掉了！換個顏色",
- "ui.level": "平回來了！"
+ "ui.level": "平回來了！",
+ "ui.list": "、",
+ "ui.brackets": "（{}）",
+ "ui.language": "語言"
 }

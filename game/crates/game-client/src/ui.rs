@@ -258,7 +258,7 @@ pub fn build_ui(
     let Ok(window) = windows.single() else { return };
     let g = &game.0;
     let signature = signature(g, &ui, window);
-    if signature == ui.signature {
+    if signature == ui.signature && !locale.is_changed() {
         return;
     }
     ui.signature = signature;
@@ -321,7 +321,8 @@ pub fn spawn_labels(mut commands: Commands, locale: Res<UiLocale>) {
     ] {
         for p in &home.places {
             let at = base + Vec3::new(p.x, 3.9, p.z);
-            crate::story_view::label(&mut commands, locale.0.t(&p.name_key), at, ROOF_BLUE);
+            crate::story_view::label(&mut commands, locale.0.t(&p.name_key), at, ROOF_BLUE)
+                .insert(NameKey(p.name_key.clone()));
         }
     }
     // The little door is only there once the story is told.
@@ -333,7 +334,26 @@ pub fn spawn_labels(mut commands: Commands, locale: Res<UiLocale>) {
         let (x, z) = Village::little_door(ground).unwrap_or_default();
         let name = locale.0.t("building.little_door");
         let at = base + Vec3::new(x, 3.1, z);
-        crate::story_view::label(&mut commands, name, at, ROOF_BLUE).insert(DoorLabel);
+        crate::story_view::label(&mut commands, name, at, ROOF_BLUE)
+            .insert((DoorLabel, NameKey("building.little_door".into())));
+    }
+}
+/// What a name tag of `spawn_labels` says.
+#[derive(Component)]
+pub struct NameKey(String);
+/// They stay when the player picks another language, so they are told.
+pub fn translate_labels(
+    locale: Res<UiLocale>,
+    tags: Query<(&NameKey, &Children)>,
+    mut texts: Query<&mut Text>,
+) {
+    if !locale.is_changed() {
+        return;
+    }
+    for (key, kids) in &tags {
+        if let Some(mut text) = kids.first().and_then(|k| texts.get_mut(*k).ok()) {
+            text.0 = locale.0.t(&key.0).into();
+        }
     }
 }
 

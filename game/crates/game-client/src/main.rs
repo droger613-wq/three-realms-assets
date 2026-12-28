@@ -75,7 +75,7 @@ impl UiLocale {
 }
 
 fn main() {
-    let locale = i18n::Locale::zh_tw();
+    let locale = i18n::Locale::of(&i18n::chosen());
     App::new()
         .add_plugins(
             DefaultPlugins
@@ -167,6 +167,7 @@ fn main() {
                     scene::sync_player,
                     scene::become_form,
                     scene::sync_nodes,
+                    ui::translate_labels,
                     scene::place_labels,
                     lane::stage_hero,
                     lane::bring_friends,
