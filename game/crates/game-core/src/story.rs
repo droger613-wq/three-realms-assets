@@ -40,6 +40,8 @@ pub enum Step {
     Pick,
     /// Questions that can all be asked; the last option moves on.
     Ask,
+    /// One answer is right; every other one gives a hint and may be followed by a new try.
+    Riddle(u8),
     /// The player names the settlement.
     Name,
     /// Three ways into the world.
@@ -485,9 +487,9 @@ impl Story {
     pub fn picked(&self, question: &str, option: u8) -> bool {
         self.picks.get(question) == Some(&option)
     }
-    /// The end of the life before this one, told in the dark.
+    /// The end of the life before this one, and later the story so far: told in the dark.
     pub fn past_life(&self) -> bool {
-        self.step == "past"
+        self.step == "past" || self.step == "recap8"
     }
     /// Before the first life here has begun.
     pub fn in_temple(&self) -> bool {
@@ -750,7 +752,10 @@ impl GameState {
     pub fn question(&self) -> Option<Question> {
         let step = self.story.now()?;
         if self.dialogue.is_some()
-            || !matches!(step, Step::Pick | Step::Ask | Step::Door | Step::Form)
+            || !matches!(
+                step,
+                Step::Pick | Step::Ask | Step::Riddle(_) | Step::Door | Step::Form
+            )
         {
             return None;
         }
@@ -790,7 +795,7 @@ impl GameState {
         self.dialogue = None;
         let over = match self.story.now() {
             Some(Step::Say) => true,
-            Some(Step::Pick | Step::Door | Step::Form) => {
+            Some(Step::Pick | Step::Riddle(_) | Step::Door | Step::Form) => {
                 self.story.picks.contains_key(&self.story.step)
             }
             _ => false,
@@ -820,6 +825,10 @@ impl GameState {
                 return self.next_step();
             }
             self.story.asked.push(option);
+        } else if matches!(self.story.now(), Some(Step::Riddle(right)) if right != option) {
+            if !self.story.asked.contains(&option) {
+                self.story.asked.push(option);
+            }
         } else {
             self.story.picks.insert(id.clone(), option);
             self.choose(&id, option);
@@ -993,7 +1002,7 @@ impl GameState {
             let step = &self.story.step;
             match self.story.now() {
                 Some(Step::Say) => self.enter_step(),
-                Some(Step::Pick | Step::Door | Step::Form)
+                Some(Step::Pick | Step::Riddle(_) | Step::Door | Step::Form)
                     if self.story.picks.contains_key(step) =>
                 {
                     self.next_step()

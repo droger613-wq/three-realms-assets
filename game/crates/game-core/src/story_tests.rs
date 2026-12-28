@@ -19,7 +19,7 @@ pub(super) fn play_to(g: &mut GameState, goal: &str, picks: &dyn Fn(&str) -> u8)
             let unasked = q.options.iter().position(|o| !o.1).unwrap_or(0) as u8;
             let i = match g.story.step.as_str() {
                 "chat" | "stool" | "sniff" | "latch" | "borrower" | "broom" | "talk4" | "chat5"
-                | "chat6" | "chat7" | "chat8" => unasked,
+                | "chat6" | "chat7" | "chat8" | "riddle8" => unasked,
                 "door" => match picks("door") {
                     DARK => 1,
                     SEAT => 2,
