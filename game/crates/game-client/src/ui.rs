@@ -56,6 +56,8 @@ pub struct UiState {
     /// Index into `sound::LEVELS`.
     pub sound: usize,
     pub music: usize,
+    /// How much of the game is on this device, and whether there is a new one.
+    pub offline: crate::offline::Offline,
     /// The name field is open for this.
     pub naming: Option<Naming>,
     /// The hero is to walk here.
@@ -217,7 +219,7 @@ fn signature(g: &GameState, ui: &UiState, w: &Window) -> String {
         (
             ui.modal,
             ui.tab,
-            (ui.tree, ui.forge, ui.sound, ui.music),
+            (ui.tree, ui.forge, ui.sound, ui.music, ui.offline),
             g.last_outcome,
             (&ui.saved, ui.save_problem),
             &g.player_name,

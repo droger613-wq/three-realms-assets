@@ -7,6 +7,7 @@
 <link rel="manifest" href="./manifest.webmanifest?v=__BUILD_COMMIT__">
 <link rel="icon" href="./icon.svg?v=__BUILD_COMMIT__" type="image/svg+xml">
 <meta name="theme-color" content="#b0d5e0">
+<script src="./offline.js?v=__BUILD_COMMIT__"></script>
 <style>
   html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#b0d5e0;
     font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;touch-action:none}
@@ -181,13 +182,12 @@
     document.getElementById('loading').remove();
     document.getElementById('version').remove();
     document.getElementById('game-canvas').focus();
+    window.offlineReady();
   }).catch(err => {
+    window.offlineRescue();
     document.querySelector('#loading .hint').textContent =
       '載入失敗：需要支援 WebGL2 的瀏覽器（iPad 需 iPadOS 15+）。' + err;
   });
-  if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('./sw.js?v=__BUILD_COMMIT__').catch(() => {});
-  }
 </script>
 </body>
 </html>

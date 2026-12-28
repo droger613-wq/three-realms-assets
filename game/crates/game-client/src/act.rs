@@ -2,7 +2,7 @@
 use crate::{
     input::Pointer,
     naming::{self, Naming},
-    save, smithy, sound,
+    offline, save, smithy, sound,
     ui::{Modal, UiState},
     Game, UiLocale,
 };
@@ -42,6 +42,10 @@ pub enum Act {
     FollowGoal,
     /// The player wants the snow to stay, or not.
     KeepSnow(bool),
+    /// Fetch the whole game, or a new version of it, or start the new one.
+    GetAll,
+    Update,
+    StartAnew,
     /// A small miracle in battle.
     Work(Wonder),
     AcceptMain,
@@ -242,6 +246,11 @@ fn run(g: &mut GameState, ui: &mut UiState, loc: &UiLocale, act: &Act) -> Option
             None => {}
         },
         Act::KeepSnow(yes) => g.story.keep_snow = *yes,
+        Act::GetAll => offline::all(),
+        Act::Update => offline::update(),
+        Act::StartAnew => {
+            offline::start_anew(g, matches!(ui.modal, Modal::Title | Modal::NewGame));
+        }
         Act::Work(wonder) => {
             return done(g.work_wonder(*wonder), wonder_text(*wonder));
         }

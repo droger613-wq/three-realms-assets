@@ -18,7 +18,7 @@ if command -v wasm-opt >/dev/null; then
 else
   echo "wasm-opt not found; skipping size optimization"
 fi
-cp web/index.html web/manifest.webmanifest web/icon.svg web/sw.js "$DIST/"
+cp web/index.html web/manifest.webmanifest web/icon.svg web/sw.js web/offline.js "$DIST/"
 # Cache-busting build id: commit short SHA in CI (GITHUB_SHA) or local git.
 if [ -n "${GITHUB_SHA:-}" ]; then
   BUILD_COMMIT="$(printf '%s' "$GITHUB_SHA" | cut -c1-7)"
@@ -31,8 +31,8 @@ else
 fi
 BUILD_COMMIT="$(printf '%s' "$BUILD_COMMIT" | tr -cd 'A-Za-z0-9._-')"
 echo "build commit: $BUILD_COMMIT"
-# Inject into resource URLs (?v=<commit>), SW cache name and version badge.
-for f in "$DIST/index.html" "$DIST/sw.js" "$DIST/manifest.webmanifest"; do
+# Inject into resource URLs (?v=<commit>), the update check and version badge.
+for f in "$DIST/index.html" "$DIST/offline.js" "$DIST/manifest.webmanifest"; do
   sed -i.bak "s/__BUILD_COMMIT__/$BUILD_COMMIT/g" "$f" && rm -f "$f.bak"
 done
 printf '{"commit":"%s"}\n' "$BUILD_COMMIT" > "$DIST/version.json"
@@ -40,5 +40,7 @@ printf '{"commit":"%s"}\n' "$BUILD_COMMIT" > "$DIST/version.json"
 # Characters lose the ~70 animation clips the game never plays.
 cp -r crates/game-client/assets/ui crates/game-client/assets/sounds crates/game-client/assets/music "$DIST/assets/"
 python3 web/copy_models.py ../models "$DIST/assets/models"
+# What each file holds, so players only fetch what a new version changed.
+python3 web/list_files.py "$DIST" "$BUILD_COMMIT"
 echo "dist size:"; du -sh "$DIST"; find "$DIST" -type f | sort
 echo "serve: python3 -m http.server --directory $DIST 8000"

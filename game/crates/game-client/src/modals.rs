@@ -5,6 +5,7 @@ use crate::{
     board::element_icon,
     modes,
     naming::Naming,
+    offline::Offline,
     smithy,
     theme::*,
     ui::{Modal, Scroller, View},
@@ -133,6 +134,7 @@ pub fn open(root: &mut ChildSpawnerCommands, v: &View) {
         Modal::Menu => sheet(root, v, &v.t("ui.menu"), true, |p| {
             body(p, |b| {
                 crate::hud::progress(b, v);
+                crate::offline::update_row(b, v);
                 button(b, &v.t("ui.save"), Act::Save, LEAF);
                 button(
                     b,
@@ -163,6 +165,7 @@ pub fn open(root: &mut ChildSpawnerCommands, v: &View) {
                         }
                     });
                 }
+                crate::offline::whole_row(b, v);
                 text(b, v.t("ui.autosave"), 15.0, INK_SOFT);
                 text(b, v.t("ui.controls"), 15.0, INK_SOFT);
             })
@@ -629,6 +632,29 @@ pub fn title(root: &mut ChildSpawnerCommands, v: &View) {
                 text(p, v.t("title.hint"), 14.0, INK_SOFT);
             }
         });
+        // In a corner of its own, so that no button moves when it appears.
+        let news = matches!(
+            v.ui.offline,
+            Offline::New(_) | Offline::Updating(_) | Offline::Ready
+        );
+        let (wide, beside) = (v.w > v.h, (v.w - 380.0) / 2.0 - 16.0);
+        // The menu has it as well, for screens without room beside the panel.
+        if !news || wide && beside < 200.0 {
+            return;
+        }
+        s.spawn(panel(Node {
+            position_type: PositionType::Absolute,
+            right: px(if wide { 8.0 } else { 16.0 }),
+            bottom: px(if wide { 12.0 } else { 24.0 }),
+            width: px(if wide {
+                beside.min(300.0)
+            } else {
+                (v.w - 32.0).min(380.0)
+            }),
+            padding: UiRect::all(px(12)),
+            ..column(8.0)
+        }))
+        .with_children(|p| crate::offline::update_row(p, v));
     });
 }
 
