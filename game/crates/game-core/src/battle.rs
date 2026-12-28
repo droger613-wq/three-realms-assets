@@ -57,6 +57,9 @@ const FORGOTTEN_ORBS: usize = 3;
 const MOST_FORGOTTEN: usize = 8;
 /// What each further chain adds to the damage.
 const CHAIN: f32 = 0.15;
+/// What a leaning scale lets through, and a level one that has just moved.
+const TILTED: [f32; 3] = [0.7, 0.45, 0.3];
+const LEVEL_HIT: f32 = 1.35;
 
 /// Small miracles of the god, each paid for with faith.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -291,6 +294,26 @@ impl EncounterDef {
         boss: false,
         colors: 5,
     };
+    /// Stamps on foot: heavy, slow and never angry.
+    pub const STAMPS: Self = Self {
+        count: 6,
+        hp: 328.0,
+        leader_hp: None,
+        source_level: 19,
+        reward_exp: 380,
+        boss: false,
+        colors: 5,
+    };
+    /// The great scale.
+    pub const SCALE: Self = Self {
+        count: 1,
+        hp: 10_500.0,
+        leader_hp: None,
+        source_level: 21,
+        reward_exp: 800,
+        boss: false,
+        colors: 5,
+    };
     pub fn dungeon(floor: u32, level: u32, boss: bool) -> Self {
         let (count, hp) = if boss { (3, 110.0) } else { (4, 45.0) };
         Self {
@@ -303,6 +326,41 @@ impl EncounterDef {
             // One more element per floor until all seven are in play.
             colors: (4 + floor as usize).min(OrbColor::COUNT),
         }
+    }
+}
+
+/// How the great scale stands: every further hit of the same colour makes it
+/// lean more, another colour brings it back.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Tilt {
+    last: Option<usize>,
+    /// Hits of the same colour after the first one, up to `MOST_TILT`.
+    pub lean: u8,
+}
+pub const MOST_TILT: u8 = 3;
+impl Tilt {
+    /// A hit of this colour; returns what is left of its damage.
+    fn hit(&mut self, element: usize) -> f32 {
+        match self.last.replace(element) {
+            None => 1.0,
+            Some(e) if e == element => {
+                self.lean = (self.lean + 1).min(MOST_TILT);
+                TILTED[self.lean as usize - 1]
+            }
+            Some(_) => {
+                self.lean = 0;
+                LEVEL_HIT
+            }
+        }
+    }
+    /// From -1 (left) to 1 (right): each colour has its own side.
+    pub fn side(&self) -> f32 {
+        let way = if self.last.unwrap_or(0) % 2 == 0 {
+            -1.0
+        } else {
+            1.0
+        };
+        way * self.lean as f32 / MOST_TILT as f32
     }
 }
 
@@ -382,6 +440,9 @@ pub struct Battle {
     /// Seconds until a few more orbs forget their colour, and which ones.
     #[serde(default)]
     pub forget: Option<(f32, Rng)>,
+    /// A scale that leans when only one colour hits it.
+    #[serde(default)]
+    pub tilt: Option<Tilt>,
     /// What each further chain adds to the damage.
     #[serde(default = "default_chain")]
     pub chain: f32,
@@ -463,6 +524,7 @@ impl Battle {
             seeking: false,
             ice: None,
             forget: None,
+            tilt: None,
             chain: CHAIN,
             opening: 1.0,
             fed: 0,
@@ -557,6 +619,7 @@ impl Battle {
             None if self.seeking && self.dozing() => SEEKING_OPEN,
             None => 1.0,
         };
+        let open = open * self.tilt.as_mut().map_or(1.0, |t| t.hit(element));
         let mult =
             combo_mult * self.attack_mult * self.bonuses.skill_damage_mult * self.opening * open;
         let mut hit = CAST_HIT * mult;

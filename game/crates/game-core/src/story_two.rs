@@ -46,6 +46,7 @@ impl Story {
             4 => Some(5),
             5 => Some(6),
             6 => Some(7),
+            7 => Some(8),
             _ => None,
         }
         .filter(|_| self.step == DONE)
@@ -129,7 +130,9 @@ impl Story {
                 | Ground::Castle
                 | Ground::Gate
                 | Ground::Candles
-                | Ground::Summit,
+                | Ground::Summit
+                | Ground::Crossing
+                | Ground::Temple,
                 _,
             ) => (v.player_x, v.player_z),
             _ => (2.8, -0.4),
@@ -152,6 +155,8 @@ impl Story {
             self.sky6()
         } else if self.part == 7 {
             self.sky7()
+        } else if self.part == 8 {
+            self.sky8()
         } else if self.at("whisper", "finish") {
             Sky::Night
         } else if self.side() == Side::God {
@@ -336,6 +341,7 @@ impl Story {
             _ if self.part == 5 => self.cast5(),
             _ if self.part == 6 => self.cast6(),
             _ if self.part == 7 => self.cast7(),
+            _ if self.part == 8 => self.cast8(),
             side if self.part != 2 => side.cast(),
             Side::Human => &[
                 "fio", "baru", "chief", "turtle", "mochi", "bandit", "youth", "ryan", "envoy",
@@ -471,6 +477,7 @@ impl GameState {
         if self.story.picked("gift6", 1) {
             run.time_left += MAPPED;
         }
+        run.time_left += self.story.far_away();
     }
     /// What friends add to the bag.
     pub(crate) fn friends_gather(&self, run: &mut Harvest) {

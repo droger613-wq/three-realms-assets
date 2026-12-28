@@ -7,7 +7,7 @@ use crate::{
     modals, modes,
     naming::Naming,
     save,
-    scene::in_village,
+    scene::{in_village, DoorLabel},
     theme::*,
     Game, UiLocale,
 };
@@ -36,6 +36,8 @@ pub enum Modal {
     /// One plot of the settlement.
     Plot(usize),
     Orders,
+    /// Behind the little door: the three endings.
+    Endings,
 }
 
 #[derive(Resource, Default)]
@@ -309,7 +311,7 @@ pub fn build_ui(
 
 /// Name tags live outside the rebuilt root because they track the camera.
 pub fn spawn_labels(mut commands: Commands, locale: Res<UiLocale>) {
-    use game_core::world::Village;
+    use game_core::{story::Ground, world::Village};
     for (base, home) in [
         (Vec3::ZERO, Village::miru()),
         (crate::den::DEN, Village::den()),
@@ -319,6 +321,17 @@ pub fn spawn_labels(mut commands: Commands, locale: Res<UiLocale>) {
             let at = base + Vec3::new(p.x, 3.9, p.z);
             crate::story_view::label(&mut commands, locale.0.t(&p.name_key), at, ROOF_BLUE);
         }
+    }
+    // The little door is only there once the story is told.
+    for (base, ground) in [
+        (Vec3::ZERO, Ground::Village),
+        (crate::den::DEN, Ground::Den),
+        (crate::shrine::HILL, Ground::Shrine),
+    ] {
+        let (x, z) = Village::little_door(ground).unwrap_or_default();
+        let name = locale.0.t("building.little_door");
+        let at = base + Vec3::new(x, 3.1, z);
+        crate::story_view::label(&mut commands, name, at, ROOF_BLUE).insert(DoorLabel);
     }
 }
 

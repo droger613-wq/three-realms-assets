@@ -189,6 +189,12 @@ const ICONS: &[&str] = &[
     "face_grown_blue",
     "face_grown_violet",
     "orb_blank",
+    "face_haru",
+    "face_stamp",
+    "face_cat",
+    "end_a",
+    "end_b",
+    "end_c",
 ];
 /// Emblems for the flag of the settlement, in the order of the choice.
 pub fn emblems(g: &GameState) -> [&'static str; 3] {

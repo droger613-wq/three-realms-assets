@@ -39,7 +39,7 @@ fn every_step(option: u8, mut check: impl FnMut(&str, &GameState)) {
                 break;
             }
         }
-        assert_eq!(g.story.part, 7);
+        assert_eq!(g.story.part, 8);
         let door = [(0, Side::Human), (DARK, Side::Beast), (SEAT, Side::God)];
         assert!(door.contains(&(side, g.story.side())));
     }
@@ -54,7 +54,7 @@ fn every_step_shows_a_way_on() {
         every_step(option, |id, g| {
             let s = &g.story;
             let mut say = |what: &str| bad.push(format!("{id}: {what}"));
-            if s.step == DONE && s.next_chapter().is_none() && s.part != 7 {
+            if s.step == DONE && s.next_chapter().is_none() && s.part != 8 {
                 say("no next chapter");
             }
             let menu = !s.away() && !s.in_forest();
@@ -75,7 +75,9 @@ fn every_step_shows_a_way_on() {
                 }
                 Some(Step::Say) if g.dialogue.is_none() => say("nobody speaks"),
                 Some(Step::Pick | Step::Ask) if g.question().is_none() => say("no question"),
-                Some(Step::Name | Step::NameBuddy | Step::NameDragon) if g.naming().is_none() => {
+                Some(Step::Name | Step::NameBuddy | Step::NameDragon | Step::NameCat)
+                    if g.naming().is_none() =>
+                {
                     say("nothing to name")
                 }
                 _ => {}

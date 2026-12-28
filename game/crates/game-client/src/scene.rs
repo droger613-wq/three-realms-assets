@@ -19,7 +19,7 @@ use game_core::{
     form::Form,
     gather::NodeKind,
     state::GameState,
-    story::{Goal, Ground},
+    story::{Fight, Goal, Ground},
     world::{Place, INTERACT_RANGE, WELL},
 };
 
@@ -47,6 +47,9 @@ pub struct LaneGround;
 /// Name tag floating over something in the village.
 #[derive(Component)]
 pub struct WorldLabel(pub Vec3);
+/// The name of the little door at home.
+#[derive(Component)]
+pub struct DoorLabel;
 
 #[derive(Clone, Copy, PartialEq)]
 pub enum Spot {
@@ -104,6 +107,7 @@ pub fn origin(g: &GameState) -> Vec3 {
         Ground::Gate => crate::capital::GATE,
         Ground::Candles => crate::crossing::CANDLES,
         Ground::Summit => crate::summit::SUMMIT,
+        Ground::Crossing => crate::rain::CROSSING,
     }
 }
 
@@ -668,6 +672,27 @@ pub fn sync_nodes(
 }
 
 /// Follows the player in the village; frames the lane in battle.
+/// Where the last chapter looks while there is talk: what, how much of it, and
+/// from how high.
+fn close_up(g: &GameState) -> Option<(Vec3, f32, f32)> {
+    let s = &g.story;
+    let hall = s.ground() == Ground::Temple;
+    if s.part != 8 || !(g.talking() || hall) || !in_village(g) {
+        return None;
+    }
+    let back = |far: f32, up: f32| Vec3::new(-far, up, -far);
+    match s.ground() {
+        Ground::Temple => Some((back(2.2, 2.0), 11.5, 0.72)),
+        // Low enough for a star.
+        Ground::Crossing if s.one_star() => Some((back(2.8, 3.0), 11.0, 0.42)),
+        Ground::Crossing if s.since("cross8") && !s.step.starts_with("look8") => {
+            Some((back(2.2, 1.0), 10.5, 0.85))
+        }
+        Ground::Summit if s.dinner() => Some((back(0.6, 0.8), 11.5, 0.95)),
+        _ => None,
+    }
+}
+
 pub fn camera_rig(
     game: Res<Game>,
     time: Res<Time>,
@@ -721,6 +746,11 @@ pub fn camera_rig(
         let back = Vec3::new(1.0, 0.72, 1.0).normalize();
         let at = origin(&game.0) + Vec3::new(-5.0, 2.4, -5.0);
         look(at, back, distance, Vec2::new(0.0, lift))
+    } else if let Some((at, wide, steep)) = close_up(&game.0) {
+        let distance = (wide / (2.0 * half * aspect)).max(if aspect > 1.0 { 23.0 } else { 18.0 });
+        let lift = if aspect < 1.0 { 0.26 } else { 0.42 };
+        let back = Vec3::new(1.0, steep, 1.0).normalize();
+        look(origin(&game.0) + at, back, distance, Vec2::new(0.0, lift))
     } else if stage == Stage::Village && game.0.talking() && game.0.story.crack().is_some() {
         // The pillar and the sky above it, over the heads of everybody.
         let wide = aspect > 1.0;
@@ -809,16 +839,22 @@ pub fn dress_lane(
     mut sets: Query<(&LaneSet, &mut Visibility, Has<Blossom>)>,
     ground: Single<&MeshMaterial3d<StandardMaterial>, With<LaneGround>>,
     mut mats: ResMut<Assets<StandardMaterial>>,
-    mut last: Local<Option<(bool, bool)>>,
+    mut last: Local<Option<(bool, bool, Option<Fight>)>>,
 ) {
     let cave = game.0.dungeon.is_some();
+    // The fights of the last chapter bring their own surroundings.
+    let own = game
+        .0
+        .story
+        .fight()
+        .filter(|f| !cave && f.behind_the_door());
     let winter = game.0.story.winter();
-    if *last == Some((cave, winter)) {
+    if *last == Some((cave, winter, own)) {
         return;
     }
-    *last = Some((cave, winter));
+    *last = Some((cave, winter, own));
     for (set, mut v, flower) in &mut sets {
-        *v = if set.cave == cave && !(flower && winter) {
+        *v = if set.cave == cave && !(flower && winter) && own.is_none() {
             Visibility::Inherited
         } else {
             Visibility::Hidden
@@ -827,6 +863,8 @@ pub fn dress_lane(
     if let Some(mut m) = mats.get_mut(&ground.0) {
         m.base_color = if cave {
             Color::srgb(0.50, 0.46, 0.45)
+        } else if let Some(fight) = own {
+            crate::balance::lane_floor(fight)
         } else {
             frosted(GRASS, 0.95, winter)
         };
@@ -837,12 +875,13 @@ pub fn place_labels(
     game: Res<Game>,
     ui: Res<UiState>,
     camera: Single<(&Camera, &GlobalTransform), With<Camera3d>>,
-    mut labels: Query<(&WorldLabel, &mut Node, &mut Visibility)>,
+    mut labels: Query<(&WorldLabel, &mut Node, &mut Visibility, Has<DoorLabel>)>,
 ) {
     let v = &game.0.village;
     let here = origin(&game.0) + Vec3::new(v.player_x, 0.0, v.player_z);
     let show = in_village(&game.0) && !ui.covers_world(&game.0);
-    for (label, mut node, mut visible) in &mut labels {
+    for (label, mut node, mut visible, door) in &mut labels {
+        let show = show && (!door || game.0.story.little_door());
         let near = label.0.xz().distance(here.xz()) < 13.0;
         match camera.0.world_to_viewport(camera.1, label.0) {
             // Not underneath the player card and item counters.

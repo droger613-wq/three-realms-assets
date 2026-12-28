@@ -15,6 +15,7 @@ use game_core::{
     quest::{QuestKind, QuestState},
     story::{
         Fight, Naming as Named, Side, ERRAND_NEED, LEVEL2, LEVEL3, LEVEL4, LEVEL5, LEVEL6, LEVEL7,
+        LEVEL8,
     },
 };
 
@@ -176,7 +177,7 @@ pub fn village(root: &mut ChildSpawnerCommands, v: &View) {
                 if v.g.story.goal().is_some() {
                     text(b, v.t("ui.lead"), 14.0, HONEY);
                 } else if v.g.story.all_told() {
-                    text(b, v.t("ui.story_over"), 14.0, HONEY);
+                    text(b, v.t("ui.story_end"), 14.0, HONEY);
                 }
                 for item in
                     v.g.story
@@ -242,7 +243,8 @@ pub fn next_chapter(parent: &mut ChildSpawnerCommands, v: &View) {
         4 => LEVEL4,
         5 => LEVEL5,
         6 => LEVEL6,
-        _ => LEVEL7,
+        7 => LEVEL7,
+        _ => LEVEL8,
     };
     parent
         .spawn(button_bundle(
@@ -271,7 +273,7 @@ pub fn progress(b: &mut ChildSpawnerCommands, v: &View) {
         (Some(goal), _) => goal,
         (_, Some(_)) => "ui.chapter_over".into(),
         _ if s.active() => "ui.keep_talking".into(),
-        _ => "ui.story_over".into(),
+        _ => "ui.story_end".into(),
     };
     text(b, v.t(&next), 16.0, INK_SOFT);
     next_chapter(b, v);
@@ -323,6 +325,8 @@ pub fn dialogue(root: &mut ChildSpawnerCommands, v: &View) {
                 match line.portrait.as_str() {
                     // Nobody to show: what happens, or a voice without a face.
                     "note" | "system" => {}
+                    "cat" => picture(c, v, "face_cat", 220.0),
+                    "balance" => picture(c, v, "great_scale", 150.0),
                     "scale" => picture(c, v, "great_scale", 260.0),
                     "flag" => {
                         let flag = v.g.story.flag().unwrap_or(0) as usize;
@@ -361,7 +365,8 @@ pub fn dialogue(root: &mut ChildSpawnerCommands, v: &View) {
 fn face(c: &mut ChildSpawnerCommands, v: &View, who: &str) {
     let name = match who {
         // The god speaks as a light, the agent with the hero's face.
-        "hero" if v.g.story.side() == Side::God => "face_me_lamp".into(),
+        "hero" if v.g.story.side() == Side::God && !v.g.story.own_body() => "face_me_lamp".into(),
+        "agent" if v.g.story.own_body() => cast::hero_face(v.g.story.agent()).into(),
         "hero" | "agent" => v.hero_face().into(),
         "dragon" => {
             let color = v.g.story.young_dragon().unwrap_or(0);
@@ -424,8 +429,11 @@ pub fn question(root: &mut ChildSpawnerCommands, v: &View) {
             .with_children(|c| {
                 // Low screens need the room for the answers.
                 if v.h > 480.0 {
-                    let dragon = v.g.naming() == Some(Named::Dragon);
-                    face(c, v, if dragon { "dragon" } else { "hero" });
+                    match v.g.naming() {
+                        Some(Named::Cat) => picture(c, v, "face_cat", 220.0),
+                        Some(Named::Dragon) => face(c, v, "dragon"),
+                        _ => face(c, v, "hero"),
+                    }
                 }
                 c.spawn(panel(Node {
                     padding: UiRect::all(px(12)),
@@ -446,6 +454,7 @@ pub fn question(root: &mut ChildSpawnerCommands, v: &View) {
                         let (title, whose) = match v.g.naming() {
                             Some(Named::Dragon) => ("ch2.dragon.name", Naming::Dragon),
                             Some(Named::Buddy) => ("m1.buddy", Naming::Buddy),
+                            Some(Named::Cat) => ("ch8.cat.name", Naming::Cat),
                             _ => ("ch1.name", Naming::Base),
                         };
                         text(b, v.t(title), 18.0, INK);
@@ -648,6 +657,8 @@ pub fn battle(root: &mut ChildSpawnerCommands, v: &View) {
                     Some(Fight::Guards) => "face_guard",
                     Some(Fight::Frost) => "face_frost",
                     Some(Fight::Blank) => "face_blank",
+                    Some(Fight::Stamps) => "face_stamp",
+                    Some(Fight::Scale) => "great_scale",
                     Some(Fight::Statues) => "face_statue",
                     Some(Fight::Tourney) => "face_gladiator",
                     Some(Fight::Cloaks | Fight::Horns) => "face_bandit",

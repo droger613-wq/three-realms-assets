@@ -72,6 +72,7 @@ mod tests {
             "ch2.",
             "ch3.",
             "ch4.",
+            "ch8.",
             "wonder.",
         ];
         let mut keys: Vec<String> = source

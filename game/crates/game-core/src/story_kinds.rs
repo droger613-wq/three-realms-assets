@@ -35,6 +35,10 @@ pub enum Fight {
     Forgotten,
     /// A large white nothing that would rather forget.
     Blank,
+    /// Large stamps on foot, true to a very old rule.
+    Stamps,
+    /// The great scale, which has carried everything alone.
+    Scale,
 }
 
 /// Where the hero of the story lives or wakes up.
@@ -72,6 +76,8 @@ pub enum Ground {
     Candles,
     /// The mountain in the north, under the crack in the sky.
     Summit,
+    /// Behind the door: a level crossing where it is always that evening.
+    Crossing,
 }
 
 /// Which light the world is in.

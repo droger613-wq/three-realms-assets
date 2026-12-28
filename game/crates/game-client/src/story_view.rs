@@ -193,7 +193,8 @@ pub fn sync_people(
     let here = origin(g);
     let key = |town: bool, n: &Npc| {
         let lies = g.story.lies_down(&n.id);
-        format!("{town}{here}{}{}{}{lies}", n.id, n.x, n.z)
+        let away = g.story.looks_away(&n.id);
+        format!("{town}{here}{}{}{}{lies}{away}", n.id, n.x, n.z)
     };
     let guests = g.story.town_guests();
     let village = g.village.npcs.iter().map(|n| (key(false, n), here, n));
@@ -214,7 +215,12 @@ pub fn sync_people(
             // Inside the door, above the broken pillar.
             at.y += crate::summit::DOORSTEP;
         }
-        let turn = if base == TOWN { 0.0 } else { 0.7 };
+        let turn = match base == TOWN {
+            true => 0.0,
+            // Not yet: he looks at the rails.
+            _ if g.story.looks_away(&n.id) => 0.7 + std::f32::consts::PI,
+            _ => 0.7,
+        };
         let mut place = Transform::from_translation(at)
             .with_scale(Vec3::splat(look.size))
             .with_rotation(Quat::from_rotation_y(turn));
@@ -240,7 +246,10 @@ pub fn sync_people(
             who.insert(crate::capital::EMPTY_STEEL);
         }
         if n.id == "umbrella" {
-            crate::vault::hold_umbrella(&mut who, &assets);
+            crate::vault::hold_umbrella(&mut who, &assets, None);
+        }
+        if n.id == "haru" {
+            crate::vault::hold_umbrella(&mut who, &assets, Some(crate::vault::MENDED));
         }
         if look.walk.is_some() {
             who.insert(Actor::new(&assets, look.model));

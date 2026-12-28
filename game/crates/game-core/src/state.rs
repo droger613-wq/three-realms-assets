@@ -101,6 +101,8 @@ pub enum Visit {
     Dungeon,
     Harvest,
     Town,
+    /// The three ways the story can end.
+    Endings,
     /// Now rested (the next battle starts with a shield).
     Rested,
     NotEnoughGold,
@@ -209,7 +211,7 @@ impl GameState {
     }
     /// The settlement keeps working whatever the player is doing.
     pub fn tick_town(&mut self, dt: f32) {
-        self.town.tick(dt, &mut self.rng);
+        self.town.tick(dt * self.story.home_pace(), &mut self.rng);
         self.check_raised();
     }
     pub fn area_open(&self, area: Area) -> bool {
@@ -347,6 +349,8 @@ impl GameState {
             "craft" if !self.story.smithy_open() => Visit::Closed,
             "farm" if !self.story.town_open() => Visit::Closed,
             "quest_board" => Visit::Guild,
+            "endings" if self.story.endings_open() => Visit::Endings,
+            "endings" => Visit::Closed,
             "shop" => Visit::Shop,
             "craft" => Visit::Smithy,
             "dungeon" => Visit::Dungeon,

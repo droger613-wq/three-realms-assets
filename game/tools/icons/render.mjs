@@ -109,6 +109,9 @@ const jobs = [
   { n: 'face_blank', rune: 'blank', w: 256, yaw: 14, pitch: 6 }, orb('blank', { rune: 'forgot' }),
   head('fishman', '../catalog_a01/a01_02_fisherman_m', { head: 1.0, y: 1.55, pose: 'Idle_Rig' }),
   ...['red', 'blue', 'violet'].map(c => head('grown_' + c, '../monsters/dragon_grown_' + c, { head: 1.05, y: 1.75, yaw: 8, pitch: 6, pose: 'Idle_Flap' })),
+  // The last chapter.
+  head('haru', '../characters_art/char_13_nameless', { head: 1.2, y: 1.6, umbrella: 0x59b4ff }), { n: 'face_stamp', rune: 'stamp', w: 256, yaw: 22, pitch: 12 },
+  { n: 'face_cat', rune: 'cat', w: 256, yaw: 16, pitch: 8 }, ...['a', 'b', 'c'].map(e => ({ n: 'end_' + e, rune: 'end_' + e, w: 128, yaw: 25, pitch: e === 'b' ? 50 : 14 })),
 ].filter(j => !process.argv[2] || process.argv.slice(2).includes(j.n)); // names as arguments: only those
 const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
 const page = await browser.newPage();

@@ -2,6 +2,7 @@
 //! chairs, the small room somebody lived in, the round door at the bottom, and
 //! the two figures who are made of more than one model.
 use crate::{
+    capital::Paint,
     fair::{block, child, root, BEAM, PLANK},
     scene::Kit,
 };
@@ -363,10 +364,17 @@ pub fn darken(
     }
 }
 /// The umbrella that is carried by the one who has no name.
-pub fn hold_umbrella(who: &mut EntityCommands, assets: &AssetServer) {
+pub fn hold_umbrella(who: &mut EntityCommands, assets: &AssetServer, paint: Option<Paint>) {
     let scene = assets.load(format!("{UMBRELLA_OPEN}#Scene0"));
-    who.with_child((
-        WorldAssetRoot(scene),
-        Transform::from_xyz(0.45, 1.5, 0.15).with_scale(Vec3::splat(1.5)),
-    ));
+    who.with_children(|w| {
+        let mut umbrella = w.spawn((
+            WorldAssetRoot(scene),
+            Transform::from_xyz(0.45, 1.5, 0.15).with_scale(Vec3::splat(1.5)),
+        ));
+        if let Some(paint) = paint {
+            umbrella.insert(paint);
+        }
+    });
 }
+/// As blue as on the day it was made.
+pub const MENDED: Paint = Paint(Color::srgb(0.30, 0.68, 1.0));

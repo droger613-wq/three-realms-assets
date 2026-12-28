@@ -42,7 +42,7 @@ impl Story {
     }
     /// How far the crack has opened: a line, a wide gap, a door.
     pub fn crack(&self) -> Option<u8> {
-        if self.ground() != Ground::Summit {
+        if self.part != 7 || self.ground() != Ground::Summit {
             None
         } else if self.reached("door7") {
             Some(2)
@@ -266,6 +266,7 @@ impl Story {
         if self.picked("gift7", 2) {
             b.chain += 0.05;
         }
+        self.on_the_road(b);
     }
 }
 

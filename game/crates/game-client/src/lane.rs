@@ -119,7 +119,9 @@ pub fn setup(
 }
 
 /// Friends of the second chapter, who are only there for one fight.
-const FRIENDS: [(&str, f32, f32); 10] = [
+const FRIENDS: [(&str, f32, f32); 12] = [
+    ("grum", -1.4, -1.6),
+    ("haru", -1.5, -1.6),
     ("captain", -1.4, -1.6),
     ("sephia", -2.2, -1.5),
     ("ryan", -1.3, -1.5),
@@ -143,7 +145,7 @@ pub fn bring_friends(
         match (g.battle.is_some() && g.story.beside(who), old) {
             (true, None) => {
                 let look = cast::person(who);
-                commands.spawn((
+                let mut friend = commands.spawn((
                     Actor::new(&assets, look.model),
                     Transform::from_xyz(LANE_X + x, look.lift, z)
                         .with_scale(Vec3::splat(look.size))
@@ -151,6 +153,9 @@ pub fn bring_friends(
                     Visibility::default(),
                     Companion { beat: z, who },
                 ));
+                if who == "haru" {
+                    crate::vault::hold_umbrella(&mut friend, &assets, Some(crate::vault::MENDED));
+                }
             }
             (false, Some(e)) => commands.entity(e).despawn(),
             _ => {}
@@ -216,7 +221,7 @@ pub fn stage_hero(
         if beat < time.delta_secs() && !friend.busy() {
             friend.play_once(match c.who {
                 "baru" => Clip::Cheer,
-                "buddy" | "ryan" | "captain" | "tiger" => Clip::Slice,
+                "buddy" | "ryan" | "captain" | "tiger" | "grum" => Clip::Slice,
                 _ => Clip::Shoot,
             });
         }
@@ -237,6 +242,7 @@ pub fn sync_enemies(
     locale: Res<UiLocale>,
     mut bare: Local<bool>,
     mut blanks: Local<usize>,
+    mut leans: Local<u8>,
 ) {
     let now = game
         .0
@@ -278,7 +284,7 @@ pub fn sync_enemies(
                 let mut actor = Actor::new(&assets, look.model);
                 actor.base = walk;
                 foe.insert(actor);
-            } else if !matches!(fight, Some(Fight::Frost | Fight::Blank)) {
+            } else if !cast::handmade(fight) {
                 foe.insert(WorldAssetRoot(
                     assets.load(format!("{}#Scene0", look.model)),
                 ));
@@ -342,6 +348,14 @@ pub fn sync_enemies(
     let (cam, cam_at) = *camera;
     let t = time.elapsed_secs();
     let dt = time.delta_secs();
+    let lean = b.tilt.map_or(0, |t| t.lean);
+    // It tells what to do before it can hardly be hit any more.
+    let advice = match (*leans, lean) {
+        (0 | 1, 2..) => Some("ui.leaning"),
+        (2.., 0) => Some("ui.level"),
+        _ => None,
+    };
+    *leans = lean;
     for (_, mut m, mut at) in &mut models {
         let Some(e) = b.enemies.get(m.index) else {
             continue;
@@ -389,6 +403,12 @@ pub fn sync_enemies(
                 let words = locale.0.t("ui.forgotten").into();
                 floating(&mut commands, words, p, 24.0, PLASTER, 1.8);
             }
+        }
+        if let Some((words, size)) = advice.zip(cam.logical_viewport_size()) {
+            // On the free ground before the road, clear of names and numbers.
+            let field = crate::board::Geometry::new(size.x, size.y).field;
+            let p = Vec2::new(field.center().x, field.max.y - 34.0);
+            floating(&mut commands, locale.0.t(words).into(), p, 26.0, HONEY, 2.2);
         }
         // Slimes wobble along; skeletons have a walk of their own.
         let wobble = if m.walks { 0.0 } else { 0.07 };

@@ -128,6 +128,7 @@ pub fn open(root: &mut ChildSpawnerCommands, v: &View) {
         Modal::Harvest => modes::harvest_gate(root, v),
         Modal::Plot(i) => modes::plot(root, v, i),
         Modal::Orders => modes::orders(root, v),
+        Modal::Endings => endings(root, v),
         Modal::Title | Modal::NewGame => {}
         Modal::Menu => sheet(root, v, &v.t("ui.menu"), true, |p| {
             body(p, |b| {
@@ -167,6 +168,29 @@ pub fn open(root: &mut ChildSpawnerCommands, v: &View) {
             })
         }),
     }
+}
+
+/// All three ways it can end, for a second look.
+fn endings(root: &mut ChildSpawnerCommands, v: &View) {
+    sheet(root, v, &v.t("ui.endings"), true, |p| {
+        body(p, |b| {
+            text(b, v.t("ui.endings.note"), 15.0, INK_SOFT);
+            for (i, id) in ["a", "b", "c"].into_iter().enumerate() {
+                let i = i as u8;
+                let title = v.t(&format!("ui.ending.{id}"));
+                let mine = v.g.story.picked("end8", i);
+                let note = if mine {
+                    v.t("ui.ending.mine")
+                } else {
+                    String::new()
+                };
+                entry(b, v, &format!("end_{id}"), title, note, |r| {
+                    let color = if mine { ROOF_ORANGE } else { ROOF_BLUE };
+                    button(r, &v.t("ui.watch"), Act::WatchEnding(i), color);
+                });
+            }
+        })
+    });
 }
 
 /// One of several settings side by side.

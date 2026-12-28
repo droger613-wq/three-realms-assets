@@ -2,6 +2,7 @@
 //! the same screens are played by clicking and dragging with the mouse.
 mod act;
 mod actors;
+mod balance;
 mod board;
 mod burst;
 mod capital;
@@ -18,6 +19,7 @@ mod modals;
 mod modes;
 mod naming;
 mod north;
+mod rain;
 mod save;
 mod scene;
 mod shrine;
@@ -43,7 +45,9 @@ pub struct UiLocale(pub i18n::Locale);
 impl UiLocale {
     /// Text for `key`, with the hero's name filled in.
     pub fn with_name(&self, key: &str, g: &GameState) -> String {
-        let name = if g.player_name.is_empty() {
+        let name = if g.story.nameless() {
+            "　　" // nobody remembers it
+        } else if g.player_name.is_empty() {
             self.0.t("hero.default")
         } else {
             &g.player_name
@@ -62,6 +66,7 @@ impl UiLocale {
             .replace("{base}", base)
             .replace("{buddy}", &g.story.buddy)
             .replace("{dragon}", &g.story.dragon)
+            .replace("{cat}", &g.story.cat)
             .replace("{form}", form)
             .replace("{agent}", agent)
     }
@@ -114,7 +119,7 @@ fn main() {
                 north::setup,
                 vault::setup,
                 capital::setup,
-                (crossing::setup, summit::setup),
+                (crossing::setup, summit::setup, rain::setup, balance::setup),
                 winter::setup,
                 ui::setup_ui,
                 sound::setup,
@@ -184,14 +189,18 @@ fn main() {
                     vault::darken,
                     capital::repaint,
                     crossing::freeze,
-                    summit::stick_together,
+                    (
+                        summit::stick_together,
+                        balance::put_together,
+                        balance::lean_over,
+                    ),
                     story_view::point_the_way,
                     story_view::sync_flag,
                     story_view::sync_wall,
                     story_view::sync_sky,
                     (
                         shrine::light_lanterns,
-                        shrine::let_it_rain,
+                        (shrine::let_it_rain, rain::hold_the_rain),
                         shrine::float_spirit,
                         fair::sync_scenery,
                         winter::cover,

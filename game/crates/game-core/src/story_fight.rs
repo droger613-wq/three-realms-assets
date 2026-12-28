@@ -59,6 +59,9 @@ impl Story {
             // A thousand names at once, or somebody who knows it by heart.
             Fight::Blank if self.picked("face7", 2) => *rest *= 0.8,
             Fight::Blank if self.side() != Side::God || self.picked("face7", 1) => *rest *= 0.88,
+            // A thousand voices, or somebody who holds the umbrella.
+            Fight::Scale if self.picked("face8", 2) => *rest *= 0.8,
+            Fight::Scale if self.side() != Side::God || self.picked("face8", 1) => *rest *= 0.88,
             _ => {}
         }
     }
@@ -91,6 +94,8 @@ impl GameState {
             Fight::Frost => EncounterDef::FROST,
             Fight::Forgotten => EncounterDef::FORGOTTEN,
             Fight::Blank => EncounterDef::BLANK,
+            Fight::Stamps => EncounterDef::STAMPS,
+            Fight::Scale => EncounterDef::SCALE,
         };
         let mut rest = 0.8f32.powi(self.story.tries as i32);
         match fight {
@@ -126,6 +131,8 @@ impl GameState {
             self.story.ready_frost(fight, b);
             self.story.unwrap_rice(b);
             self.story.ready_blank(fight, b, &mut self.rng);
+            self.story.hold_on(b);
+            self.story.ready_scale(fight, b);
             // The longer the chain, the brighter the lamp.
             b.lantern = fight == Fight::Shadow;
             if b.lantern {
