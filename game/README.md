@@ -25,7 +25,8 @@
 - 打輸由夥伴帶回村，練到的經驗保留，可以再試。
 
 - 音效：選單可調靜音、小、中、大。瀏覽器要等玩家碰過畫面才准許出聲。素材來自 Kenney（CC0），由 `tools/build_sounds.py` 產生。
-- 背景音樂：原始檔放 `audio/bgm/`，加進 `tools/build_music.py` 的 `TRACKS` 後執行即可，有收尾的歌會自動接成循環；同一場景可以有多首（`battle_2`、`battle_3`…），每場戰鬥輪流換下一首。場景有 title、village、night、base、gather、dungeon、battle、boss，沒有檔案的場景會用替代曲或保持安靜。
+- 背景音樂：原始檔放 `audio/bgm/`，加進 `tools/build_music.py` 的 `TRACKS` 後執行即可，有收尾的歌會自動接成循環；同一場景可以有多首（`battle_2`、`battle_3`…），每場戰鬥輪流換下一首。場景有 title、village、night、base、gather、dungeon、battle、boss，以及最終章的三個結局各一首（ending_a、ending_b、ending_c）、山頂道別 goodbye、收到信 letter、最後的早晨 morning，沒有檔案的場景會用替代曲或保持安靜。
+- 離線與更新：玩過一次的內容會留在裝置上，之後不連網也能開。選單的「下載完整遊戲」會抓剩下的檔案。有新版本時標題畫面和選單會出現「更新」，玩家按了才下載，而且只抓內容有變的檔案；沒按就繼續用原本的版本。`web/list_files.py` 在建置時寫出 `files.json`（每個檔案的內容指紋和大小），`web/offline.js` 負責比對和下載，`web/sw.js` 從裝置上提供檔案，畫面在 `offline.rs`。遊戲壞掉打不開時，頁面會自己找新版本更新。
 - 存檔：每 5 秒自動存在瀏覽器的 localStorage（戰鬥和採集途中不存），開場可選繼續或新遊戲。主角名字由玩家輸入。改版後舊存檔繼續可用：地圖、配方、任務清單一律用新版的內容，缺少的欄位自動補上；讀不懂的部分只換掉那一部分，並把原存檔另留一份（`three-realms-save-kept`）。
 
 ## 模組

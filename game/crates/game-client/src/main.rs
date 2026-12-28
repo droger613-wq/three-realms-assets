@@ -19,6 +19,7 @@ mod modals;
 mod modes;
 mod naming;
 mod north;
+mod offline;
 mod rain;
 mod save;
 mod scene;
@@ -141,6 +142,7 @@ fn main() {
                     board::play_board,
                     ui::tick_game,
                     save::autosave,
+                    offline::watch,
                     sound::listen,
                     sound::play_music,
                 )

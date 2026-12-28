@@ -160,9 +160,12 @@ fn the_ending_is_the_players_choice() {
         for end in 0..4 {
             g.watch_ending(end);
             assert_eq!(g.dialogue.is_some(), end < 3);
+            // Its own tune while it is being told, and only then.
+            assert_eq!(g.ending_heard(), Some(end).filter(|e| *e < 3));
             while g.dialogue.is_some() {
                 g.next_line();
             }
+            assert_eq!(g.ending_heard(), None);
         }
         assert_eq!(g.story, before);
     }
