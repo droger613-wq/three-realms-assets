@@ -254,7 +254,7 @@ pub fn harvest_gate(root: &mut ChildSpawnerCommands, v: &View) {
                     let ore = |e: &OrbColor| v.t(&format!("item.{}", e.ore()));
                     let ores: Vec<_> = area.elements().iter().map(ore).collect();
                     let (rich_in, level) = (v.t("harvest.rich"), area.level());
-                    format!("{rich_in}{rich}　Lv{level}\n{}", ores.join("、"))
+                    format!("{rich_in}{rich}　Lv{level}\n{}", ores.join(&v.t("ui.list")))
                 } else {
                     v.t("harvest.locked")
                 };

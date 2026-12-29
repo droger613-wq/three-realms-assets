@@ -274,7 +274,22 @@ pub fn item_icon(id: &str) -> &str {
 pub fn text(parent: &mut ChildSpawnerCommands, s: impl Into<String>, size: f32, color: Color) {
     parent.spawn(text_bundle(s, size, color));
 }
+/// About how wide a text is, in Latin letters; a Chinese character counts for two.
+pub fn letters(s: &str) -> usize {
+    s.chars().map(|c| 1 + usize::from(!c.is_ascii())).sum()
+}
 pub fn text_bundle(s: impl Into<String>, size: f32, color: Color) -> impl Bundle {
+    let s: String = s.into();
+    // Chinese has no spaces: allow a break after any character. Words of other
+    // languages stay whole.
+    let linebreak = if s
+        .chars()
+        .any(|c| ('\u{3000}'..'\u{a000}').contains(&c) && c != '\u{3000}')
+    {
+        LineBreak::AnyCharacter
+    } else {
+        LineBreak::WordOrCharacter
+    };
     (
         Text::new(s),
         TextFont {
@@ -283,8 +298,7 @@ pub fn text_bundle(s: impl Into<String>, size: f32, color: Color) -> impl Bundle
         },
         TextColor(color),
         TextLayout {
-            // Chinese has no spaces: allow a break after any character.
-            linebreak: LineBreak::AnyCharacter,
+            linebreak,
             ..default()
         },
     )

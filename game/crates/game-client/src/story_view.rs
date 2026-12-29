@@ -202,7 +202,8 @@ pub fn sync_people(
     let wanted: Vec<_> = village.chain(town).collect();
     let mut known = vec![];
     for (e, p) in &there {
-        if wanted.iter().any(|w| w.0 == p.0) {
+        // In another language everyone comes in again, with a new name tag.
+        if wanted.iter().any(|w| w.0 == p.0) && !locale.is_changed() {
             known.push(p.0.clone());
         } else {
             commands.entity(e).despawn();

@@ -81,6 +81,8 @@ pub enum Act {
     /// Index into `sound::LEVELS`.
     Volume(usize),
     Music(usize),
+    /// Code of the language to play in.
+    Language(&'static str),
     /// Back to the title screen.
     ToTitle,
     /// Continue the saved game.
@@ -190,7 +192,7 @@ pub fn carry_out(
     mut acts: MessageReader<DoAct>,
     mut game: ResMut<Game>,
     mut ui: ResMut<UiState>,
-    locale: Res<UiLocale>,
+    mut locale: ResMut<UiLocale>,
     time: Res<Time>,
     mut asked: Local<f32>,
 ) {
@@ -207,6 +209,13 @@ pub fn carry_out(
                 | Act::SuggestName
         );
         if choice && early {
+            continue;
+        }
+        if let Act::Language(code) = act {
+            if locale.0.code != *code {
+                locale.0 = crate::i18n::Locale::of(code);
+                crate::i18n::keep(code);
+            }
             continue;
         }
         if let Some(message) = run(&mut game.0, &mut ui, &locale, act) {
@@ -375,6 +384,7 @@ fn run(g: &mut GameState, ui: &mut UiState, loc: &UiLocale, act: &Act) -> Option
         }
         Act::Volume(level) => sound::set_level(ui, *level),
         Act::Music(level) => sound::set_music_level(ui, *level),
+        Act::Language(_) => {} // see `carry_out`
         Act::ToTitle => {
             save::store(g);
             ui.show_title();

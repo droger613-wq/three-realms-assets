@@ -224,7 +224,10 @@ pub fn village(root: &mut ChildSpawnerCommands, v: &View) {
                     ))
                     .with_children(|b| {
                         icon(b, v.art, name, (side * 0.72).min(52.0));
-                        b.spawn(text_bundle(v.t(key), 15.0, INK))
+                        let name = v.t(key);
+                        // Long words shrink rather than leave their tile.
+                        let size = 15.0 * (side / (letters(&name) as f32 * 9.0)).min(1.0);
+                        b.spawn(text_bundle(name, size, INK))
                             .insert(TextLayout::no_wrap());
                     });
                 }
@@ -470,7 +473,7 @@ pub fn question(root: &mut ChildSpawnerCommands, v: &View) {
                     text(b, v.t(&ask.title), 18.0, INK);
                     // Low screens show many answers in two columns, to leave
                     // room for what is asked about.
-                    let short = ask.options.iter().all(|o| v.t(&o.0).chars().count() < 6);
+                    let short = ask.options.iter().all(|o| letters(&v.t(&o.0)) < 12);
                     let pairs = v.h <= 480.0 && ask.options.len() > 2 && short;
                     b.spawn(Node {
                         flex_wrap: FlexWrap::Wrap,

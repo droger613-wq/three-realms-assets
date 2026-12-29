@@ -113,6 +113,35 @@ fn everybody_finds_a_place_behind_the_door() {
         assert!(at("dinner8").story.dinner() && !at("bye8").story.dinner());
     }
 }
+/// Every wrong answer gives a hint, and nothing else happens.
+#[test]
+fn the_riddle_waits_for_the_right_name() {
+    let listen = |g: &mut GameState| {
+        while g.dialogue.is_some() {
+            g.next_line();
+        }
+    };
+    for side in [Side::Human, Side::God] {
+        let mut g = eighth(side, 7, "riddle8", &|_| 0);
+        for wrong in [0, 0, 1, 3] {
+            g.answer(wrong);
+            assert!(g.dialogue.is_some());
+            listen(&mut g);
+            assert_eq!(g.story.step, "riddle8");
+            assert!(g.question().unwrap().options[wrong as usize].1);
+        }
+        assert!(!g.story.picks.contains_key("riddle8"));
+        g.answer(2);
+        // Leaving while the right answer is being talked about loses nothing.
+        let mut back = GameState::from_json(&g.to_json()).unwrap();
+        back.resume_story();
+        for g in [&mut g, &mut back] {
+            listen(g);
+            assert!(g.story.reached("falls8"));
+        }
+    }
+    assert!(BEAST8.position("riddle8").is_none());
+}
 #[test]
 fn rain_waits_for_a_name() {
     for (side, _) in stories() {
@@ -142,7 +171,7 @@ fn the_ending_is_the_players_choice() {
             assert_eq!(at("scale8").story.great_scale(), Some(Scales::Leaning));
             assert_eq!(at("calm8").story.great_scale(), Some(Scales::Resting));
             assert_eq!(at("door8").story.great_scale(), Some(Scales::Ending(end)));
-            let last = format!("{}.ending8.{}.1", chapter.prefix, LETTERS[end as usize]);
+            let last = format!("{}.ending8.{}.3", chapter.prefix, LETTERS[end as usize]);
             let told = |g: &GameState| g.dialogue.as_ref().unwrap().lines.last().cloned();
             assert_eq!(told(&at("ending8")).unwrap().text_key, last);
         }

@@ -16,7 +16,18 @@ pub enum Naming {
     /// And the last one in the story: a cat.
     Cat,
 }
-pub const MAX_NAME: usize = 8;
+/// Eight Chinese characters or twelve Latin letters: about as wide as each other.
+const MAX_NAME: usize = 24;
+fn shortened(name: &str) -> String {
+    let mut left = MAX_NAME;
+    let fits = |c: &char| {
+        let size = if c.is_ascii() { 2 } else { 3 };
+        let ok = left >= size;
+        left = if ok { left - size } else { 0 };
+        ok
+    };
+    name.chars().take_while(fits).collect()
+}
 
 #[cfg(target_arch = "wasm32")]
 mod page {
@@ -57,12 +68,8 @@ pub fn ask(loc: &UiLocale, purpose: Naming, current: &str, problem: &str) {
 
 /// The usable name, or what to tell the player.
 pub fn check(loc: &UiLocale, typed: &str) -> Result<String, String> {
-    let name: String = typed
-        .trim()
-        .chars()
-        .filter(|c| !c.is_control())
-        .take(MAX_NAME)
-        .collect();
+    let name: String = typed.trim().chars().filter(|c| !c.is_control()).collect();
+    let name = shortened(&name).trim_end().to_string();
     if name.is_empty() {
         return Err(loc.0.t("hero.name.empty").into());
     }
@@ -111,6 +118,7 @@ mod tests {
             check(&loc, "一二三四五六七八九"),
             Ok("一二三四五六七八".into())
         );
+        assert_eq!(check(&loc, "Chestnut Hill"), Ok("Chestnut Hil".into()));
         assert!(check(&loc, " \n").is_err());
         assert!(check(&loc, "🐉").unwrap_err().ends_with("🐉"));
     }

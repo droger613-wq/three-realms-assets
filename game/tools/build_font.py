@@ -13,7 +13,9 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 ASSETS = ROOT / "crates/game-client/assets"
 URL = "https://raw.githubusercontent.com/google/fonts/main/ofl/huninn/Huninn-Regular.ttf"
 
-chars = set("".join(json.loads((ASSETS / "i18n/zh-TW.json").read_text("utf-8")).values()))
+chars = set()
+for texts in sorted((ASSETS / "i18n").glob("*.json")):
+    chars |= set("".join(json.loads(texts.read_text("utf-8")).values()))
 chars |= {chr(c) for c in range(32, 127)} | set("，。、！？：；「」（）…—·×＋\u3000")
 # Players type their own name: cover the 5401 everyday characters (Big5 level 1).
 typed = {bytes([hi, lo]) for hi in range(0xA4, 0xC7) for lo in [*range(0x40, 0x7F), *range(0xA1, 0xFF)]}

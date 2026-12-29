@@ -74,7 +74,9 @@ fn every_step_shows_a_way_on() {
                     }
                 }
                 Some(Step::Say) if g.dialogue.is_none() => say("nobody speaks"),
-                Some(Step::Pick | Step::Ask) if g.question().is_none() => say("no question"),
+                Some(Step::Pick | Step::Ask | Step::Riddle(_)) if g.question().is_none() => {
+                    say("no question")
+                }
                 Some(Step::Name | Step::NameBuddy | Step::NameDragon | Step::NameCat)
                     if g.naming().is_none() =>
                 {
