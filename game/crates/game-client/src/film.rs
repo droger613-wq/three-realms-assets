@@ -2,6 +2,7 @@
 //! and what makes a hit felt: a shake of the camera and a blink of stillness.
 use crate::{
     burst::{BurstArt, Piece, Thrower},
+    flame::FlameArt,
     lane::{element_color, BoltArt},
 };
 use bevy::{asset::RenderAssetUsages, mesh::PrimitiveTopology, prelude::*};
@@ -201,7 +202,7 @@ pub fn show_lane_blows(
     mut commands: Commands,
     mut blows: ResMut<LaneBlows>,
     art: Res<BurstArt>,
-    films: Res<Films>,
+    (films, flames): (Res<Films>, Res<FlameArt>),
     bolts: Res<BoltArt>,
     time: Res<Time>,
     mut punch: ResMut<Punch>,
@@ -215,6 +216,7 @@ pub fn show_lane_blows(
         commands: &mut commands,
         art: &art,
         films: &films,
+        flames: &flames,
         facing: camera.rotation(),
         alive: pieces.iter().len(),
         seed: time.elapsed().as_millis() as u32,

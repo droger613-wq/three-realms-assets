@@ -11,6 +11,7 @@ mod crossing;
 mod den;
 mod fair;
 mod film;
+mod flame;
 mod harvest_view;
 mod hud;
 mod i18n;
@@ -94,6 +95,7 @@ fn main() {
                     ..default()
                 }),
         )
+        .add_plugins(flame::FlamePlugin)
         .insert_resource(Game(GameState::new_game(7)))
         .insert_resource(UiLocale(locale))
         .init_resource::<input::Pointer>()

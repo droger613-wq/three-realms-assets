@@ -2,11 +2,17 @@
 //! shape, whatever is hit throws sparks, whatever is calmed goes up in a puff.
 use crate::{
     film::{Film, Films},
+    flame::{way, Flame, FlameArt, Shape},
     harvest_view::RunPiece,
     lane::{element_color, BoltArt},
     scene::Kit,
 };
-use bevy::{asset::RenderAssetUsages, light::NotShadowCaster, mesh::PrimitiveTopology, prelude::*};
+use bevy::{
+    asset::RenderAssetUsages,
+    light::NotShadowCaster,
+    mesh::{MeshTag, PrimitiveTopology},
+    prelude::*,
+};
 use game_core::orb::OrbColor;
 use std::f32::consts::{FRAC_PI_2, TAU};
 
@@ -193,6 +199,7 @@ pub struct Thrower<'a, 'w, 's> {
     pub commands: &'a mut Commands<'w, 's>,
     pub art: &'a BurstArt,
     pub films: &'a Films,
+    pub flames: &'a FlameArt,
     /// Turned like the camera, for flat shapes.
     pub facing: Quat,
     pub alive: usize,
@@ -256,8 +263,63 @@ impl Thrower<'_, '_, '_> {
         self.film(film, at, size, wait, self.facing, 0);
     }
 
+    /// Fire trails the blade, and sparks fly off where it has just been.
+    fn fire_swing(&mut self, at: Vec3, turn: Quat, reach: f32) {
+        let flames = self.flames;
+        // From high on one side to low on the other, now this way, now that.
+        let lean = if self.chance() < 0.5 { 0.24 } else { -0.24 };
+        let turn = turn * Quat::from_rotation_z(lean);
+        for shape in [Shape::Cut, Shape::Wall] {
+            let flame = Flame {
+                shape,
+                seed: (self.chance() * 255.0) as u8,
+            };
+            self.alive += 1;
+            self.commands.spawn((
+                Mesh3d(flames.mesh(shape).clone()),
+                MeshMaterial3d(flames.paint.clone()),
+                MeshTag::new(flame.tag(0.0)),
+                Transform::from_translation(at)
+                    .with_rotation(turn)
+                    .with_scale(Vec3::splat(0.001)),
+                NotShadowCaster,
+                RunPiece,
+                flame,
+                Piece {
+                    life: 0.5,
+                    size: Vec3::splat(reach),
+                    ..default()
+                },
+            ));
+        }
+        if self.full() {
+            return;
+        }
+        let art = self.art;
+        for i in 0..9 {
+            let u = (i as f32 + self.chance()) / 9.0;
+            let (out, luck) = (turn * way(u), self.chance());
+            let paint = [SPARK, OrbColor::Fire as usize, PALE][i % 3];
+            let piece = Piece {
+                age: -0.17 * u,
+                life: 0.3 + luck * 0.2,
+                size: Vec3::splat(0.09 + luck * 0.1),
+                fly: out * (1.2 + luck * 2.0) + Vec3::Y * (1.6 + luck * 1.8),
+                fall: 3.0,
+                spin: 2.0,
+                ..default()
+            };
+            let on = at + out * reach * (0.85 + 0.3 * luck);
+            self.throw(&art.ball, &art.solid[paint], on, Quat::IDENTITY, piece);
+        }
+    }
+
     /// The weapon's own swing in front of the hero.
     pub fn swing(&mut self, at: Vec3, turn: Quat, reach: f32, element: Option<OrbColor>) {
+        if element == Some(OrbColor::Fire) {
+            self.fire_swing(at, turn, reach);
+            return;
+        }
         let art = self.art;
         let paint = element.map_or(PALE, |e| e as usize);
         for (size, paint, life) in [
@@ -651,10 +713,16 @@ pub fn move_pieces(
     mut commands: Commands,
     time: Res<Time>,
     films: Res<Films>,
-    mut pieces: Query<(Entity, &mut Piece, &mut Transform, Option<&mut Mesh3d>)>,
+    mut pieces: Query<(
+        Entity,
+        &mut Piece,
+        &mut Transform,
+        Option<&mut Mesh3d>,
+        Option<(&Flame, &mut MeshTag)>,
+    )>,
 ) {
     let dt = time.delta_secs();
-    for (e, mut p, mut t, mesh) in &mut pieces {
+    for (e, mut p, mut t, mesh, flame) in &mut pieces {
         p.age += dt;
         if p.age >= p.life {
             commands.entity(e).despawn();
@@ -671,7 +739,11 @@ pub fn move_pieces(
                 mesh.0 = now.clone();
             }
         }
-        let size = if p.film.is_some() {
+        let drawn = p.film.is_some() || flame.is_some();
+        if let Some((flame, mut tag)) = flame {
+            tag.value = flame.tag(k);
+        }
+        let size = if drawn {
             1.0
         } else if p.swell {
             1.0 - 0.75 * (1.0 - k).powi(3)
