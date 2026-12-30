@@ -25,10 +25,10 @@ fn cloud(p: vec2<f32>) -> f32 {
 }
 /// Few flat colours with soft borders, like everything else in this world.
 fn fire(heat: f32) -> vec3<f32> {
-    var c = vec3(0.80, 0.05, 0.01);
-    c = mix(c, vec3(1.00, 0.22, 0.02), smoothstep(0.26, 0.32, heat));
-    c = mix(c, vec3(1.00, 0.56, 0.06), smoothstep(0.48, 0.54, heat));
-    c = mix(c, vec3(1.00, 0.92, 0.55), smoothstep(0.72, 0.79, heat));
+    var c = vec3(0.62, 0.02, 0.00);
+    c = mix(c, vec3(1.00, 0.09, 0.00), smoothstep(0.27, 0.33, heat));
+    c = mix(c, vec3(1.00, 0.30, 0.01), smoothstep(0.50, 0.56, heat));
+    c = mix(c, vec3(1.00, 0.72, 0.14), smoothstep(0.76, 0.82, heat));
     return c;
 }
 
@@ -49,32 +49,32 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
     let ends = smoothstep(0.0, 0.16, u) * smoothstep(0.0, 0.05, 1.0 - u);
 
     // Tongues run back along the cut and away from it.
-    let flow = vec2(u * 7.0 + k * 5.0, v * 2.6 - k * 7.0) + vec2(seed * 3.7, seed * 1.3);
-    let tongues = cloud(flow) * 0.65 + cloud(flow * 2.3 + 11.0) * 0.35;
+    let flow = vec2(u * 15.0 + v * 2.5 + k * 6.0, v * 2.2 - k * 8.0) + vec2(seed * 3.7, seed * 1.3);
+    let tongues = cloud(flow) * 0.62 + cloud(flow * 2.3 + 11.0) * 0.38;
 
     var shape: f32;
     if wall {
         // Hot at the foot, ragged at the top.
-        shape = 1.05 - v * 1.25 + (tongues - 0.5) * 1.5 * (0.3 + v);
-        shape *= smoothstep(0.0, 0.10, v);
+        shape = 0.92 - v * 1.15 + (tongues - 0.5) * 2.2 * (0.25 + v);
+        shape *= smoothstep(0.0, 0.35, v);
     } else {
         // The edge of the cut is bright; from it the fire licks outwards.
         let edge = v - 0.58;
         let inside = 1.0 + edge / mix(0.16, 0.50, ends * smoothstep(0.0, 0.5, u));
         let outside = 1.0 - edge / 0.40;
-        shape = select(outside, inside, edge < 0.0) + (tongues - 0.5) * 1.1;
+        shape = select(outside, inside, edge < 0.0) + (tongues - 0.5) * 1.5;
     }
     // Right behind the blade it burns hottest.
     let glow = 0.35 * (1.0 - smoothstep(0.0, 0.22, behind)) * (1.0 - smoothstep(0.30, 0.5, k));
-    let heat = clamp((shape * (0.45 + 0.55 * left) - (1.0 - left) * 0.75) * 0.85 + glow, 0.0, 1.0);
+    let heat = clamp((shape * (0.45 + 0.55 * left) - (1.0 - left) * 0.75) * 0.80 + glow, 0.0, 1.0);
     let cover = smoothstep(0.14, 0.20, heat) * front * ends;
     if cover < 0.01 {
         discard;
     }
     // Brighter than white where it is hot, as in `burst`.
-    var color = vec4(fire(heat) * (1.5 + 1.6 * heat), 1.0);
+    var color = vec4(fire(heat) * (1.1 + 1.5 * heat), 1.0);
 @if(TONEMAP_IN_SHADER)
     color = tone_mapping(color, view_bindings::view.color_grading);
     // Premultiplied: the hot part covers, the rest also lets the ground shine through.
-    return vec4(color.rgb * cover, cover * mix(0.55, 0.95, heat));
+    return vec4(color.rgb * cover, cover * mix(0.70, 1.0, heat));
 }
