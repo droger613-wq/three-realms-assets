@@ -1,4 +1,5 @@
-//! Fire that follows a blade through the air. The graphics card draws it from
+//! What follows an enchanted blade through the air: fire, a wave, leaves, rocks,
+//! rays, shadow or wind. The graphics card draws it from
 //! two bent strips, so it moves smoothly and stands in the world like the hero.
 use bevy::{
     asset::{embedded_asset, RenderAssetUsages},
@@ -10,13 +11,14 @@ use bevy::{
     },
     shader::ShaderRef,
 };
+use game_core::orb::OrbColor;
 
 /// All of them share this: what differs comes with the `MeshTag`.
 #[derive(Asset, AsBindGroup, TypePath, Clone, Default)]
-pub struct FlameMaterial {}
-impl Material for FlameMaterial {
+pub struct TrailMaterial {}
+impl Material for TrailMaterial {
     fn fragment_shader() -> ShaderRef {
-        "embedded://game_client/flame.wesl".into()
+        "embedded://game_client/trail.wesl".into()
     }
     fn alpha_mode(&self) -> AlphaMode {
         AlphaMode::Premultiplied
@@ -43,30 +45,31 @@ impl Material for FlameMaterial {
 pub enum Shape {
     /// Lies in the plane of the cut.
     Cut,
-    /// Stands on it and burns upwards.
+    /// Stands on it.
     Wall,
 }
 #[derive(Component, Clone, Copy)]
-pub struct Flame {
+pub struct Trail {
     pub shape: Shape,
-    /// Two fires never look the same.
+    /// Two of them never look the same.
     pub seed: u8,
+    pub element: OrbColor,
 }
-impl Flame {
+impl Trail {
     /// What the shader has to know, `k` of the way through its life.
     pub fn tag(self, k: f32) -> u32 {
         let k = (k.clamp(0.0, 1.0) * 4095.0) as u32;
-        k | (self.seed as u32) << 12 | (self.shape as u32) << 20
+        k | (self.seed as u32) << 12 | (self.shape as u32) << 20 | (self.element as u32) << 21
     }
 }
 
 #[derive(Resource)]
-pub struct FlameArt {
+pub struct TrailArt {
     pub cut: Handle<Mesh>,
     pub wall: Handle<Mesh>,
-    pub paint: Handle<FlameMaterial>,
+    pub paint: Handle<TrailMaterial>,
 }
-impl FlameArt {
+impl TrailArt {
     pub fn mesh(&self, shape: Shape) -> &Handle<Mesh> {
         match shape {
             Shape::Cut => &self.cut,
@@ -109,23 +112,23 @@ fn strip(shape: Shape) -> Mesh {
     .with_inserted_attribute(Mesh::ATTRIBUTE_UV_0, uv)
 }
 
-pub struct FlamePlugin;
-impl Plugin for FlamePlugin {
+pub struct TrailPlugin;
+impl Plugin for TrailPlugin {
     fn build(&self, app: &mut App) {
-        embedded_asset!(app, "flame.wesl");
-        app.add_plugins(MaterialPlugin::<FlameMaterial>::default())
+        embedded_asset!(app, "trail.wesl");
+        app.add_plugins(MaterialPlugin::<TrailMaterial>::default())
             .add_systems(Startup, setup);
     }
 }
 fn setup(
     mut commands: Commands,
     mut meshes: ResMut<Assets<Mesh>>,
-    mut paints: ResMut<Assets<FlameMaterial>>,
+    mut paints: ResMut<Assets<TrailMaterial>>,
 ) {
-    commands.insert_resource(FlameArt {
+    commands.insert_resource(TrailArt {
         cut: meshes.add(strip(Shape::Cut)),
         wall: meshes.add(strip(Shape::Wall)),
-        paint: paints.add(FlameMaterial {}),
+        paint: paints.add(TrailMaterial {}),
     });
 }
 
@@ -135,7 +138,16 @@ mod tests {
 
     #[test]
     fn the_tag_keeps_time_seed_and_shape_apart() {
-        let f = |shape, seed| Flame { shape, seed };
+        let f = |shape, seed| Trail {
+            shape,
+            seed,
+            element: OrbColor::Fire,
+        };
+        let wind = Trail {
+            element: OrbColor::Wind,
+            ..f(Shape::Cut, 0)
+        };
+        assert_eq!(wind.tag(0.0), 6 << 21);
         assert_eq!(f(Shape::Cut, 0).tag(-1.0), 0);
         assert_eq!(f(Shape::Cut, 0).tag(2.0), 0xfff);
         assert_eq!(f(Shape::Cut, 255).tag(0.0), 0xff000);

@@ -2,10 +2,10 @@
 //! shape, whatever is hit throws sparks, whatever is calmed goes up in a puff.
 use crate::{
     film::{Film, Films},
-    flame::{way, Flame, FlameArt, Shape},
     harvest_view::RunPiece,
     lane::{element_color, BoltArt},
     scene::Kit,
+    trail::{way, Shape, Trail, TrailArt},
 };
 use bevy::{
     asset::RenderAssetUsages,
@@ -199,7 +199,7 @@ pub struct Thrower<'a, 'w, 's> {
     pub commands: &'a mut Commands<'w, 's>,
     pub art: &'a BurstArt,
     pub films: &'a Films,
-    pub flames: &'a FlameArt,
+    pub trails: &'a TrailArt,
     /// Turned like the camera, for flat shapes.
     pub facing: Quat,
     pub alive: usize,
@@ -243,7 +243,7 @@ impl Thrower<'_, '_, '_> {
     }
 
     /// Plays drawn pictures here, `size` world units tall.
-    fn film(&mut self, film: Film, at: Vec3, size: f32, wait: f32, turn: Quat, tint: usize) {
+    fn film(&mut self, film: Film, at: Vec3, size: f32, wait: f32, turn: Quat) {
         let films = self.films;
         let reel = &films.0[film as usize];
         let piece = Piece {
@@ -253,38 +253,38 @@ impl Thrower<'_, '_, '_> {
             film: Some(film),
             ..default()
         };
-        let paint = &reel.paint[tint.min(reel.paint.len() - 1)];
-        self.throw(&reel.pictures[0], paint, at, turn, piece);
+        self.throw(&reel.pictures[0], &reel.paint, at, turn, piece);
     }
     /// The same, standing on the ground and turned to the camera.
     fn stand(&mut self, film: Film, at: Vec3, size: f32, wait: f32) {
         // Nearer to the camera, or the ground would hide its foot.
         let at = at + self.facing * Vec3::Z * (0.4 + size * 0.28);
-        self.film(film, at, size, wait, self.facing, 0);
+        self.film(film, at, size, wait, self.facing);
     }
 
-    /// Fire trails the blade, and sparks fly off where it has just been.
-    fn fire_swing(&mut self, at: Vec3, turn: Quat, reach: f32) {
-        let flames = self.flames;
+    /// The element trails the blade, and bits fly off where it has just been.
+    fn trail(&mut self, at: Vec3, turn: Quat, reach: f32, element: OrbColor) {
+        let trails = self.trails;
         // From high on one side to low on the other, now this way, now that.
         let lean = if self.chance() < 0.5 { 0.24 } else { -0.24 };
         let turn = turn * Quat::from_rotation_z(lean);
         for shape in [Shape::Cut, Shape::Wall] {
-            let flame = Flame {
+            let trail = Trail {
                 shape,
                 seed: (self.chance() * 255.0) as u8,
+                element,
             };
             self.alive += 1;
             self.commands.spawn((
-                Mesh3d(flames.mesh(shape).clone()),
-                MeshMaterial3d(flames.paint.clone()),
-                MeshTag::new(flame.tag(0.0)),
+                Mesh3d(trails.mesh(shape).clone()),
+                MeshMaterial3d(trails.paint.clone()),
+                MeshTag::new(trail.tag(0.0)),
                 Transform::from_translation(at)
                     .with_rotation(turn)
                     .with_scale(Vec3::splat(0.001)),
                 NotShadowCaster,
                 RunPiece,
-                flame,
+                trail,
                 Piece {
                     life: 0.5,
                     size: Vec3::splat(reach),
@@ -295,52 +295,68 @@ impl Thrower<'_, '_, '_> {
         if self.full() {
             return;
         }
-        let art = self.art;
         for i in 0..9 {
             let u = (i as f32 + self.chance()) / 9.0;
             let (out, luck) = (turn * way(u), self.chance());
-            let paint = [SPARK, OrbColor::Fire as usize, PALE][i % 3];
-            let piece = Piece {
-                age: -0.17 * u,
-                life: 0.3 + luck * 0.2,
-                size: Vec3::splat(0.09 + luck * 0.1),
-                fly: out * (1.2 + luck * 2.0) + Vec3::Y * (1.6 + luck * 1.8),
-                fall: 3.0,
-                spin: 2.0,
-                ..default()
-            };
             let on = at + out * reach * (0.85 + 0.3 * luck);
-            self.throw(&art.ball, &art.solid[paint], on, Quat::IDENTITY, piece);
+            self.bit(element, i, on, out, -0.17 * u);
         }
     }
+    /// One of the bits that fly off a trail, `out` from the hero.
+    fn bit(&mut self, element: OrbColor, i: usize, on: Vec3, out: Vec3, age: f32) {
+        let art = self.art;
+        let luck = self.chance();
+        let own = &art.solid[element as usize];
+        let pale = &art.solid[PALE];
+        let mixed = if i % 3 == 0 { pale } else { own };
+        let any = Quat::from_euler(EulerRot::YXZ, luck * TAU, luck * 9.0, 0.0);
+        // Shape, paint, size, speed away and up, weight.
+        let (mesh, paint, size, away, up, fall) = match element {
+            OrbColor::Fire => {
+                let paint = [&art.solid[SPARK], own, pale][i % 3];
+                (&art.ball, paint, 0.09 + luck * 0.1, 1.6, 2.5, 3.0)
+            }
+            OrbColor::Water => (&art.ball, mixed, 0.1 + luck * 0.14, 2.6, 3.4, 15.0),
+            OrbColor::Wood => (&art.leaf, own, 0.5 + luck * 0.35, 1.8, 1.8, 3.5),
+            OrbColor::Earth => (&art.ball, &art.stone, 0.14 + luck * 0.2, 2.2, 4.0, 17.0),
+            OrbColor::Light => (&art.star, mixed, 0.16 + luck * 0.2, 0.8, 1.0, 0.0),
+            OrbColor::Dark => (&art.ball, own, 0.12 + luck * 0.16, -2.6, 0.9, 0.0),
+            OrbColor::Wind => (&art.leaf, pale, 0.25 + luck * 0.2, 4.5, 0.8, 0.0),
+        };
+        let turn = if element == OrbColor::Light {
+            self.facing
+        } else {
+            any
+        };
+        let piece = Piece {
+            age,
+            life: 0.3 + luck * 0.2,
+            size: Vec3::splat(size),
+            fly: out * away * (0.6 + luck * 0.8) + Vec3::Y * up * (0.6 + luck * 0.6),
+            fall,
+            spin: if element == OrbColor::Light { 0.0 } else { 2.0 },
+            ..default()
+        };
+        self.throw(mesh, paint, on, turn, piece);
+    }
 
-    /// The weapon's own swing in front of the hero.
+    /// The weapon's own swing in front of the hero: bare steel, or what trails it.
     pub fn swing(&mut self, at: Vec3, turn: Quat, reach: f32, element: Option<OrbColor>) {
-        if element == Some(OrbColor::Fire) {
-            self.fire_swing(at, turn, reach);
+        if let Some(element) = element {
+            self.trail(at, turn, reach, element);
             return;
         }
         let art = self.art;
-        let paint = element.map_or(PALE, |e| e as usize);
-        for (size, paint, life) in [
-            (1.0, &art.light[paint], 0.26),
-            (0.93, &art.solid[paint], 0.18),
-        ] {
+        for (size, paint, life) in [(1.0, &art.light, 0.26), (0.93, &art.solid, 0.18)] {
             let piece = Piece {
                 life,
                 size: Vec3::splat(reach * size),
                 ..default()
             };
-            self.throw(&art.blade, paint, at, turn, piece);
+            self.throw(&art.blade, &paint[PALE], at, turn, piece);
         }
-        self.film(
-            Film::Slash,
-            at + Vec3::Y * 0.05,
-            reach * 1.5,
-            0.0,
-            turn,
-            paint,
-        );
+        let up = at + Vec3::Y * 0.05;
+        self.film(Film::Slash, up, reach * 1.5, 0.0, turn);
     }
 
     /// A skill strikes everything within `r` of this spot on the ground.
@@ -419,7 +435,7 @@ impl Thrower<'_, '_, '_> {
             let on = at + way * near;
             let paint = if i % 3 == 0 { pale } else { solid };
             match c {
-                // Flames shoot up from the ground.
+                // Trails shoot up from the ground.
                 OrbColor::Fire => {
                     let paint = [solid, &art.solid[SPARK], solid][i % 3];
                     let piece = Piece {
@@ -664,7 +680,7 @@ impl Thrower<'_, '_, '_> {
         let tilt = Quat::from_rotation_z(self.chance() * TAU);
         let turn = self.facing * tilt;
         // Its middle is at chest height.
-        self.film(Film::Crit, chest, 2.2, 0.0, self.facing, 0);
+        self.film(Film::Crit, chest, 2.2, 0.0, self.facing);
         for (size, paint, life) in [(1.1, SPARK, 0.2), (0.7, PALE, 0.15)] {
             let piece = Piece {
                 life,
@@ -718,11 +734,11 @@ pub fn move_pieces(
         &mut Piece,
         &mut Transform,
         Option<&mut Mesh3d>,
-        Option<(&Flame, &mut MeshTag)>,
+        Option<(&Trail, &mut MeshTag)>,
     )>,
 ) {
     let dt = time.delta_secs();
-    for (e, mut p, mut t, mesh, flame) in &mut pieces {
+    for (e, mut p, mut t, mesh, trail) in &mut pieces {
         p.age += dt;
         if p.age >= p.life {
             commands.entity(e).despawn();
@@ -739,9 +755,9 @@ pub fn move_pieces(
                 mesh.0 = now.clone();
             }
         }
-        let drawn = p.film.is_some() || flame.is_some();
-        if let Some((flame, mut tag)) = flame {
-            tag.value = flame.tag(k);
+        let drawn = p.film.is_some() || trail.is_some();
+        if let Some((trail, mut tag)) = trail {
+            tag.value = trail.tag(k);
         }
         let size = if drawn {
             1.0

@@ -2,8 +2,8 @@
 //! and what makes a hit felt: a shake of the camera and a blink of stillness.
 use crate::{
     burst::{BurstArt, Piece, Thrower},
-    flame::FlameArt,
-    lane::{element_color, BoltArt},
+    lane::BoltArt,
+    trail::TrailArt,
 };
 use bevy::{asset::RenderAssetUsages, mesh::PrimitiveTopology, prelude::*};
 use game_core::orb::OrbColor;
@@ -41,8 +41,7 @@ impl Film {
 pub struct Reel {
     /// One rectangle for each picture; they share the material.
     pub pictures: Vec<Handle<Mesh>>,
-    /// The slash has one for each element and a white one, the others only one.
-    pub paint: Vec<Handle<StandardMaterial>>,
+    pub paint: Handle<StandardMaterial>,
     /// Height of a picture in pixels.
     pub tall: f32,
 }
@@ -109,28 +108,23 @@ pub fn setup(
     let reels = FILMS.map(|(film, name)| {
         let s = sheet(name);
         let image = assets.load(format!("effects/{name}.png"));
-        let tints: Vec<Color> = if film == Film::Slash {
-            let elements = OrbColor::ALL.map(element_color);
+        let tint = if film == Film::Slash {
             // Bare steel shines a little blue.
-            let steel = Color::srgb(0.80, 0.94, 1.0);
-            elements.into_iter().chain([steel]).collect()
+            Color::srgb(0.80, 0.94, 1.0)
         } else {
-            vec![Color::WHITE]
+            Color::WHITE
         };
-        let paint = tints.into_iter().map(|c| {
-            mats.add(StandardMaterial {
+        Reel {
+            paint: mats.add(StandardMaterial {
                 // Brighter than white, as in `burst`.
-                base_color: (c.to_linear() * 2.8).with_alpha(1.0).into(),
-                base_color_texture: Some(image.clone()),
+                base_color: (tint.to_linear() * 2.8).with_alpha(1.0).into(),
+                base_color_texture: Some(image),
                 alpha_mode: AlphaMode::Premultiplied,
                 unlit: true,
                 double_sided: true,
                 cull_mode: None,
                 ..default()
-            })
-        });
-        Reel {
-            paint: paint.collect(),
+            }),
             pictures: (0..s.frames)
                 .map(|n| meshes.add(picture(&s, n, film == Film::Slash)))
                 .collect(),
@@ -202,7 +196,7 @@ pub fn show_lane_blows(
     mut commands: Commands,
     mut blows: ResMut<LaneBlows>,
     art: Res<BurstArt>,
-    (films, flames): (Res<Films>, Res<FlameArt>),
+    (films, trails): (Res<Films>, Res<TrailArt>),
     bolts: Res<BoltArt>,
     time: Res<Time>,
     mut punch: ResMut<Punch>,
@@ -216,7 +210,7 @@ pub fn show_lane_blows(
         commands: &mut commands,
         art: &art,
         films: &films,
-        flames: &flames,
+        trails: &trails,
         facing: camera.rotation(),
         alive: pieces.iter().len(),
         seed: time.elapsed().as_millis() as u32,
