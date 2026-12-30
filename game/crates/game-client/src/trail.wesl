@@ -27,9 +27,9 @@ fn cloud(p: vec2<f32>) -> f32 {
 fn colour(element: u32, heat: f32) -> vec3<f32> {
     var c = array(vec3(0.62, 0.02, 0.00), vec3(1.00, 0.09, 0.00), vec3(1.00, 0.30, 0.01), vec3(1.00, 0.72, 0.14));
     switch element {
-        case 1u: { c = array(vec3(0.01, 0.12, 0.02), vec3(0.03, 0.28, 0.03), vec3(0.12, 0.52, 0.04), vec3(0.55, 0.90, 0.14)); }
+        case 1u: { c = array(vec3(0.00, 0.05, 0.02), vec3(0.01, 0.16, 0.04), vec3(0.03, 0.38, 0.06), vec3(0.62, 0.95, 0.10)); }
         case 2u: { c = array(vec3(0.00, 0.08, 0.50), vec3(0.01, 0.22, 0.85), vec3(0.06, 0.50, 1.00), vec3(0.80, 0.95, 1.00)); }
-        case 3u: { c = array(vec3(0.13, 0.05, 0.02), vec3(0.32, 0.13, 0.04), vec3(0.58, 0.28, 0.08), vec3(1.00, 0.62, 0.16)); }
+        case 3u: { c = array(vec3(0.07, 0.03, 0.02), vec3(0.17, 0.08, 0.04), vec3(0.34, 0.17, 0.07), vec3(1.00, 0.42, 0.03)); }
         case 4u: { c = array(vec3(1.00, 0.42, 0.02), vec3(1.00, 0.62, 0.08), vec3(1.00, 0.82, 0.30), vec3(1.00, 0.97, 0.80)); }
         // The other way round: a bright rim around the black.
         case 5u: { c = array(vec3(0.75, 0.22, 1.00), vec3(0.30, 0.04, 0.62), vec3(0.08, 0.01, 0.22), vec3(0.015, 0.0, 0.05)); }
@@ -60,10 +60,10 @@ fn burning(u: f32, v: f32, k: f32, seed: f32, wall: bool, fine: f32) -> f32 {
 }
 /// Leaves in rows, over a thin green edge.
 fn leaves(u: f32, v: f32, seed: f32, wall: bool) -> f32 {
-    var best = select(sickle(u, v, 0.22, 0.10) * 0.55, 0.0, wall);
+    var best = select(sickle(u, v, 0.30, 0.12) * 0.95, 0.0, wall);
     for (var row = 0; row < 2; row++) {
         let r = f32(row);
-        let p = vec2(u * 12.0 + r * 0.5, v * select(2.6, 1.7, wall) + r * 0.45);
+        let p = vec2(u * 8.5 + r * 0.5, v * select(2.1, 1.4, wall) + r * 0.45);
         let cell = floor(p);
         let luck = chance(cell + vec2(seed, r * 17.0 + 3.0));
         let a = 0.9 + (luck - 0.5) * 1.6;
@@ -74,7 +74,7 @@ fn leaves(u: f32, v: f32, seed: f32, wall: bool) -> f32 {
         if half_width > 0.0 && body > 0.0 && luck > 0.18 {
             // A dark rim, a light rib.
             let rib = step(abs(l.y), 0.025) * 0.4;
-            best = max(best, 0.22 + min(body, 0.45) * 0.9 + rib + 0.16 * luck);
+            best = max(best, 0.22 + min(body, 0.40) * 0.85 + rib + 0.10 * luck);
         }
     }
     let near = select(smoothstep(0.12, 0.35, v), 1.0 - smoothstep(0.55, 0.95, v), wall);
@@ -94,7 +94,7 @@ fn wave(u: f32, v: f32, k: f32, seed: f32, wall: bool) -> f32 {
 }
 /// Plates of rock with glowing cracks, and jagged teeth.
 fn rock(u: f32, v: f32, seed: f32, wall: bool) -> f32 {
-    let p = vec2(u * select(13.0, 10.0, wall), v * 3.2) + seed;
+    let p = vec2(u * select(10.0, 9.0, wall), v * 2.6) + seed;
     let tooth = floor(p.x);
     let side = abs(fract(p.x) - 0.5) * 2.0;
     let luck = chance(vec2(tooth, seed));
@@ -106,7 +106,7 @@ fn rock(u: f32, v: f32, seed: f32, wall: bool) -> f32 {
     let row = floor(p.y + luck * 3.0 + side * 0.4);
     let crack = min(1.0 - side, abs(fract(p.y + luck * 3.0 + side * 0.4) - 0.5) * 2.0);
     let plate = 0.25 + 0.34 * chance(vec2(tooth, row)) + select(0.0, 0.13, fract(p.x) > 0.5);
-    return select(plate, 0.95, crack < 0.13 && !wall);
+    return select(plate, 0.95, crack < 0.17 && !wall);
 }
 /// A clean bright edge, rays shoot out of it.
 fn rays(u: f32, v: f32, k: f32, seed: f32, wall: bool) -> f32 {
