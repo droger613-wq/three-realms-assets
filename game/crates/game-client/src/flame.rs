@@ -2,9 +2,12 @@
 //! two bent strips, so it moves smoothly and stands in the world like the hero.
 use bevy::{
     asset::{embedded_asset, RenderAssetUsages},
-    mesh::PrimitiveTopology,
+    mesh::{MeshVertexBufferLayoutRef, PrimitiveTopology},
+    pbr::{MaterialPipeline, MaterialPipelineKey},
     prelude::*,
-    render::render_resource::AsBindGroup,
+    render::render_resource::{
+        AsBindGroup, RenderPipelineDescriptor, SpecializedMeshPipelineError,
+    },
     shader::ShaderRef,
 };
 
@@ -17,6 +20,16 @@ impl Material for FlameMaterial {
     }
     fn alpha_mode(&self) -> AlphaMode {
         AlphaMode::Premultiplied
+    }
+    fn specialize(
+        _: &MaterialPipeline,
+        descriptor: &mut RenderPipelineDescriptor,
+        _: &MeshVertexBufferLayoutRef,
+        _: MaterialPipelineKey<Self>,
+    ) -> Result<(), SpecializedMeshPipelineError> {
+        // Seen from above, from below and through the hero's legs.
+        descriptor.primitive.cull_mode = None;
+        Ok(())
     }
     fn enable_prepass() -> bool {
         false
