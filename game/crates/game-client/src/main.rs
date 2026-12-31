@@ -32,6 +32,7 @@ mod summit;
 mod temple;
 mod theme;
 mod town_view;
+mod trail;
 mod ui;
 mod vault;
 mod wear;
@@ -94,6 +95,7 @@ fn main() {
                     ..default()
                 }),
         )
+        .add_plugins(trail::TrailPlugin)
         .insert_resource(Game(GameState::new_game(7)))
         .insert_resource(UiLocale(locale))
         .init_resource::<input::Pointer>()

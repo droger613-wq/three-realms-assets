@@ -9,6 +9,7 @@ use crate::{
     lane::BoltArt,
     scene::{Kit, PlayerMarker, TreeParts, FLOWERS},
     theme::{PLASTER, TIMBER_DARK},
+    trail::TrailArt,
     ui::UiState,
     Game,
 };
@@ -449,7 +450,7 @@ pub fn sync_drops(
 pub fn show_strikes(
     mut commands: Commands,
     mut game: ResMut<Game>,
-    (art, films, bolts): (Res<BurstArt>, Res<Films>, Res<BoltArt>),
+    (art, films, trails, bolts): (Res<BurstArt>, Res<Films>, Res<TrailArt>, Res<BoltArt>),
     mut punch: ResMut<Punch>,
     time: Res<Time>,
     hero: Single<(&mut Transform, &mut Actor), With<PlayerMarker>>,
@@ -477,6 +478,7 @@ pub fn show_strikes(
         commands: &mut commands,
         art: &art,
         films: &films,
+        trails: &trails,
         facing: camera.rotation(),
         alive: pieces.iter().len(),
         seed: time.elapsed().as_millis() as u32,
